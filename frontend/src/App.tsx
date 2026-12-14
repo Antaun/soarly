@@ -1,0 +1,752 @@
+import { useEffect, useRef, useState } from 'react'
+import { AlertTriangle, Bell, Edit3, SlidersHorizontal, X } from 'lucide-react'
+import {
+  checkAlertNow,
+  createAlert,
+  deleteAlertItem,
+  deleteHistoryItem,
+  fetchAlerts,
+  fetchHistory,
+  fetchSettings,
+  streamFlightSearch,
+  updateAlert,
+} from './api'
+import { AircraftWindow } from './components/AircraftWindow'
+import { AlertsView } from './components/AlertsView'
+import { BaggageView } from './components/BaggageView'
+import { ComparisonTable } from './components/ComparisonTable'
+import { HistoryView } from './components/HistoryView'
+import { HomeFlightStory } from './components/HomeFlightStory'
+import { OptimizationAngles } from './components/OptimizationAngles'
+import { SearchBar } from './components/SearchBar'
+import { SearchProgress } from './components/SearchProgress'
+import { SettingsView } from './components/SettingsView'
+import { type AppPage, MobileBottomTabBar, TopBar } from './components/TopBar'
+import { TripSummaryPanel } from './components/TripSummaryPanel'
+import type {
+  AppSettings,
+  FareAlert,
+  ProgressStep,
+  SearchHistoryEntry,
+  SearchRequest,
+  SearchResponse,
+} from './types'
+import { addDaysISO, formatMoney, todayLocalISO } from './utils/format'
+
+function parsePageFromHash(): AppPage {
+  if (typeof window === 'undefined') return 'search'
+  const raw = window.location.hash.replace(/^#\/?/, '').trim().toLowerCase()
+  if (raw === 'alerts' || raw === 'history' || raw === 'baggage' || raw === 'settings') return raw
+  return 'search'
+}
+
+function buildInitialRequest(settings?: AppSettings | null): SearchRequest {
+  const today = todayLocalISO()
+  return {
+    trip_type: 'round-trip',
+    origin: settings?.defaults.origin ?? 'SHJ',
+    destination: '',
+    departure_date: addDaysISO(today, 21),
+    return_date: addDaysISO(today, 28),
+    adults: 1,
+    cabin: settings?.defaults.cabin ?? 'economy',
+    currency: settings?.defaults.currency ?? 'AED',
+    baggage_kg: settings?.defaults.baggage_kg ?? 20,
+    include_layovers: settings?.defaults.include_layovers ?? false,
+    scan_date_shifts: true,
+    scan_nearby_airports: true,
+    nearby_origins: null,
+    scan_split_oneways: true,
+    airlines: [],
+    use_ai_audit: null,
+  }
+}
+
+export default function App() {
+  const [activePage, setActivePage] = useState<AppPage>(() => parsePageFromHash())
+  const [settings, setSettings] = useState<AppSettings | null>(null)
+  const [history, setHistory] = useState<SearchHistoryEntry[]>([])
+  const [alerts, setAlerts] = useState<FareAlert[]>([])
+  const [dismissedAlertBanner, setDismissedAlertBanner] = useState(false)
+  const [request, setRequest] = useState<SearchRequest>(() => buildInitialRequest(null))
+  const [loading, setLoading] = useState(false)
+  const [progressSteps, setProgressSteps] = useState<ProgressStep[]>([])
+  const [result, setResult] = useState<SearchResponse | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [validationError, setValidationError] = useState<string | null>(null)
+  const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null)
+  const [showInlineEdit, setShowInlineEdit] = useState(false)
+  const abortRef = useRef<AbortController | null>(null)
+  const knownTriggeredIdsRef = useRef<Set<string>>(new Set())
+
+  useEffect(() => {
+    function handleHashChange() {
+      setActivePage(parsePageFromHash())
+    }
+    window.addEventListener('hashchange', handleHashChange)
+    return () => window.removeEventListener('hashchange', handleHashChange)
+  }, [])
+
+  function navigate(page: AppPage) {
+    setActivePage(page)
+    const targetHash = `#${page}`
+    if (window.location.hash !== targetHash) {
+      window.location.hash = targetHash
+    }
+  }
+
+  function handleGoHome() {
+    abortRef.current?.abort()
+    setLoading(false)
+    setResult(null)
+    setError(null)
+    setValidationError(null)
+    setSelectedOptionId(null)
+    setShowInlineEdit(false)
+    navigate('search')
+  }
+
+  useEffect(() => {
+    Promise.all([fetchSettings(), fetchHistory(), fetchAlerts()])
+      .then(([s, h, al]) => {
+        setSettings(s)
+        setHistory(h)
+        setAlerts(al)
+        al.filter((a) => a.status === 'triggered').forEach((a) =>
+          knownTriggeredIdsRef.current.add(a.id),
+        )
+        setRequest((prev) => ({
+          ...prev,
+          origin: s.defaults.origin,
+          currency: s.defaults.currency,
+          cabin: s.defaults.cabin,
+          baggage_kg: s.defaults.baggage_kg,
+          include_layovers: s.defaults.include_layovers,
+        }))
+      })
+      .catch(() => {
+        // backend unavailable warning handled on search
+      })
+  }, [])
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return
+      fetchAlerts()
+        .then((next) => {
+          setAlerts(next)
+          for (const a of next) {
+            if (a.status === 'triggered' && !knownTriggeredIdsRef.current.has(a.id)) {
+              knownTriggeredIdsRef.current.add(a.id)
+              setDismissedAlertBanner(false)
+              if (
+                typeof window !== 'undefined' &&
+                'Notification' in window &&
+                Notification.permission === 'granted'
+              ) {
+                new Notification(`Soarly Price Drop: ${a.route_label}`, {
+                  body: `Live true total reached ${formatMoney(a.last_true_total, a.currency)} (target ${formatMoney(a.target_true_total, a.currency)}).`,
+                })
+              }
+            }
+          }
+        })
+        .catch(() => {})
+    }, 60_000)
+    return () => window.clearInterval(timer)
+  }, [])
+
+  function validateBrief(req: SearchRequest): string | null {
+    if (req.trip_type === 'multi-city') {
+      const legs = req.legs ?? []
+      if (legs.length < 2 || legs.length > 5) {
+        return 'Multi-city trips require between 2 and 5 flights.'
+      }
+      for (let i = 0; i < legs.length; i += 1) {
+        const leg = legs[i]
+        const o = leg.origin.trim().toUpperCase()
+        const d = leg.destination.trim().toUpperCase()
+        if (o.length !== 3 || d.length !== 3) {
+          return `Flight ${i + 1} needs valid 3-letter Origin & Destination IATA codes.`
+        }
+        if (o === d) {
+          return `Flight ${i + 1} origin and destination cannot be the same (${o}).`
+        }
+        if (!leg.departure_date) {
+          return `Flight ${i + 1} needs a departure date.`
+        }
+        if (i > 0 && leg.departure_date < legs[i - 1].departure_date) {
+          return `Flight ${i + 1} date cannot be earlier than Flight ${i}.`
+        }
+      }
+      return null
+    }
+
+    const missing: string[] = []
+    if (!req.origin || req.origin.trim().length !== 3) missing.push('3-letter Origin IATA (e.g. SHJ)')
+    if (!req.destination || req.destination.trim().length !== 3) missing.push('3-letter Destination IATA (e.g. COK)')
+    if (!req.departure_date) missing.push('Departure date')
+    if (req.trip_type === 'round-trip' && !req.return_date) missing.push('Return date')
+    if (missing.length > 0) {
+      return `Please provide: ${missing.join(' · ')}.`
+    }
+    if (req.origin.trim().toUpperCase() === req.destination.trim().toUpperCase()) {
+      return 'Origin and Destination airports must be different.'
+    }
+    if (req.trip_type === 'round-trip' && req.return_date && req.return_date < req.departure_date) {
+      return 'Return date cannot be earlier than Departure date.'
+    }
+    return null
+  }
+
+  async function executeSearch(overrideReq?: SearchRequest) {
+    const activeReq = overrideReq ?? request
+    const valErr = validateBrief(activeReq)
+    if (valErr) {
+      setValidationError(valErr)
+      return
+    }
+    setValidationError(null)
+    setError(null)
+    setLoading(true)
+    setProgressSteps([])
+    setSelectedOptionId(null)
+    setShowInlineEdit(false)
+
+    abortRef.current?.abort()
+    const controller = new AbortController()
+    abortRef.current = controller
+
+    try {
+      const data = await streamFlightSearch(
+        activeReq,
+        (step) => {
+          setProgressSteps((prev) => [...prev, step])
+        },
+        controller.signal,
+      )
+      setResult(data)
+      fetchHistory().then(setHistory).catch(() => {})
+    } catch (err) {
+      if ((err as Error).name !== 'AbortError') {
+        setError(err instanceof Error ? err.message : 'Live flight search failed.')
+      }
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  function handleLoadHistory(entry: SearchHistoryEntry) {
+    const nextReq: SearchRequest = {
+      ...request,
+      trip_type: entry.trip_type,
+      origin: entry.origin,
+      destination: entry.destination,
+      departure_date: entry.departure_date,
+      return_date: entry.return_date,
+      currency: entry.currency,
+      adults: entry.adults,
+    }
+    setRequest(nextReq)
+    navigate('search')
+    executeSearch(nextReq)
+  }
+
+  function handleSettingsSaved(saved: AppSettings) {
+    setSettings(saved)
+    setRequest((prev) => ({
+      ...prev,
+      origin: saved.defaults.origin,
+      currency: saved.defaults.currency,
+      cabin: saved.defaults.cabin,
+      baggage_kg: saved.defaults.baggage_kg,
+      include_layovers: saved.defaults.include_layovers,
+    }))
+  }
+
+  const triggeredAlerts = alerts.filter((a) => a.status === 'triggered')
+
+  async function handleCreateAlertFromResult(targetTotal: number, intervalHours: number) {
+    if (!result) return
+    const created = await createAlert({
+      request: result.request,
+      target_true_total: targetTotal,
+      check_interval_hours: intervalHours,
+    })
+    setAlerts((prev) => [created, ...prev])
+  }
+
+  const isHomeMode = activePage === 'search' && !result && !loading
+
+  const routeOrigin =
+    request.trip_type === 'multi-city' && request.legs?.length
+      ? request.legs[0].origin
+      : request.origin
+  const routeDestination =
+    request.trip_type === 'multi-city' && request.legs?.length
+      ? request.legs[request.legs.length - 1].destination
+      : request.destination
+
+  const routeBackTitle =
+    activePage === 'search'
+      ? request.trip_type === 'multi-city'
+        ? 'Multi-city trip'
+        : `${routeOrigin || 'Origin'} → ${routeDestination || 'Destination'}`
+      : activePage === 'alerts'
+        ? 'Price Alerts'
+        : activePage === 'history'
+          ? 'My Trips'
+          : activePage === 'baggage'
+            ? 'Baggage Rules'
+            : 'Settings'
+
+  const summaryBarNode =
+    activePage === 'search' && (result || loading) ? (
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[#03195B]/12 bg-white px-4 py-3 shadow-[0_4px_14px_rgba(15,23,42,0.04)]">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[#03195B]">
+            <span className="font-mono font-medium">
+              {request.trip_type === 'multi-city' && request.legs?.length
+                ? request.legs.map((l) => l.origin).concat(request.legs[request.legs.length - 1].destination).join(' → ')
+                : `${routeOrigin || '---'} → ${routeDestination || '---'}`}
+            </span>
+            <span className="hidden h-3.5 w-px bg-[#03195B]/15 sm:inline-block" aria-hidden="true" />
+            <span className="text-xs font-medium text-[#52679B]">
+              {request.departure_date}
+              {request.trip_type === 'round-trip' && request.return_date ? ` – ${request.return_date}` : ''}
+            </span>
+            <span className="hidden h-3.5 w-px bg-[#03195B]/15 sm:inline-block" aria-hidden="true" />
+            <span className="text-xs font-medium text-[#52679B]">
+              {request.adults} adult{request.adults === 1 ? '' : 's'} · {request.baggage_kg}kg true-cost · {request.currency}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowInlineEdit((prev) => !prev)}
+            className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-[12px] border border-[#03195B]/12 bg-[#EEF6FE] px-4 py-2 text-xs font-medium text-[#03195B] transition-colors hover:bg-[#CBE9FD]"
+          >
+            {showInlineEdit ? (
+              <>
+                <X className="h-4 w-4" strokeWidth={1.5} />
+                Close search
+              </>
+            ) : (
+              <>
+                <Edit3 className="h-4 w-4 text-[#1951FC]" strokeWidth={1.5} />
+                Update
+              </>
+            )}
+          </button>
+        </div>
+
+        {showInlineEdit && (
+          <div className="gflight-drawer is-open">
+            <div className="gflight-drawer-inner">
+              <SearchBar
+                request={request}
+                settings={settings}
+                loading={loading}
+                variant="inline-edit"
+                validationError={validationError}
+                onChange={(next) => {
+                  setValidationError(null)
+                  setRequest(next)
+                }}
+                onSubmit={() => executeSearch()}
+              />
+            </div>
+          </div>
+        )}
+      </div>
+    ) : null
+
+  return (
+    <div
+      className={`min-h-screen text-[#03195B] ${
+        isHomeMode ? '' : 'bg-[#F8FBFF] pb-24 min-[900px]:pb-14'
+      }`}
+    >
+      {isHomeMode ? (
+        <HomeFlightStory
+          history={history}
+          settings={settings}
+          onApplyPreset={(origin, destination, dep, ret) => {
+            const nextReq: SearchRequest = {
+              ...request,
+              trip_type: 'round-trip',
+              origin,
+              destination,
+              departure_date: dep,
+              return_date: ret,
+            }
+            setRequest(nextReq)
+            setValidationError(null)
+          }}
+          onLoadHistory={handleLoadHistory}
+          onScrollToSearch={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          hero={
+            <>
+              <TopBar
+                mode="home"
+                activePage={activePage}
+                currency={request.currency}
+                settings={settings}
+                historyCount={history.length}
+                alertsCount={alerts.length}
+                triggeredAlertsCount={triggeredAlerts.length}
+                onChangeCurrency={(currency) => setRequest((prev) => ({ ...prev, currency }))}
+                onNavigate={(page) => {
+                  setShowInlineEdit(false)
+                  navigate(page)
+                }}
+                onGoHome={handleGoHome}
+              />
+
+              <div className="mx-auto max-w-[1312px] px-4 pt-2 sm:px-6 min-[900px]:pt-6">
+                {triggeredAlerts.length > 0 && !dismissedAlertBanner && (
+                  <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[#A9CDF3] bg-white/95 px-4 py-2.5 text-xs text-[#03195B] shadow-sm">
+                    <div className="flex items-center gap-2 font-medium">
+                      <Bell className="h-4 w-4 text-[#1951FC]" strokeWidth={1.75} />
+                      <span>
+                        {triggeredAlerts.length} fare alert{triggeredAlerts.length === 1 ? '' : 's'} hit target:{' '}
+                        <strong className="font-mono font-semibold">{triggeredAlerts[0].route_label}</strong>{' '}
+                        {triggeredAlerts[0].last_true_total !== null
+                          ? `at ${formatMoney(triggeredAlerts[0].last_true_total, triggeredAlerts[0].currency)}`
+                          : ''}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => navigate('alerts')}
+                        className="min-h-[36px] cursor-pointer rounded-full bg-[#1951FC] px-3.5 py-1 font-semibold text-white hover:bg-[#0B2CB1]"
+                      >
+                        View alerts
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDismissedAlertBanner(true)}
+                        className="min-h-[36px] cursor-pointer rounded-full px-2.5 py-1 font-medium text-[#52679B] hover:bg-[#EEF6FE]"
+                      >
+                        Dismiss
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {error && (
+                  <div
+                    role="alert"
+                    className="mb-5 flex items-start gap-2.5 rounded-[20px] border border-[#FECACA] bg-[#FEF2F2] p-4 text-xs text-[#991B1B] shadow-sm"
+                  >
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
+                    <div>
+                      <div className="font-semibold">Live flight search error</div>
+                      <p className="mt-0.5">{error}</p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Phone Hero (< 900px) */}
+                <div className="space-y-5 min-[900px]:hidden">
+                  <AircraftWindow variant="phone" />
+                  <div className="px-2 text-center">
+                    <h1 className="text-[32px] font-semibold leading-[1.06] tracking-[-0.025em] text-white">
+                      Up and away,
+                      <br />
+                      minus the hassle
+                    </h1>
+                    <p className="mt-2.5 text-sm leading-relaxed text-[#CBE9FD]">
+                      Live fares ranked by real {request.baggage_kg} kg door-to-door cost
+                    </p>
+                  </div>
+                  <SearchBar
+                    request={request}
+                    settings={settings}
+                    loading={loading}
+                    variant="home"
+                    validationError={validationError}
+                    onChange={(next) => {
+                      setValidationError(null)
+                      setRequest(next)
+                    }}
+                    onSubmit={() => executeSearch()}
+                  />
+                </div>
+
+                {/* Desktop Hero (>= 900px) */}
+                <div className="hidden min-[900px]:grid min-[900px]:grid-cols-12 min-[900px]:items-center min-[900px]:gap-14">
+                  <div className="min-[900px]:col-span-7">
+                    <h1 className="text-[clamp(44px,4.8vw,72px)] font-semibold leading-[1.03] tracking-[-0.025em] text-white">
+                      Up and away,
+                      <br />
+                      minus the hassle
+                    </h1>
+                    <p className="mt-4 max-w-lg text-base leading-relaxed text-[#CBE9FD]">
+                      Live fares ranked by real {request.baggage_kg} kg door-to-door cost — bags, airport transfers, and fare forecasts included
+                    </p>
+                    <div className="mt-8">
+                      <SearchBar
+                        request={request}
+                        settings={settings}
+                        loading={loading}
+                        variant="home"
+                        validationError={validationError}
+                        onChange={(next) => {
+                          setValidationError(null)
+                          setRequest(next)
+                        }}
+                        onSubmit={() => executeSearch()}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="min-[900px]:col-span-5 flex justify-end">
+                    <AircraftWindow variant="web" />
+                  </div>
+                </div>
+              </div>
+            </>
+          }
+        />
+      ) : (
+        <>
+          <TopBar
+            mode="pale"
+            activePage={activePage}
+            currency={request.currency}
+            settings={settings}
+            historyCount={history.length}
+            alertsCount={alerts.length}
+            triggeredAlertsCount={triggeredAlerts.length}
+            routeBackTitle={routeBackTitle}
+            onBackClick={() => {
+              if (activePage === 'search') {
+                handleGoHome()
+              } else {
+                navigate('search')
+              }
+            }}
+            onChangeCurrency={(currency) => setRequest((prev) => ({ ...prev, currency }))}
+            onNavigate={(page) => {
+              setShowInlineEdit(false)
+              navigate(page)
+            }}
+            onGoHome={handleGoHome}
+            summarySlot={summaryBarNode}
+          />
+
+          <main className="mx-auto max-w-[1312px] space-y-6 px-4 pt-6 sm:px-6">
+            {triggeredAlerts.length > 0 && !dismissedAlertBanner && activePage !== 'alerts' && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[#A9CDF3] bg-[#EEF6FE] px-4 py-2.5 text-xs text-[#03195B]">
+                <div className="flex items-center gap-2 font-medium">
+                  <Bell className="h-4 w-4 text-[#1951FC]" strokeWidth={1.75} />
+                  <span>
+                    {triggeredAlerts.length} fare alert{triggeredAlerts.length === 1 ? '' : 's'} hit target:{' '}
+                    <strong className="font-mono font-semibold">{triggeredAlerts[0].route_label}</strong>{' '}
+                    {triggeredAlerts[0].last_true_total !== null
+                      ? `at ${formatMoney(triggeredAlerts[0].last_true_total, triggeredAlerts[0].currency)}`
+                      : ''}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => navigate('alerts')}
+                    className="min-h-[36px] cursor-pointer rounded-full bg-[#1951FC] px-3.5 py-1 font-semibold text-white hover:bg-[#0B2CB1]"
+                  >
+                    View alerts
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDismissedAlertBanner(true)}
+                    className="min-h-[36px] cursor-pointer rounded-full px-2.5 py-1 font-medium text-[#52679B] hover:bg-white"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {error && (
+              <div
+                role="alert"
+                className="flex items-start gap-2.5 rounded-[20px] border border-[#FECACA] bg-[#FEF2F2] p-4 text-xs text-[#991B1B]"
+              >
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
+                <div>
+                  <div className="font-semibold">Live flight search error</div>
+                  <p className="mt-0.5">{error}</p>
+                </div>
+              </div>
+            )}
+
+            {activePage === 'search' && (
+              <>
+                {loading && (
+                  <SearchProgress
+                    steps={progressSteps}
+                    origin={routeOrigin}
+                    destination={routeDestination}
+                  />
+                )}
+
+                {!loading && result && (
+                  <div className="space-y-6">
+                    <div className="flex flex-wrap items-end justify-between gap-4">
+                      <div>
+                        <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-[#52679B]">
+                          <span className="inline-flex items-center gap-1.5 text-[#1951FC]">
+                            <span className="h-2 w-2 rounded-full bg-[#1951FC]" />
+                            Flights
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span className="inline-flex items-center gap-1.5">
+                            <span className="h-2 w-2 rounded-full border border-[#52679B]" />
+                            Compare
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span className="inline-flex items-center gap-1.5">
+                            <span className="h-2 w-2 rounded-full border border-[#52679B]" />
+                            Book
+                          </span>
+                        </div>
+                        <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.02em] text-[#03195B] min-[900px]:text-[34px]">
+                          {result.request.trip_type === 'multi-city' && result.request.legs?.length
+                            ? result.request.legs
+                                .map((l) => l.origin)
+                                .concat(result.request.legs[result.request.legs.length - 1].destination)
+                                .join(' to ')
+                            : `${result.request.origin} to ${result.request.destination}`}
+                        </h1>
+                      </div>
+
+                      <div className="inline-flex items-center gap-2 rounded-[12px] border border-[#03195B]/12 bg-white px-3.5 py-2 text-xs font-medium text-[#52679B]">
+                        <SlidersHorizontal className="h-4 w-4 text-[#52679B]" strokeWidth={1.5} />
+                        <span className="tabular-nums">
+                          {result.all_options.length || result.top_options.length} verified fares · {result.request.baggage_kg} kg bag audit
+                        </span>
+                      </div>
+                    </div>
+
+                    {result.warnings.length > 0 && (
+                      <div className="space-y-1.5 rounded-[16px] border border-[#03195B]/12 bg-[#EEF6FE] p-4 text-xs text-[#03195B]">
+                        {result.warnings.map((w, i) => (
+                          <div key={i} className="flex items-start gap-2">
+                            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#52679B]" strokeWidth={1.5} />
+                            <span>{w}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-1 gap-6 min-[900px]:grid-cols-12 min-[900px]:items-start">
+                      <div className="min-w-0 space-y-6 min-[900px]:col-span-8">
+                        <OptimizationAngles
+                          result={result}
+                          onSearchDateShift={(dep, ret) => {
+                            const nextReq: SearchRequest = {
+                              ...request,
+                              departure_date: dep,
+                              return_date: request.trip_type === 'round-trip' ? ret : null,
+                            }
+                            setRequest(nextReq)
+                            executeSearch(nextReq)
+                          }}
+                        />
+
+                        <ComparisonTable
+                          result={result}
+                          selectedOptionId={selectedOptionId}
+                          onSelectOption={setSelectedOptionId}
+                        />
+                      </div>
+
+                      <div className="min-w-0 min-[900px]:col-span-4 min-[900px]:sticky min-[900px]:top-4">
+                        <TripSummaryPanel
+                          result={result}
+                          selectedOptionId={selectedOptionId}
+                          onCreateAlert={handleCreateAlertFromResult}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+
+            {activePage === 'alerts' && (
+              <AlertsView
+                alerts={alerts}
+                onCheckNow={async (id) => {
+                  const updated = await checkAlertNow(id)
+                  setAlerts((prev) => prev.map((a) => (a.id === id ? updated : a)))
+                  if (updated.status === 'triggered' && !knownTriggeredIdsRef.current.has(updated.id)) {
+                    knownTriggeredIdsRef.current.add(updated.id)
+                    if (
+                      typeof window !== 'undefined' &&
+                      'Notification' in window &&
+                      Notification.permission === 'granted'
+                    ) {
+                      new Notification(`Soarly Price Drop: ${updated.route_label}`, {
+                        body: `Live true total reached ${formatMoney(updated.last_true_total, updated.currency)}.`,
+                      })
+                    }
+                  }
+                }}
+                onUpdateAlert={async (id, patch) => {
+                  const updated = await updateAlert(id, patch)
+                  setAlerts((prev) => prev.map((a) => (a.id === id ? updated : a)))
+                }}
+                onDeleteAlert={async (id) => {
+                  const next = await deleteAlertItem(id)
+                  setAlerts(next)
+                }}
+                onOpenSearch={(alert) => {
+                  setRequest(alert.request)
+                  navigate('search')
+                  executeSearch(alert.request)
+                }}
+                onGoSearch={handleGoHome}
+              />
+            )}
+
+            {activePage === 'history' && (
+              <HistoryView
+                history={history}
+                onRerun={handleLoadHistory}
+                onDelete={async (id) => {
+                  const updated = await deleteHistoryItem(id)
+                  setHistory(updated)
+                }}
+                onGoSearch={handleGoHome}
+              />
+            )}
+
+            {activePage === 'baggage' && (
+              <BaggageView settings={settings} onSaved={handleSettingsSaved} />
+            )}
+
+            {activePage === 'settings' && (
+              <SettingsView
+                settings={settings}
+                onSaved={handleSettingsSaved}
+                onOpenBaggagePage={() => navigate('baggage')}
+              />
+            )}
+          </main>
+        </>
+      )}
+
+      <MobileBottomTabBar
+        activePage={activePage}
+        alertsBadge={triggeredAlerts.length}
+        onNavigate={(page) => {
+          setShowInlineEdit(false)
+          navigate(page)
+        }}
+      />
+    </div>
+  )
+}
