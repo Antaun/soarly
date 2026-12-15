@@ -21,6 +21,8 @@ RUN pip install --no-cache-dir --upgrade pip \
        "flights>=0.11.1" \
        "google-genai>=2.25.0" \
        "httpx>=0.29.0" \
+       "psycopg[binary]>=3.2.0" \
+       "psycopg-pool>=3.2.0" \
        "pydantic>=2.7" \
        "uvicorn[standard]>=0.56.0"
 
