@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { AlertTriangle, Bell, Edit3, Lock, SlidersHorizontal, X } from 'lucide-react'
+import { AlertTriangle, Bell, Edit3, SlidersHorizontal, X } from 'lucide-react'
 import {
   checkAlertNow,
   createAlert,
@@ -439,11 +439,17 @@ export default function App() {
           onSubmit={handleUnlockSubmit}
           className="w-full max-w-sm space-y-5 rounded-[24px] bg-white p-7 shadow-[0_18px_50px_rgba(2,15,58,0.18)]"
         >
-          <div className="space-y-1.5 text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-[14px] bg-[#EEF6FE] text-[#1951FC]">
-              <Lock className="h-5 w-5" strokeWidth={1.5} />
-            </div>
-            <h1 className="text-2xl font-semibold text-[#03195B]">Soarly</h1>
+          <div className="space-y-2 text-center">
+            <img
+              src="/icons/icon-192.png"
+              alt="Soarly"
+              className="mx-auto h-14 w-14 rounded-[14px] shadow-sm"
+            />
+            <img
+              src="/icons/soarly-wordmark-on-light.svg"
+              alt="Soarly"
+              className="mx-auto h-7 w-auto"
+            />
             <p className="text-xs text-[#52679B]">
               Enter your family passcode to access live flight search
             </p>

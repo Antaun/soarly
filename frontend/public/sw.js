@@ -1,6 +1,14 @@
 // Minimal PWA service worker — network-first for navigation, never caches /api/*
-const CACHE_NAME = 'soarly-shell-v1'
-const SHELL_ASSETS = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png']
+const CACHE_NAME = 'soarly-shell-v2'
+const SHELL_ASSETS = [
+  '/',
+  '/manifest.webmanifest',
+  '/icons/icon.svg',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png',
+  '/icons/soarly-wordmark-on-dark.svg',
+  '/icons/soarly-wordmark-on-light.svg',
+]
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
