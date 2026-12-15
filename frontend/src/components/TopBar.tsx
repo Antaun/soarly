@@ -234,7 +234,7 @@ export function TopBar({
               <ArrowLeft className="h-5 w-5" strokeWidth={1.75} />
             </button>
             <div className="min-w-0">
-              <div className="truncate text-lg font-bold text-[#03195B]">
+              <div className="truncate text-lg font-semibold text-[#03195B]">
                 {routeBackTitle ||
                   (activePage === 'alerts'
                     ? 'Alerts'
@@ -249,21 +249,18 @@ export function TopBar({
             </div>
           </div>
 
-          <label className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center rounded-full border border-[#A9CDF3] bg-white px-3 text-xs font-medium text-[#03195B]">
-            <span className="sr-only">Mobile currency</span>
-            <select
-              aria-label="Mobile display currency"
-              value={currency}
-              onChange={(e) => onChangeCurrency(e.target.value)}
-              className="cursor-pointer bg-transparent font-mono font-medium tabular-nums focus:outline-none"
-            >
-              {CURRENCIES.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-          </label>
+          <button
+            type="button"
+            aria-label={`Currency ${currency} — tap to switch`}
+            onClick={() => {
+              const idx = CURRENCIES.indexOf(currency as (typeof CURRENCIES)[number])
+              const next = CURRENCIES[(idx + 1) % CURRENCIES.length]
+              onChangeCurrency(next)
+            }}
+            className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#03195B]/12 bg-white px-3.5 font-mono text-xs font-medium text-[#03195B] tabular-nums transition-colors hover:border-[#1951FC]"
+          >
+            {currency}
+          </button>
         </div>
 
         {summarySlot && <div className="pb-4">{summarySlot}</div>}

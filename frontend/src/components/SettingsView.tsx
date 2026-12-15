@@ -644,7 +644,7 @@ export function SettingsView({
                 <input
                   id="duffel-api-token"
                   type="password"
-                  placeholder="Paste Duffel token (duffel_live_... or duffel_test_...)"
+                  placeholder="duffel_live_... or duffel_test_..."
                   value={draft.duffel_api_token ?? ''}
                   onChange={(e) => {
                     setSaveNotice(null)

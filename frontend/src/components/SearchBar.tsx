@@ -160,8 +160,8 @@ export function SearchBar({
 
   const isHome = variant === 'home'
   const cardCls = isHome
-    ? 'space-y-3 rounded-t-[32px] bg-[#EEF6FE] p-5 text-[#03195B] sm:p-6 min-[900px]:rounded-[32px]'
-    : 'space-y-3 rounded-[20px] border border-[#A9CDF3] bg-white p-4 text-[#03195B] sm:p-5'
+    ? 'space-y-2.5 rounded-t-[28px] bg-[#EEF6FE] p-4 text-[#03195B] sm:p-6 min-[900px]:space-y-3 min-[900px]:rounded-[32px]'
+    : 'space-y-3 rounded-[20px] border border-[#03195B]/12 bg-white p-4 text-[#03195B] sm:p-5'
 
   return (
     <div>
@@ -353,7 +353,7 @@ export function SearchBar({
         ) : (
           <div className="space-y-3">
             {/* White From/To Panel + Right Round 44px Swap Button */}
-            <div className="relative rounded-[20px] border border-[#A9CDF3] bg-white px-4 py-2">
+            <div className="relative rounded-[20px] border border-[#03195B]/12 bg-white py-1.5 pl-4 pr-16">
               <AirportInput
                 id={`origin-input-${variant}`}
                 label="From"
@@ -378,9 +378,9 @@ export function SearchBar({
                 type="button"
                 onClick={handleSwap}
                 aria-label="Swap origin and destination"
-                className="absolute right-4 top-1/2 hidden h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-[#03195B] text-white transition-opacity hover:opacity-90 min-[900px]:flex"
+                className="absolute right-3 top-1/2 flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-[#03195B] text-white transition-opacity hover:opacity-90"
               >
-                <ArrowLeftRight className="h-4 w-4 rotate-90" strokeWidth={1.75} />
+                <ArrowLeftRight className="h-4 w-4 rotate-90" strokeWidth={1.5} />
               </button>
             </div>
 

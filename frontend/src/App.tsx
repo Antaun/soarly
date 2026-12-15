@@ -118,6 +118,7 @@ export default function App() {
     if (window.location.hash !== targetHash) {
       window.location.hash = targetHash
     }
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
   }
 
   function handleGoHome() {
@@ -374,33 +375,35 @@ export default function App() {
   const summaryBarNode =
     activePage === 'search' && (result || loading) ? (
       <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[#03195B]/12 bg-white px-4 py-3 shadow-[0_4px_14px_rgba(15,23,42,0.04)]">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[#03195B]">
-            <span className="font-mono font-medium">
-              {request.trip_type === 'multi-city' && request.legs?.length
-                ? request.legs.map((l) => l.origin).concat(request.legs[request.legs.length - 1].destination).join(' → ')
-                : `${routeOrigin || '---'} → ${routeDestination || '---'}`}
-            </span>
-            <span className="hidden h-3.5 w-px bg-[#03195B]/15 sm:inline-block" aria-hidden="true" />
-            <span className="text-xs font-medium text-[#52679B]">
-              {request.departure_date}
-              {request.trip_type === 'round-trip' && request.return_date ? ` – ${request.return_date}` : ''}
-            </span>
-            <span className="hidden h-3.5 w-px bg-[#03195B]/15 sm:inline-block" aria-hidden="true" />
-            <span className="text-xs font-medium text-[#52679B]">
-              {request.adults} adult{request.adults === 1 ? '' : 's'} · {request.baggage_kg}kg true-cost · {request.currency}
-            </span>
+        <div className="flex items-center justify-between gap-2.5 rounded-[18px] border border-[#03195B]/12 bg-white px-3.5 py-2.5 shadow-[0_4px_14px_rgba(15,23,42,0.04)] min-[900px]:rounded-[20px] min-[900px]:px-4 min-[900px]:py-3">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-[#03195B]">
+              <span className="hidden font-mono font-medium min-[900px]:inline">
+                {request.trip_type === 'multi-city' && request.legs?.length
+                  ? request.legs.map((l) => l.origin).concat(request.legs[request.legs.length - 1].destination).join(' → ')
+                  : `${routeOrigin || '---'} → ${routeDestination || '---'}`}
+              </span>
+              <span className="hidden h-3.5 w-px bg-[#03195B]/15 min-[900px]:inline-block" aria-hidden="true" />
+              <span className="truncate text-xs font-medium text-[#03195B] min-[900px]:text-[#52679B]">
+                {request.departure_date}
+                {request.trip_type === 'round-trip' && request.return_date ? ` – ${request.return_date}` : ''}
+              </span>
+              <span className="hidden h-3.5 w-px bg-[#03195B]/15 min-[900px]:inline-block" aria-hidden="true" />
+              <span className="truncate text-xs text-[#52679B]">
+                {request.adults} adult{request.adults === 1 ? '' : 's'} · {request.baggage_kg}kg · {request.currency}
+              </span>
+            </div>
           </div>
 
           <button
             type="button"
             onClick={() => setShowInlineEdit((prev) => !prev)}
-            className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-[12px] border border-[#03195B]/12 bg-[#EEF6FE] px-4 py-2 text-xs font-medium text-[#03195B] transition-colors hover:bg-[#CBE9FD]"
+            className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 rounded-[12px] border border-[#03195B]/12 bg-[#EEF6FE] px-3.5 py-1.5 text-xs font-medium text-[#03195B] transition-colors hover:bg-[#CBE9FD] min-[900px]:min-h-[44px] min-[900px]:px-4"
           >
             {showInlineEdit ? (
               <>
                 <X className="h-4 w-4" strokeWidth={1.5} />
-                Close search
+                Close
               </>
             ) : (
               <>
@@ -579,15 +582,15 @@ export default function App() {
                 )}
 
                 {/* Phone Hero (< 900px) */}
-                <div className="space-y-5 min-[900px]:hidden">
+                <div className="space-y-3.5 min-[900px]:hidden">
                   <AircraftWindow variant="phone" />
                   <div className="px-2 text-center">
-                    <h1 className="text-[32px] font-semibold leading-[1.06] tracking-[-0.025em] text-white">
+                    <h1 className="text-[28px] font-semibold leading-[1.06] tracking-[-0.025em] text-white">
                       Up and away,
                       <br />
                       minus the hassle
                     </h1>
-                    <p className="mt-2.5 text-sm leading-relaxed text-[#CBE9FD]">
+                    <p className="mt-1.5 text-xs leading-relaxed text-[#CBE9FD]">
                       Live fares ranked by real {request.baggage_kg} kg door-to-door cost
                     </p>
                   </div>
@@ -723,8 +726,8 @@ export default function App() {
                 )}
 
                 {!loading && result && (
-                  <div className="space-y-6">
-                    <div className="flex flex-wrap items-end justify-between gap-4">
+                  <div className="space-y-4 min-[900px]:space-y-6">
+                    <div className="hidden flex-wrap items-end justify-between gap-4 min-[900px]:flex">
                       <div>
                         <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-[#52679B]">
                           <span className="inline-flex items-center gap-1.5 text-[#1951FC]">

@@ -155,13 +155,13 @@ export function HomeFlightStory({
 
     const startPoint: Point = {
       x: isPhone ? 30 : width * 0.62,
-      y: Math.max(24, heroBox.top + heroBox.height - 80),
+      y: Math.max(24, heroBox.top + heroBox.height - (isPhone ? 24 : 80)),
     }
 
     const middlePoints: Point[] = cardBoxes.slice(0, 4).map((box, idx) => {
       const cy = box.top + box.height / 2
       if (isPhone) {
-        return { x: idx % 2 === 0 ? 16 : 40, y: cy }
+        return { x: idx % 2 === 0 ? 24 : 38, y: cy }
       }
       // Web: cards 0 & 2 are left-aligned (inner edge = right); cards 1 & 3 are right-aligned (inner edge = left)
       const rawX = idx % 2 === 0 ? box.left + box.width + 110 : box.left - 110
@@ -172,7 +172,7 @@ export function HomeFlightStory({
     const card5Box = cardBoxes[4]
     const endPoint: Point = {
       x: card5Box.left + card5Box.width / 2,
-      y: card5Box.top - 14,
+      y: card5Box.top - 22,
     }
 
     const allPoints = [startPoint, ...middlePoints, endPoint]
@@ -261,9 +261,10 @@ export function HomeFlightStory({
       const angle =
         Math.atan2(nextPt.y - prevPt.y, nextPt.x - prevPt.x) * (180 / Math.PI)
 
+      const planeScale = svgState.width <= 820 ? 0.8 : 1
       planeGroup!.setAttribute(
         'transform',
-        `translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)}) rotate(${angle.toFixed(1)})`,
+        `translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)}) rotate(${angle.toFixed(1)}) scale(${planeScale})`,
       )
       return pt.y
     }
@@ -493,7 +494,7 @@ export function HomeFlightStory({
             <h2 className="text-xl font-semibold text-[#03195B]">
               Popular from Dubai
             </h2>
-            <span className="font-mono text-xs text-[#52679B]">
+            <span className="shrink-0 whitespace-nowrap font-mono text-xs text-[#52679B]">
               {popularRoutes.length > 0 ? 'Saved live fares' : 'Sample fares'}
             </span>
           </div>

@@ -153,7 +153,19 @@ export function TripSummaryPanel({
                       : forecast.signal === 'wait'
                         ? 'Wait & track'
                         : 'Watch closely'}
-                    {forecast.percentile_rank !== null ? ` (${forecast.percentile_rank}th pct)` : ''}
+                    {forecast.percentile_rank !== null
+                      ? ` (${forecast.percentile_rank}${
+                          forecast.percentile_rank % 100 >= 11 && forecast.percentile_rank % 100 <= 13
+                            ? 'th'
+                            : forecast.percentile_rank % 10 === 1
+                              ? 'st'
+                              : forecast.percentile_rank % 10 === 2
+                                ? 'nd'
+                                : forecast.percentile_rank % 10 === 3
+                                  ? 'rd'
+                                  : 'th'
+                        } pct)`
+                      : ''}
                   </span>
                 </div>
               )}
