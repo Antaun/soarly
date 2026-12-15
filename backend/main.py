@@ -4,13 +4,16 @@ from __future__ import annotations
 
 import asyncio
 from contextlib import asynccontextmanager
+import hashlib
+import hmac
 import json
+import os
 from pathlib import Path
 from typing import AsyncGenerator
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -21,6 +24,7 @@ from backend.alerts import (
     alert_scheduler_loop,
     build_alert_route_label,
     evaluate_alert_once,
+    is_alert_due,
 )
 from backend.baggage import CARRIER_POLICIES, search_airlines
 from backend.google_flights_client import GoogleFlightsClient, utc_now_iso
@@ -89,6 +93,79 @@ class GeminiTestPayload(BaseModel):
 
 class DuffelTestPayload(BaseModel):
     api_token: str
+
+
+class UnlockPayload(BaseModel):
+    code: str
+
+
+SESSION_COOKIE_NAME = "soarly_session"
+
+
+def _configured_access_code() -> str:
+    return (os.getenv("SOARLY_ACCESS_CODE") or "").strip()
+
+
+def _expected_session_token(code: str) -> str:
+    return hmac.new(code.encode("utf-8"), b"soarly-family-session-v1", hashlib.sha256).hexdigest()
+
+
+def _is_request_unlocked(request: Request) -> bool:
+    code = _configured_access_code()
+    if not code:
+        return True
+    header_code = (request.headers.get("x-soarly-code") or "").strip()
+    if header_code and hmac.compare_digest(header_code, code):
+        return True
+    cookie_val = (request.cookies.get(SESSION_COOKIE_NAME) or "").strip()
+    if cookie_val and hmac.compare_digest(cookie_val, _expected_session_token(code)):
+        return True
+    return False
+
+
+@app.middleware("http")
+async def family_access_gate(request: Request, call_next):
+    path = request.url.path
+    if (
+        path.startswith("/api/")
+        and path != "/api/health"
+        and not path.startswith("/api/auth/")
+        and request.method != "OPTIONS"
+        and not _is_request_unlocked(request)
+    ):
+        return JSONResponse(
+            status_code=401,
+            content={"detail": "Family passcode required"},
+        )
+    return await call_next(request)
+
+
+@app.get("/api/auth/status")
+async def auth_status(request: Request) -> dict:
+    required = bool(_configured_access_code())
+    return {"required": required, "unlocked": _is_request_unlocked(request)}
+
+
+@app.post("/api/auth/unlock")
+async def auth_unlock(payload: UnlockPayload, request: Request, response: Response) -> dict:
+    expected = _configured_access_code()
+    if not expected:
+        return {"ok": True, "unlocked": True}
+    if not hmac.compare_digest(payload.code.strip(), expected):
+        raise HTTPException(status_code=401, detail="Incorrect passcode")
+    is_https = (
+        request.url.scheme == "https"
+        or (request.headers.get("x-forwarded-proto") or "").lower() == "https"
+    )
+    response.set_cookie(
+        key=SESSION_COOKIE_NAME,
+        value=_expected_session_token(expected),
+        max_age=60 * 60 * 24 * 30,
+        httponly=True,
+        samesite="lax",
+        secure=is_https,
+    )
+    return {"ok": True, "unlocked": True}
 
 
 @app.get("/api/health")
@@ -295,6 +372,18 @@ async def edit_alert(alert_id: str, payload: FareAlertUpdate) -> dict:
     return {"item": updated.model_dump(mode="json")}
 
 
+@app.post("/api/alerts/check-due")
+async def check_due_alerts() -> dict:
+    """Evaluate all due active alerts once (ideal for Google Cloud Scheduler)."""
+    settings = load_settings()
+    due = [a for a in load_alerts() if is_alert_due(a)]
+    checked: list[dict] = []
+    for alert in due:
+        updated = await evaluate_alert_once(alert, client=_client, settings=settings)
+        checked.append(updated.model_dump(mode="json"))
+    return {"checked_count": len(checked), "items": checked}
+
+
 @app.post("/api/alerts/{alert_id}/check")
 async def check_alert_now(alert_id: str) -> dict:
     target = next((a for a in load_alerts() if a.id == alert_id), None)
@@ -322,6 +411,11 @@ if FRONTEND_DIST.exists():
             raise HTTPException(status_code=404, detail="Not found")
         target = FRONTEND_DIST / full_path
         if full_path and target.exists() and target.is_file():
+            if full_path in ("sw.js", "manifest.webmanifest"):
+                return FileResponse(
+                    target,
+                    headers={"Cache-Control": "no-cache, no-store, must-revalidate"},
+                )
             return FileResponse(target)
         return FileResponse(
             FRONTEND_DIST / "index.html",

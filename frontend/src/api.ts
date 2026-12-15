@@ -32,6 +32,19 @@ async function jsonFetch<T>(url: string, init?: RequestInit): Promise<T> {
   return res.json() as Promise<T>
 }
 
+export async function fetchAuthStatus(): Promise<{ required: boolean; unlocked: boolean }> {
+  return jsonFetch<{ required: boolean; unlocked: boolean }>('/api/auth/status')
+}
+
+export async function unlockWithPasscode(
+  code: string,
+): Promise<{ ok: boolean; unlocked: boolean }> {
+  return jsonFetch<{ ok: boolean; unlocked: boolean }>('/api/auth/unlock', {
+    method: 'POST',
+    body: JSON.stringify({ code }),
+  })
+}
+
 export async function fetchAirports(q: string): Promise<AirportItem[]> {
   const data = await jsonFetch<{ items: AirportItem[] }>(
     `/api/airports?q=${encodeURIComponent(q)}&limit=12`,

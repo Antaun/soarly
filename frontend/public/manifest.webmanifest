@@ -1,0 +1,30 @@
+{
+  "name": "Soarly — Flight Deal Optimizer",
+  "short_name": "Soarly",
+  "description": "Live flight search ranked by true door-to-door cost, baggage rules, and 30-day fare forecasts.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#020F3A",
+  "theme_color": "#020F3A",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 from typing import Callable
 import uuid
@@ -11,7 +12,7 @@ import uuid
 from backend.models import AppSettings, FareAlert, PriceSnapshot, SearchHistoryEntry
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
-DATA_DIR = ROOT_DIR / "data"
+DATA_DIR = Path(os.getenv("SOARLY_DATA_DIR") or (ROOT_DIR / "data"))
 SETTINGS_FILE = DATA_DIR / "settings.json"
 HISTORY_FILE = DATA_DIR / "history.json"
 PRICE_HISTORY_FILE = DATA_DIR / "price_history.json"
@@ -64,15 +65,26 @@ def make_route_key(
     )
 
 
+def _apply_env_secrets(settings: AppSettings) -> AppSettings:
+    env_gemini = (os.getenv("GEMINI_API_KEY") or "").strip()
+    env_duffel = (os.getenv("DUFFEL_API_TOKEN") or "").strip()
+    updates: dict = {}
+    if env_gemini and not settings.gemini_api_key:
+        updates["gemini_api_key"] = env_gemini
+    if env_duffel and not settings.duffel_api_token:
+        updates["duffel_api_token"] = env_duffel
+    return settings.model_copy(update=updates) if updates else settings
+
+
 def load_settings() -> AppSettings:
     _ensure_data_dir()
     if not SETTINGS_FILE.exists():
         settings = AppSettings()
         save_settings(settings)
-        return settings
+        return _apply_env_secrets(settings)
     try:
         raw = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
-        return AppSettings.model_validate(raw)
+        return _apply_env_secrets(AppSettings.model_validate(raw))
     except Exception:  # noqa: BLE001
         return AppSettings()
 

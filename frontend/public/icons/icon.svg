@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="sky" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#020F3A" />
+      <stop offset="55%" stop-color="#0B2CB1" />
+      <stop offset="100%" stop-color="#3781FC" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#sky)" />
+  <!-- Subtle cabin window ring -->
+  <rect x="86" y="64" width="340" height="384" rx="170" fill="none" stroke="#CBE9FD" stroke-opacity="0.22" stroke-width="14" />
+  <!-- Climbing dashed flight path -->
+  <path
+    d="M 118 358 C 190 326, 265 262, 344 178"
+    fill="none"
+    stroke="#FFA45C"
+    stroke-width="14"
+    stroke-dasharray="14 26"
+    stroke-linecap="round"
+  />
+  <!-- Soarly Apricot Plane -->
+  <g transform="translate(366, 154) rotate(-42) scale(3.4)">
+    <path
+      d="M18 0L2 -5-4 -18-9 -18-6 -5-15 -4-19 -10-22 -10-20 0-22 10-19 10-15 4-6 5-9 18-4 18 2 5Z"
+      fill="#FFA45C"
+      stroke="#FFFFFF"
+      stroke-width="1.5"
+      stroke-linejoin="round"
+    />
+  </g>
+</svg>
