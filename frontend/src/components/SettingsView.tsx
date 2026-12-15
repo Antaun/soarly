@@ -154,11 +154,13 @@ export function SettingsView({
   }
 
   async function handleTestKey() {
-    if (!draft?.gemini_api_key) return
+    if (!draft) return
+    const keyToTest = (draft.gemini_api_key ?? '').trim()
+    if (!keyToTest && !draft.gemini_key_configured) return
     setTestingKey(true)
     setTestResult(null)
     try {
-      const res = await testGeminiKey(draft.gemini_api_key)
+      const res = await testGeminiKey(keyToTest)
       setTestResult(res)
     } catch (err) {
       setTestResult({
@@ -171,11 +173,13 @@ export function SettingsView({
   }
 
   async function handleTestDuffel() {
-    if (!draft?.duffel_api_token) return
+    if (!draft) return
+    const tokenToTest = (draft.duffel_api_token ?? '').trim()
+    if (!tokenToTest && !draft.duffel_token_configured) return
     setTestingDuffel(true)
     setDuffelTestResult(null)
     try {
-      const res = await testDuffelToken(draft.duffel_api_token)
+      const res = await testDuffelToken(tokenToTest)
       setDuffelTestResult(res)
     } catch (err) {
       setDuffelTestResult({
@@ -527,7 +531,7 @@ export function SettingsView({
             <h2 className="flex items-center gap-2 text-base font-semibold text-[#03195B]">
               <span
                 className={`h-2.5 w-2.5 rounded-full ${
-                  draft.enable_ai_audit && draft.gemini_api_key
+                  draft.enable_ai_audit && (draft.gemini_key_configured || draft.gemini_api_key)
                     ? 'bg-emerald-600'
                     : 'bg-[#52679B]/50'
                 }`}
@@ -553,26 +557,40 @@ export function SettingsView({
             </label>
 
             <div>
-              <label htmlFor="gemini-api-key" className="mb-1 block font-semibold text-[#52679B]">
-                Gemini API Key
-              </label>
+              <div className="mb-1 flex items-center justify-between gap-2">
+                <label htmlFor="gemini-api-key" className="block font-medium text-[#52679B]">
+                  Gemini API Key
+                </label>
+                {draft.gemini_key_configured && (
+                  <span className="font-mono text-[11px] font-medium text-emerald-700">
+                    {draft.gemini_key_from_env ? 'Env var' : 'Saved'} ({draft.gemini_key_hint || 'configured'})
+                  </span>
+                )}
+              </div>
               <div className="flex gap-2">
                 <input
                   id="gemini-api-key"
                   type="password"
-                  placeholder="Paste Gemini API key (AIza...)"
+                  disabled={Boolean(draft.gemini_key_from_env)}
+                  placeholder={
+                    draft.gemini_key_from_env
+                      ? 'Managed via Cloud Run env var'
+                      : draft.gemini_key_configured
+                        ? 'Key saved — paste to replace'
+                        : 'Paste Gemini API key (AIza...)'
+                  }
                   value={draft.gemini_api_key ?? ''}
                   onChange={(e) => {
                     setSaveNotice(null)
                     setDraft({ ...draft, gemini_api_key: e.target.value })
                   }}
-                  className="min-h-[44px] flex-1 rounded-[14px] border border-[#A9CDF3] bg-[#EEF6FE] px-3.5 text-xs text-[#03195B] focus:border-[#1951FC] focus:outline-none"
+                  className="min-h-[44px] flex-1 rounded-[12px] border border-[#03195B]/12 bg-[#EEF6FE] px-3.5 text-xs text-[#03195B] focus:border-[#1951FC] focus:outline-none disabled:opacity-60"
                 />
                 <button
                   type="button"
-                  disabled={testingKey || !draft.gemini_api_key}
+                  disabled={testingKey || (!draft.gemini_api_key && !draft.gemini_key_configured)}
                   onClick={handleTestKey}
-                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-[#A9CDF3] bg-[#EEF6FE] px-4 text-xs font-semibold text-[#03195B] hover:border-[#1951FC] hover:bg-[#CBE9FD] disabled:opacity-50"
+                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-[12px] border border-[#03195B]/12 bg-[#EEF6FE] px-4 text-xs font-medium text-[#03195B] hover:border-[#1951FC] hover:bg-[#CBE9FD] disabled:opacity-50"
                 >
                   {testingKey && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                   <span>Test Key</span>
@@ -602,7 +620,7 @@ export function SettingsView({
             <h2 className="flex items-center gap-2 text-base font-semibold text-[#03195B]">
               <span
                 className={`h-2.5 w-2.5 rounded-full ${
-                  draft.enable_duffel_baggage && draft.duffel_api_token
+                  draft.enable_duffel_baggage && (draft.duffel_token_configured || draft.duffel_api_token)
                     ? 'bg-emerald-600'
                     : 'bg-[#52679B]/50'
                 }`}
@@ -637,25 +655,39 @@ export function SettingsView({
             </label>
 
             <div>
-              <label htmlFor="duffel-api-token" className="mb-1 block font-medium text-[#52679B]">
-                Duffel API Token
-              </label>
+              <div className="mb-1 flex items-center justify-between gap-2">
+                <label htmlFor="duffel-api-token" className="block font-medium text-[#52679B]">
+                  Duffel API Token
+                </label>
+                {draft.duffel_token_configured && (
+                  <span className="font-mono text-[11px] font-medium text-emerald-700">
+                    {draft.duffel_token_from_env ? 'Env var' : 'Saved'} ({draft.duffel_token_hint || 'configured'})
+                  </span>
+                )}
+              </div>
               <div className="flex gap-2">
                 <input
                   id="duffel-api-token"
                   type="password"
-                  placeholder="duffel_live_... or duffel_test_..."
+                  disabled={Boolean(draft.duffel_token_from_env)}
+                  placeholder={
+                    draft.duffel_token_from_env
+                      ? 'Managed via Cloud Run env var'
+                      : draft.duffel_token_configured
+                        ? 'Token saved — paste to replace'
+                        : 'duffel_live_... or duffel_test_...'
+                  }
                   value={draft.duffel_api_token ?? ''}
                   onChange={(e) => {
                     setSaveNotice(null)
                     setDuffelTestResult(null)
                     setDraft({ ...draft, duffel_api_token: e.target.value })
                   }}
-                  className="min-h-[44px] flex-1 rounded-[12px] border border-[#03195B]/12 bg-[#EEF6FE] px-3.5 text-xs text-[#03195B] focus:border-[#1951FC] focus:outline-none"
+                  className="min-h-[44px] flex-1 rounded-[12px] border border-[#03195B]/12 bg-[#EEF6FE] px-3.5 text-xs text-[#03195B] focus:border-[#1951FC] focus:outline-none disabled:opacity-60"
                 />
                 <button
                   type="button"
-                  disabled={testingDuffel || !draft.duffel_api_token}
+                  disabled={testingDuffel || (!draft.duffel_api_token && !draft.duffel_token_configured)}
                   onClick={handleTestDuffel}
                   className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-[12px] border border-[#03195B]/12 bg-[#EEF6FE] px-4 text-xs font-medium text-[#03195B] hover:border-[#1951FC] hover:bg-[#CBE9FD] disabled:opacity-50"
                 >

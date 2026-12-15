@@ -44,7 +44,9 @@ from backend.storage import (
     load_alerts,
     load_history,
     load_settings,
+    merge_and_save_settings,
     query_price_snapshots,
+    redact_settings_for_client,
     save_settings,
     update_alert,
 )
@@ -88,11 +90,11 @@ app.add_middleware(
 
 
 class GeminiTestPayload(BaseModel):
-    api_key: str
+    api_key: str = ""
 
 
 class DuffelTestPayload(BaseModel):
-    api_token: str
+    api_token: str = ""
 
 
 class UnlockPayload(BaseModel):
@@ -133,11 +135,18 @@ async def family_access_gate(request: Request, call_next):
         and request.method != "OPTIONS"
         and not _is_request_unlocked(request)
     ):
-        return JSONResponse(
+        resp = JSONResponse(
             status_code=401,
             content={"detail": "Family passcode required"},
         )
-    return await call_next(request)
+    else:
+        resp = await call_next(request)
+
+    resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+    resp.headers.setdefault("X-Frame-Options", "DENY")
+    resp.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    resp.headers.setdefault("Permissions-Policy", "geolocation=(), microphone=(), camera=()")
+    return resp
 
 
 @app.get("/api/auth/status")
@@ -185,23 +194,25 @@ async def airlines(q: str = Query(default="", max_length=60), limit: int = Query
 
 @app.get("/api/settings")
 async def get_settings() -> AppSettings:
-    return load_settings()
+    return redact_settings_for_client(load_settings())
 
 
 @app.put("/api/settings")
 async def update_settings(payload: AppSettings) -> AppSettings:
-    return save_settings(payload)
+    return redact_settings_for_client(merge_and_save_settings(payload))
 
 
 @app.post("/api/settings/test-gemini")
 async def test_gemini(payload: GeminiTestPayload) -> dict:
-    ok, message = await test_gemini_key(payload.api_key)
+    key_to_test = (payload.api_key or "").strip() or (load_settings().gemini_api_key or "")
+    ok, message = await test_gemini_key(key_to_test)
     return {"ok": ok, "message": message}
 
 
 @app.post("/api/settings/test-duffel")
 async def test_duffel(payload: DuffelTestPayload) -> dict:
-    ok, message = await test_duffel_token(payload.api_token)
+    token_to_test = (payload.api_token or "").strip() or (load_settings().duffel_api_token or "")
+    ok, message = await test_duffel_token(token_to_test)
     return {"ok": ok, "message": message}
 
 
