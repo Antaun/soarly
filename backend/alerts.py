@@ -11,7 +11,7 @@ from backend.models import AppSettings, FareAlert, PriceSnapshot, SearchRequest
 from backend.optimizer import run_optimization
 from backend.storage import (
     append_price_snapshot,
-    load_alerts,
+    claim_due_alerts,
     load_settings,
     make_route_key,
     update_alert,
@@ -192,23 +192,31 @@ async def evaluate_alert_once(
     return updated or _hit_patch(alert)
 
 
-async def run_due_alerts_cycle(client: GoogleFlightsClient) -> int:
-    """Evaluate all due active alerts sequentially and return the number checked."""
-    alerts = load_alerts()
-    now = datetime.now(timezone.utc)
-    due = [a for a in alerts if is_alert_due(a, now=now)]
+async def evaluate_due_alerts(
+    client: GoogleFlightsClient,
+    *,
+    limit: int = 10,
+) -> list[FareAlert]:
+    """Atomically claim and evaluate due active alerts once (idempotent across workers)."""
+    due = claim_due_alerts(limit=limit)
     if not due:
-        return 0
+        return []
 
     settings = load_settings()
-    checked = 0
+    evaluated: list[FareAlert] = []
     for alert in due:
         try:
-            await evaluate_alert_once(alert, client=client, settings=settings)
-            checked += 1
+            updated = await evaluate_alert_once(alert, client=client, settings=settings)
+            evaluated.append(updated)
         except Exception as exc:  # noqa: BLE001
             logger.warning("Alert check failed for %s: %s", alert.id, exc)
-    return checked
+    return evaluated
+
+
+async def run_due_alerts_cycle(client: GoogleFlightsClient) -> int:
+    """Evaluate all due active alerts sequentially and return the number checked."""
+    evaluated = await evaluate_due_alerts(client)
+    return len(evaluated)
 
 
 async def alert_scheduler_loop(

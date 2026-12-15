@@ -1,14 +1,16 @@
-"""Local atomic JSON persistence for settings, history, price snapshots, and fare alerts."""
+"""Persistence facade for Soarly — PostgreSQL when DATABASE_URL is set, local atomic JSON otherwise."""
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import json
 import os
 from pathlib import Path
+import threading
 from typing import Callable
 import uuid
 
+from backend import db as pg_db
 from backend.models import AppSettings, FareAlert, PriceSnapshot, SearchHistoryEntry
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -21,6 +23,23 @@ ALERTS_FILE = DATA_DIR / "alerts.json"
 MAX_HISTORY_ITEMS = 30
 MAX_PRICE_SNAPSHOTS = 1500
 SNAPSHOT_DEDUP_WINDOW_SECONDS = 600
+DEFAULT_ALERT_LOCK_SECONDS = 300
+
+_local_alert_lock_guard = threading.Lock()
+_local_alert_locks: dict[str, datetime] = {}
+
+
+def is_postgres_enabled() -> bool:
+    return bool(pg_db.get_database_url())
+
+
+def storage_backend_name() -> str:
+    return "postgres" if is_postgres_enabled() else "local-json"
+
+
+def clear_local_alert_locks() -> None:
+    with _local_alert_lock_guard:
+        _local_alert_locks.clear()
 
 
 def _ensure_data_dir() -> None:
@@ -110,16 +129,17 @@ def merge_and_save_settings(incoming: AppSettings) -> AppSettings:
     existing = load_settings()
     env_gemini = (os.getenv("GEMINI_API_KEY") or "").strip()
     env_duffel = (os.getenv("DUFFEL_API_TOKEN") or "").strip()
+    use_pg = is_postgres_enabled()
 
     next_gemini = (incoming.gemini_api_key or "").strip() or None
-    if env_gemini:
-        # Never overwrite or persist an env-managed secret to disk
+    if env_gemini or use_pg:
+        # Never persist secrets in env-managed deployments or PostgreSQL records
         next_gemini = None
     elif next_gemini is None and existing.gemini_api_key:
         next_gemini = existing.gemini_api_key
 
     next_duffel = (incoming.duffel_api_token or "").strip() or None
-    if env_duffel:
+    if env_duffel or use_pg:
         next_duffel = None
     elif next_duffel is None and existing.duffel_api_token:
         next_duffel = existing.duffel_api_token
@@ -141,6 +161,8 @@ def merge_and_save_settings(incoming: AppSettings) -> AppSettings:
 
 
 def load_settings() -> AppSettings:
+    if is_postgres_enabled():
+        return _apply_env_secrets(pg_db.pg_load_settings())
     _ensure_data_dir()
     if not SETTINGS_FILE.exists():
         settings = AppSettings()
@@ -154,11 +176,15 @@ def load_settings() -> AppSettings:
 
 
 def save_settings(settings: AppSettings) -> AppSettings:
+    if is_postgres_enabled():
+        return pg_db.pg_save_settings(settings)
     _write_json_atomic(SETTINGS_FILE, settings.model_dump(mode="json"))
     return settings
 
 
 def load_history() -> list[SearchHistoryEntry]:
+    if is_postgres_enabled():
+        return pg_db.pg_load_history()
     _ensure_data_dir()
     if not HISTORY_FILE.exists():
         return []
@@ -170,6 +196,8 @@ def load_history() -> list[SearchHistoryEntry]:
 
 
 def append_history(entry: SearchHistoryEntry) -> list[SearchHistoryEntry]:
+    if is_postgres_enabled():
+        return pg_db.pg_append_history(entry)
     history = load_history()
     history = [h for h in history if h.search_id != entry.search_id]
     history.insert(0, entry)
@@ -179,12 +207,16 @@ def append_history(entry: SearchHistoryEntry) -> list[SearchHistoryEntry]:
 
 
 def delete_history(search_id: str) -> list[SearchHistoryEntry]:
+    if is_postgres_enabled():
+        return pg_db.pg_delete_history(search_id)
     history = [h for h in load_history() if h.search_id != search_id]
     _write_json_atomic(HISTORY_FILE, [h.model_dump(mode="json") for h in history])
     return history
 
 
 def load_price_snapshots() -> list[PriceSnapshot]:
+    if is_postgres_enabled():
+        return pg_db.pg_load_price_snapshots()
     _ensure_data_dir()
     if not PRICE_HISTORY_FILE.exists():
         return []
@@ -196,6 +228,8 @@ def load_price_snapshots() -> list[PriceSnapshot]:
 
 
 def append_price_snapshot(snapshot: PriceSnapshot) -> list[PriceSnapshot]:
+    if is_postgres_enabled():
+        return pg_db.pg_append_price_snapshot(snapshot)
     snapshots = load_price_snapshots()
     new_dt = _parse_iso(snapshot.fetched_at)
     for existing in reversed(snapshots):
@@ -222,6 +256,14 @@ def query_price_snapshots(
     currency: str | None = None,
     limit: int = 60,
 ) -> list[PriceSnapshot]:
+    if is_postgres_enabled():
+        return pg_db.pg_query_price_snapshots(
+            origin=origin,
+            destination=destination,
+            departure_date=departure_date,
+            currency=currency,
+            limit=limit,
+        )
     orig_u = origin.strip().upper()
     dest_u = destination.strip().upper()
     curr_u = currency.strip().upper() if currency else None
@@ -238,6 +280,8 @@ def query_price_snapshots(
 
 
 def load_alerts() -> list[FareAlert]:
+    if is_postgres_enabled():
+        return pg_db.pg_load_alerts()
     _ensure_data_dir()
     if not ALERTS_FILE.exists():
         return []
@@ -249,11 +293,15 @@ def load_alerts() -> list[FareAlert]:
 
 
 def save_alerts(alerts: list[FareAlert]) -> list[FareAlert]:
+    if is_postgres_enabled():
+        return pg_db.pg_save_alerts(alerts)
     _write_json_atomic(ALERTS_FILE, [a.model_dump(mode="json") for a in alerts])
     return alerts
 
 
 def create_alert(alert: FareAlert) -> FareAlert:
+    if is_postgres_enabled():
+        return pg_db.pg_create_alert(alert)
     alerts = load_alerts()
     alerts.insert(0, alert)
     save_alerts(alerts)
@@ -264,6 +312,8 @@ def update_alert(
     alert_id: str,
     patch_fn: Callable[[FareAlert], FareAlert],
 ) -> FareAlert | None:
+    if is_postgres_enabled():
+        return pg_db.pg_update_alert(alert_id, patch_fn)
     alerts = load_alerts()
     updated: FareAlert | None = None
     next_alerts: list[FareAlert] = []
@@ -276,9 +326,54 @@ def update_alert(
     if updated is None:
         return None
     save_alerts(next_alerts)
+    with _local_alert_lock_guard:
+        _local_alert_locks.pop(alert_id, None)
     return updated
 
 
 def delete_alert(alert_id: str) -> list[FareAlert]:
+    if is_postgres_enabled():
+        return pg_db.pg_delete_alert(alert_id)
     alerts = [a for a in load_alerts() if a.id != alert_id]
+    with _local_alert_lock_guard:
+        _local_alert_locks.pop(alert_id, None)
     return save_alerts(alerts)
+
+
+def claim_due_alerts(
+    *,
+    limit: int = 10,
+    lock_seconds: int = DEFAULT_ALERT_LOCK_SECONDS,
+    now: datetime | None = None,
+) -> list[FareAlert]:
+    """Atomically claim due active alerts so concurrent workers cannot double-evaluate them."""
+    if is_postgres_enabled():
+        return pg_db.pg_claim_due_alerts(limit=limit, lock_seconds=lock_seconds)
+
+    ref_now = now or datetime.now(timezone.utc)
+    lock_until = ref_now + timedelta(seconds=max(30, int(lock_seconds)))
+    claimed: list[FareAlert] = []
+
+    with _local_alert_lock_guard:
+        # Prune expired locks
+        expired = [k for k, exp in _local_alert_locks.items() if exp <= ref_now]
+        for k in expired:
+            _local_alert_locks.pop(k, None)
+
+        for alert in load_alerts():
+            if len(claimed) >= max(1, limit):
+                break
+            if alert.status != "active":
+                continue
+            if alert.id in _local_alert_locks:
+                continue
+            if alert.last_checked_at is not None:
+                last_dt = _parse_iso(alert.last_checked_at)
+                if last_dt is not None:
+                    elapsed_hours = (ref_now - last_dt).total_seconds() / 3600.0
+                    if elapsed_hours < max(1, int(alert.check_interval_hours)):
+                        continue
+            _local_alert_locks[alert.id] = lock_until
+            claimed.append(alert)
+
+    return claimed

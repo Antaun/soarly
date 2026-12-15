@@ -24,9 +24,10 @@ from backend.alerts import (
     alert_scheduler_loop,
     build_alert_route_label,
     evaluate_alert_once,
-    is_alert_due,
+    evaluate_due_alerts,
 )
 from backend.baggage import CARRIER_POLICIES, search_airlines
+from backend.db import close_db_pool
 from backend.google_flights_client import GoogleFlightsClient, utc_now_iso
 from backend.models import (
     AppSettings,
@@ -47,7 +48,7 @@ from backend.storage import (
     merge_and_save_settings,
     query_price_snapshots,
     redact_settings_for_client,
-    save_settings,
+    storage_backend_name,
     update_alert,
 )
 import uuid
@@ -58,19 +59,38 @@ FRONTEND_DIST = ROOT_DIR / "frontend" / "dist"
 _client = GoogleFlightsClient()
 
 
+def _is_inprocess_scheduler_enabled() -> bool:
+    """Return False on Cloud Run or when SOARLY_DISABLE_SCHEDULER is set.
+
+    Stateless Cloud Run containers should rely on Google Cloud Scheduler calling
+    `POST /api/alerts/check-due` rather than an in-process background loop.
+    """
+    disable_flag = (os.getenv("SOARLY_DISABLE_SCHEDULER") or "").strip().lower()
+    if disable_flag in ("1", "true", "yes", "on"):
+        return False
+    enable_flag = (os.getenv("SOARLY_ENABLE_INPROCESS_SCHEDULER") or "").strip().lower()
+    if os.getenv("K_SERVICE") and enable_flag not in ("1", "true", "yes", "on"):
+        return False
+    return True
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     stop_event = asyncio.Event()
-    scheduler_task = asyncio.create_task(alert_scheduler_loop(_client, stop_event))
+    scheduler_task: asyncio.Task | None = None
+    if _is_inprocess_scheduler_enabled():
+        scheduler_task = asyncio.create_task(alert_scheduler_loop(_client, stop_event))
     try:
         yield
     finally:
         stop_event.set()
-        scheduler_task.cancel()
-        try:
-            await scheduler_task
-        except asyncio.CancelledError:
-            pass
+        if scheduler_task is not None:
+            scheduler_task.cancel()
+            try:
+                await scheduler_task
+            except asyncio.CancelledError:
+                pass
+        close_db_pool()
 
 
 app = FastAPI(title="GFlight Agent API", version="0.1.0", lifespan=lifespan)
@@ -108,6 +128,25 @@ def _configured_access_code() -> str:
     return (os.getenv("SOARLY_ACCESS_CODE") or "").strip()
 
 
+def _configured_cron_secret() -> str:
+    return (os.getenv("SOARLY_CRON_SECRET") or "").strip()
+
+
+def _is_valid_cron_request(request: Request) -> bool:
+    secret = _configured_cron_secret()
+    if not secret:
+        return False
+    header_secret = (request.headers.get("x-soarly-cron-secret") or "").strip()
+    if header_secret and hmac.compare_digest(header_secret, secret):
+        return True
+    auth_header = (request.headers.get("authorization") or "").strip()
+    if auth_header.lower().startswith("bearer "):
+        bearer = auth_header[7:].strip()
+        if bearer and hmac.compare_digest(bearer, secret):
+            return True
+    return False
+
+
 def _expected_session_token(code: str) -> str:
     return hmac.new(code.encode("utf-8"), b"soarly-family-session-v1", hashlib.sha256).hexdigest()
 
@@ -128,11 +167,17 @@ def _is_request_unlocked(request: Request) -> bool:
 @app.middleware("http")
 async def family_access_gate(request: Request, call_next):
     path = request.url.path
+    is_cron_check = (
+        path == "/api/alerts/check-due"
+        and request.method == "POST"
+        and _is_valid_cron_request(request)
+    )
     if (
         path.startswith("/api/")
         and path != "/api/health"
         and not path.startswith("/api/auth/")
         and request.method != "OPTIONS"
+        and not is_cron_check
         and not _is_request_unlocked(request)
     ):
         resp = JSONResponse(
@@ -179,7 +224,12 @@ async def auth_unlock(payload: UnlockPayload, request: Request, response: Respon
 
 @app.get("/api/health")
 async def health() -> dict:
-    return {"status": "ok", "service": "gflight"}
+    return {
+        "status": "ok",
+        "service": "soarly",
+        "storage_backend": storage_backend_name(),
+        "inprocess_scheduler": _is_inprocess_scheduler_enabled(),
+    }
 
 
 @app.get("/api/airports")
@@ -384,15 +434,26 @@ async def edit_alert(alert_id: str, payload: FareAlertUpdate) -> dict:
 
 
 @app.post("/api/alerts/check-due")
-async def check_due_alerts() -> dict:
-    """Evaluate all due active alerts once (ideal for Google Cloud Scheduler)."""
-    settings = load_settings()
-    due = [a for a in load_alerts() if is_alert_due(a)]
-    checked: list[dict] = []
-    for alert in due:
-        updated = await evaluate_alert_once(alert, client=_client, settings=settings)
-        checked.append(updated.model_dump(mode="json"))
-    return {"checked_count": len(checked), "items": checked}
+async def check_due_alerts(
+    request: Request,
+    limit: int = Query(default=10, ge=1, le=50),
+) -> dict:
+    """Atomically claim and evaluate due active alerts once (ideal for Google Cloud Scheduler).
+
+    Accepts either a valid family session/passcode or `X-Soarly-Cron-Secret` /
+    `Authorization: Bearer <SOARLY_CRON_SECRET>`.
+    """
+    cron_secret = _configured_cron_secret()
+    if cron_secret:
+        has_valid_session = bool(_configured_access_code()) and _is_request_unlocked(request)
+        if not (_is_valid_cron_request(request) or has_valid_session):
+            raise HTTPException(status_code=401, detail="Valid cron secret required")
+    checked = await evaluate_due_alerts(client=_client, limit=limit)
+    return {
+        "checked_count": len(checked),
+        "storage_backend": storage_backend_name(),
+        "items": [a.model_dump(mode="json") for a in checked],
+    }
 
 
 @app.post("/api/alerts/{alert_id}/check")
