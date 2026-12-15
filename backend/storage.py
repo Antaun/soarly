@@ -65,15 +65,79 @@ def make_route_key(
     )
 
 
+def _mask_secret(secret: str | None) -> str | None:
+    clean = (secret or "").strip()
+    if not clean:
+        return None
+    if len(clean) <= 8:
+        return "••••"
+    return f"{clean[:4]}••••{clean[-4:]}"
+
+
 def _apply_env_secrets(settings: AppSettings) -> AppSettings:
     env_gemini = (os.getenv("GEMINI_API_KEY") or "").strip()
     env_duffel = (os.getenv("DUFFEL_API_TOKEN") or "").strip()
     updates: dict = {}
     if env_gemini and not settings.gemini_api_key:
         updates["gemini_api_key"] = env_gemini
+        updates["gemini_key_from_env"] = True
     if env_duffel and not settings.duffel_api_token:
         updates["duffel_api_token"] = env_duffel
+        updates["duffel_token_from_env"] = True
     return settings.model_copy(update=updates) if updates else settings
+
+
+def redact_settings_for_client(settings: AppSettings) -> AppSettings:
+    """Return a client-safe copy of AppSettings with raw secrets stripped."""
+    env_gemini = bool((os.getenv("GEMINI_API_KEY") or "").strip())
+    env_duffel = bool((os.getenv("DUFFEL_API_TOKEN") or "").strip())
+    return settings.model_copy(
+        update={
+            "gemini_api_key": None,
+            "gemini_key_configured": bool((settings.gemini_api_key or "").strip()),
+            "gemini_key_hint": _mask_secret(settings.gemini_api_key),
+            "gemini_key_from_env": env_gemini,
+            "duffel_api_token": None,
+            "duffel_token_configured": bool((settings.duffel_api_token or "").strip()),
+            "duffel_token_hint": _mask_secret(settings.duffel_api_token),
+            "duffel_token_from_env": env_duffel,
+        }
+    )
+
+
+def merge_and_save_settings(incoming: AppSettings) -> AppSettings:
+    """Persist settings while preserving existing stored secrets when omitted by the client."""
+    existing = load_settings()
+    env_gemini = (os.getenv("GEMINI_API_KEY") or "").strip()
+    env_duffel = (os.getenv("DUFFEL_API_TOKEN") or "").strip()
+
+    next_gemini = (incoming.gemini_api_key or "").strip() or None
+    if env_gemini:
+        # Never overwrite or persist an env-managed secret to disk
+        next_gemini = None
+    elif next_gemini is None and existing.gemini_api_key:
+        next_gemini = existing.gemini_api_key
+
+    next_duffel = (incoming.duffel_api_token or "").strip() or None
+    if env_duffel:
+        next_duffel = None
+    elif next_duffel is None and existing.duffel_api_token:
+        next_duffel = existing.duffel_api_token
+
+    to_store = incoming.model_copy(
+        update={
+            "gemini_api_key": next_gemini,
+            "gemini_key_configured": False,
+            "gemini_key_hint": None,
+            "gemini_key_from_env": False,
+            "duffel_api_token": next_duffel,
+            "duffel_token_configured": False,
+            "duffel_token_hint": None,
+            "duffel_token_from_env": False,
+        }
+    )
+    save_settings(to_store)
+    return load_settings()
 
 
 def load_settings() -> AppSettings:

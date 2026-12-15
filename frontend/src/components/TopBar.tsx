@@ -37,7 +37,9 @@ export function TopBar({
   onGoHome,
   summarySlot,
 }: TopBarProps) {
-  const aiActive = Boolean(settings?.enable_ai_audit && settings?.gemini_api_key)
+  const aiActive = Boolean(
+    settings?.enable_ai_audit && (settings?.gemini_key_configured || settings?.gemini_api_key),
+  )
 
   const navItems: Array<{
     id: AppPage

@@ -67,8 +67,14 @@ class StandingDefaults(BaseModel):
 class AppSettings(BaseModel):
     defaults: StandingDefaults = Field(default_factory=StandingDefaults)
     gemini_api_key: str | None = None
+    gemini_key_configured: bool = False
+    gemini_key_hint: str | None = None
+    gemini_key_from_env: bool = False
     enable_ai_audit: bool = False
     duffel_api_token: str | None = None
+    duffel_token_configured: bool = False
+    duffel_token_hint: str | None = None
+    duffel_token_from_env: bool = False
     enable_duffel_baggage: bool = False
     custom_bag_fees_aed: dict[str, float] = Field(default_factory=dict)
 

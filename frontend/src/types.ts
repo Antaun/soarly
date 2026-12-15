@@ -37,8 +37,14 @@ export interface BaggagePolicyItem {
 export interface AppSettings {
   defaults: StandingDefaults
   gemini_api_key: string | null
+  gemini_key_configured?: boolean
+  gemini_key_hint?: string | null
+  gemini_key_from_env?: boolean
   enable_ai_audit: boolean
   duffel_api_token: string | null
+  duffel_token_configured?: boolean
+  duffel_token_hint?: string | null
+  duffel_token_from_env?: boolean
   enable_duffel_baggage: boolean
   custom_bag_fees_aed: Record<string, number>
 }
