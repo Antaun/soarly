@@ -65,9 +65,14 @@ export function TopBar({
             <button
               type="button"
               onClick={onGoHome}
-              className="min-h-[44px] cursor-pointer text-[26px] font-semibold tracking-[-0.02em] text-white"
+              aria-label="Soarly home"
+              className="inline-flex min-h-[44px] cursor-pointer items-center"
             >
-              Soarly
+              <img
+                src="/icons/soarly-wordmark-on-dark.svg"
+                alt="Soarly"
+                className="h-8 w-auto min-[900px]:h-9"
+              />
             </button>
 
             <nav aria-label="Primary" className="hidden items-center gap-7 min-[900px]:flex">
@@ -148,9 +153,14 @@ export function TopBar({
             <button
               type="button"
               onClick={onGoHome}
-              className="min-h-[44px] cursor-pointer text-[26px] font-semibold tracking-[-0.02em] text-[#03195B]"
+              aria-label="Soarly home"
+              className="inline-flex min-h-[44px] cursor-pointer items-center"
             >
-              Soarly
+              <img
+                src="/icons/soarly-wordmark-on-light.svg"
+                alt="Soarly"
+                className="h-8 w-auto min-[900px]:h-9"
+              />
             </button>
 
             <nav aria-label="Primary" className="flex items-center gap-7">
