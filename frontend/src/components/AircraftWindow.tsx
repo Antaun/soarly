@@ -81,8 +81,8 @@ export function AircraftWindow({ variant }: AircraftWindowProps) {
   if (variant === 'phone') {
     return (
       <div
-        className="mx-auto w-full max-w-[342px] overflow-hidden rounded-full border-[6px] border-[#CBE9FD] bg-[#0B2CB1] shadow-lg"
-        style={{ height: '210px' }}
+        className="mx-auto w-full max-w-[342px] overflow-hidden rounded-full border-[5px] border-[#CBE9FD] bg-[#0B2CB1] shadow-lg"
+        style={{ height: '164px' }}
       >
         <div className="relative h-full w-full">
           {ORDER.map((tod) => (

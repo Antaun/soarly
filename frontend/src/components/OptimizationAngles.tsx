@@ -145,7 +145,7 @@ export function OptimizationAngles({ result, onSearchDateShift }: OptimizationAn
         <div
           role="tablist"
           aria-label="Deal optimization insights"
-          className="inline-flex flex-wrap items-center gap-1.5"
+          className="no-scrollbar flex w-full flex-nowrap items-center gap-1.5 overflow-x-auto sm:w-auto sm:flex-wrap"
         >
           {availableTabs.map((t) => {
             const active = activeTab === t.id
@@ -164,10 +164,10 @@ export function OptimizationAngles({ result, onSearchDateShift }: OptimizationAn
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveTab(t.id)}
-                className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-xs font-medium transition-colors ${
+                className={`inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-medium transition-colors sm:min-h-[44px] ${
                   active
                     ? 'bg-[#03195B] text-white'
-                    : 'border border-[#A9CDF3] bg-white text-[#52679B] hover:border-[#3781FC] hover:text-[#03195B]'
+                    : 'border border-[#03195B]/12 bg-white text-[#52679B] hover:border-[#1951FC] hover:text-[#03195B]'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
@@ -178,7 +178,11 @@ export function OptimizationAngles({ result, onSearchDateShift }: OptimizationAn
         </div>
 
         {tabHint && (
-          <span className="font-mono text-xs font-medium text-[#52679B] tabular-nums">
+          <span
+            className={`font-mono text-xs font-medium text-[#52679B] tabular-nums ${
+              activeTab === 'dates' && dateSavingsVsExact > 0 ? 'hidden sm:inline' : ''
+            }`}
+          >
             {tabHint}
           </span>
         )}
@@ -189,8 +193,8 @@ export function OptimizationAngles({ result, onSearchDateShift }: OptimizationAn
         {/* Soarly 7-Day Bottom-Aligned Fare Strip (height proportional to fare, selected in #1951FC, others #CBE9FD) */}
         {activeTab === 'dates' && (
           <div className="space-y-3">
-            <div className="overflow-x-auto pb-1">
-              <div className="grid min-w-[480px] grid-cols-7 items-end gap-2 tabular-nums">
+            <div className="no-scrollbar -mx-1 overflow-x-auto px-1 pb-1">
+              <div className="grid min-w-[546px] snap-x snap-mandatory grid-cols-7 items-end gap-2 tabular-nums sm:min-w-[480px]">
                 {result.date_shifts.map((pt) => {
                   const isCheapest =
                     pt.base_fare !== null && minDatePrice !== null && pt.base_fare === minDatePrice
@@ -209,16 +213,16 @@ export function OptimizationAngles({ result, onSearchDateShift }: OptimizationAn
                       onClick={() => onSearchDateShift(pt.departure_date, pt.return_date)}
                       title={`Search ${pt.departure_date}${pt.return_date ? ` → ${pt.return_date}` : ''}`}
                       style={{ height: `${barHeight}px`, minHeight: '76px' }}
-                      className={`flex cursor-pointer flex-col items-center justify-end rounded-[14px] px-2 py-2.5 text-center transition-opacity hover:opacity-90 ${
+                      className={`flex snap-start cursor-pointer flex-col items-center justify-end rounded-[14px] px-1.5 py-2.5 text-center transition-opacity hover:opacity-90 sm:px-2 ${
                         pt.is_exact_date
                           ? 'bg-[#1951FC] text-white'
                           : 'bg-[#CBE9FD] text-[#03195B]'
                       }`}
                     >
-                      <span className="text-[11px] font-medium leading-tight opacity-90">
+                      <span className="whitespace-nowrap text-[11px] font-medium leading-tight opacity-90">
                         {pt.day_of_week} {pt.departure_date.slice(8)}
                       </span>
-                      <span className="mt-0.5 font-mono text-xs font-semibold leading-tight sm:text-sm">
+                      <span className="mt-0.5 whitespace-nowrap font-mono text-xs font-semibold leading-tight sm:text-sm">
                         {pt.base_fare !== null ? formatMoney(pt.base_fare, curr) : '—'}
                       </span>
                       {isCheapest && !pt.is_exact_date && (

@@ -387,50 +387,54 @@ export function ComparisonTable({
 
   return (
     <section className="space-y-4">
-      {/* Soarly Rounded Filter Pill Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div role="tablist" aria-label="Sort and view flights" className="flex flex-wrap items-center gap-2">
-          {(
-            [
-              { id: 'finalists', label: `Top picks (${result.top_options.length})` },
-              { id: 'cheapest', label: 'Cheapest' },
-              { id: 'best', label: 'Best balance' },
-              { id: 'all', label: `All (${allSorted.length})` },
-            ] as const
-          ).map((item) => {
-            const active = tab === item.id
-            return (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setTab(item.id)}
-                className={`min-h-[44px] cursor-pointer rounded-full px-4 text-xs font-semibold transition-colors ${
-                  active
-                    ? 'bg-[#03195B] text-white'
-                    : 'border border-[#A9CDF3] bg-white text-[#03195B] hover:border-[#3781FC]'
-                }`}
-              >
-                {item.label}
-              </button>
-            )
-          })}
-        </div>
+      {/* Soarly Filter Rails — single-row horizontal scroll on phones, wrapped on desktop */}
+      <div className="space-y-2">
+        <div className="flex flex-col gap-2 min-[900px]:flex-row min-[900px]:items-center min-[900px]:justify-between">
+          <div
+            role="tablist"
+            aria-label="Sort and view flights"
+            className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 min-[900px]:flex-wrap"
+          >
+            {(
+              [
+                { id: 'finalists', label: `Top picks (${result.top_options.length})` },
+                { id: 'cheapest', label: 'Cheapest' },
+                { id: 'best', label: 'Best balance' },
+                { id: 'all', label: `All (${allSorted.length})` },
+              ] as const
+            ).map((item) => {
+              const active = tab === item.id
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setTab(item.id)}
+                  className={`min-h-[40px] shrink-0 cursor-pointer whitespace-nowrap rounded-full px-3.5 text-xs font-medium transition-colors min-[900px]:min-h-[44px] min-[900px]:px-4 ${
+                    active
+                      ? 'bg-[#03195B] text-white'
+                      : 'border border-[#03195B]/12 bg-white text-[#03195B] hover:border-[#1951FC]'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              )
+            })}
+          </div>
 
-        <div className="flex flex-wrap items-center gap-2">
           <div
             role="group"
             aria-label="Filter flights by departure time"
-            className="inline-flex items-center gap-1"
+            className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 min-[900px]:flex-wrap"
           >
             <button
               type="button"
               onClick={() => setTimeFilter('all')}
-              className={`min-h-[44px] cursor-pointer rounded-full px-3.5 text-xs font-medium transition-colors ${
+              className={`min-h-[40px] shrink-0 cursor-pointer whitespace-nowrap rounded-full px-3.5 text-xs font-medium transition-colors min-[900px]:min-h-[44px] ${
                 timeFilter === 'all'
                   ? 'bg-[#03195B] text-white'
-                  : 'border border-[#A9CDF3] bg-white text-[#52679B] hover:text-[#03195B]'
+                  : 'border border-[#03195B]/12 bg-white text-[#52679B] hover:text-[#03195B]'
               }`}
             >
               All times
@@ -438,10 +442,10 @@ export function ComparisonTable({
             <button
               type="button"
               onClick={() => setTimeFilter((cur) => (cur === 'day' ? 'all' : 'day'))}
-              className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-xs font-medium tabular-nums transition-colors ${
+              className={`inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-medium tabular-nums transition-colors min-[900px]:min-h-[44px] ${
                 timeFilter === 'day'
                   ? 'bg-[#03195B] text-white'
-                  : 'border border-[#A9CDF3] bg-white text-[#52679B] hover:text-[#03195B]'
+                  : 'border border-[#03195B]/12 bg-white text-[#52679B] hover:text-[#03195B]'
               }`}
             >
               <Sun className="h-3.5 w-3.5" strokeWidth={1.5} />
@@ -450,49 +454,79 @@ export function ComparisonTable({
             <button
               type="button"
               onClick={() => setTimeFilter((cur) => (cur === 'night' ? 'all' : 'night'))}
-              className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-xs font-medium tabular-nums transition-colors ${
+              className={`inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-medium tabular-nums transition-colors min-[900px]:min-h-[44px] ${
                 timeFilter === 'night'
                   ? 'bg-[#03195B] text-white'
-                  : 'border border-[#A9CDF3] bg-white text-[#52679B] hover:text-[#03195B]'
+                  : 'border border-[#03195B]/12 bg-white text-[#52679B] hover:text-[#03195B]'
               }`}
             >
               <Moon className="h-3.5 w-3.5" strokeWidth={1.5} />
               <span>Night ({nightCount})</span>
             </button>
+            {uniqueAirlines.length > 1 && (
+              <>
+                <span className="mx-1 h-4 w-px shrink-0 bg-[#03195B]/15 min-[900px]:hidden" aria-hidden="true" />
+                <button
+                  type="button"
+                  onClick={() => setAirlineFilter(null)}
+                  className={`min-h-[40px] shrink-0 cursor-pointer whitespace-nowrap rounded-full px-3.5 text-xs font-medium transition-colors min-[900px]:hidden ${
+                    airlineFilter === null
+                      ? 'bg-[#1951FC] text-white'
+                      : 'border border-[#03195B]/12 bg-white text-[#52679B]'
+                  }`}
+                >
+                  All airlines
+                </button>
+                {uniqueAirlines.map((name) => (
+                  <button
+                    key={`mob-${name}`}
+                    type="button"
+                    onClick={() => setAirlineFilter((cur) => (cur === name ? null : name))}
+                    className={`min-h-[40px] shrink-0 cursor-pointer whitespace-nowrap rounded-full px-3.5 text-xs font-medium transition-colors min-[900px]:hidden ${
+                      airlineFilter === name
+                        ? 'bg-[#1951FC] text-white'
+                        : 'border border-[#03195B]/12 bg-white text-[#52679B]'
+                    }`}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </>
+            )}
           </div>
         </div>
-      </div>
 
-      {/* Carrier Filter Pills when multiple airlines present */}
-      {uniqueAirlines.length > 1 && (
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setAirlineFilter(null)}
-            className={`min-h-[44px] cursor-pointer rounded-full px-3.5 text-xs font-medium transition-colors ${
-              airlineFilter === null
-                ? 'bg-[#1951FC] text-white'
-                : 'border border-[#A9CDF3] bg-white text-[#52679B] hover:text-[#03195B]'
-            }`}
-          >
-            All airlines
-          </button>
-          {uniqueAirlines.map((name) => (
+        {/* Desktop Carrier Filter Pills */}
+        {uniqueAirlines.length > 1 && (
+          <div className="hidden flex-wrap items-center gap-2 min-[900px]:flex">
             <button
-              key={name}
               type="button"
-              onClick={() => setAirlineFilter((cur) => (cur === name ? null : name))}
+              onClick={() => setAirlineFilter(null)}
               className={`min-h-[44px] cursor-pointer rounded-full px-3.5 text-xs font-medium transition-colors ${
-                airlineFilter === name
+                airlineFilter === null
                   ? 'bg-[#1951FC] text-white'
-                  : 'border border-[#A9CDF3] bg-white text-[#52679B] hover:text-[#03195B]'
+                  : 'border border-[#03195B]/12 bg-white text-[#52679B] hover:text-[#03195B]'
               }`}
             >
-              {name}
+              All airlines
             </button>
-          ))}
-        </div>
-      )}
+            {uniqueAirlines.map((name) => (
+              <button
+                key={name}
+                type="button"
+                onClick={() => setAirlineFilter((cur) => (cur === name ? null : name))}
+                className={`min-h-[44px] cursor-pointer rounded-full px-3.5 text-xs font-medium transition-colors ${
+                  airlineFilter === name
+                    ? 'bg-[#1951FC] text-white'
+                    : 'border border-[#03195B]/12 bg-white text-[#52679B] hover:text-[#03195B]'
+                }`}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
 
       {/* Result Cards List */}
       {displayed.length === 0 ? (
@@ -558,17 +592,17 @@ export function ComparisonTable({
 
             const bagShort = isLiveBag
               ? bag > 0
-                ? `+${formatMoney(bag, rowCurr)} live ${liveBagWeight}kg bag`
-                : `Live ${requiredKg}kg bag incl.`
+                ? `+${formatMoney(bag, rowCurr)} live ${liveBagWeight}kg`
+                : `Live ${requiredKg}kg incl.`
               : opt.true_cost.is_underseat_only
-                ? 'Under-seat only · bag extra'
+                ? 'Under-seat only'
                 : bag > 0
-                  ? `+${formatMoney(bag, rowCurr)} 20kg bag`
+                  ? `+${formatMoney(bag, rowCurr)} bag`
                   : hasLiteRisk
-                    ? 'Lite fare risk · verify 20kg'
+                    ? `Verify ${requiredKg}kg`
                     : bagSummary.meetsRequirement
                       ? `${requiredKg}kg incl.`
-                      : 'Carry-on only · bag extra'
+                      : 'Bag extra'
 
             const fareSubline =
               bag > 0
