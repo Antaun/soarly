@@ -29,6 +29,7 @@ COPY --from=frontend-builder /app/frontend/dist ./frontend/dist
 
 RUN mkdir -p /app/data
 
+ENV PORT=8765
 EXPOSE 8765
 
-CMD ["uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "8765"]
+CMD ["sh", "-c", "uvicorn backend.main:app --host 0.0.0.0 --port ${PORT:-8765}"]

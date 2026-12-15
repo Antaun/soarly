@@ -282,7 +282,7 @@ export function MobileBottomTabBar({
   return (
     <nav
       aria-label="Mobile bottom navigation"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-[#CBE9FD] bg-white min-[900px]:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-[#CBE9FD] bg-white pb-[env(safe-area-inset-bottom)] min-[900px]:hidden"
     >
       <div className="grid grid-cols-5">
         {items.map((item) => {

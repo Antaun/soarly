@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
-import { AlertTriangle, Bell, Edit3, SlidersHorizontal, X } from 'lucide-react'
+import { AlertTriangle, Bell, Edit3, Lock, SlidersHorizontal, X } from 'lucide-react'
 import {
   checkAlertNow,
   createAlert,
   deleteAlertItem,
   deleteHistoryItem,
   fetchAlerts,
+  fetchAuthStatus,
   fetchHistory,
   fetchSettings,
   streamFlightSearch,
+  unlockWithPasscode,
   updateAlert,
 } from './api'
 import { AircraftWindow } from './components/AircraftWindow'
@@ -32,6 +34,13 @@ import type {
   SearchResponse,
 } from './types'
 import { addDaysISO, formatMoney, todayLocalISO } from './utils/format'
+import {
+  loadDeviceDefaults,
+  loadDeviceHistory,
+  mergeHistoryLists,
+  saveDeviceDefaults,
+  saveDeviceHistory,
+} from './utils/deviceStore'
 
 function parsePageFromHash(): AppPage {
   if (typeof window === 'undefined') return 'search'
@@ -64,11 +73,27 @@ function buildInitialRequest(settings?: AppSettings | null): SearchRequest {
 
 export default function App() {
   const [activePage, setActivePage] = useState<AppPage>(() => parsePageFromHash())
+  const [authState, setAuthState] = useState<'checking' | 'locked' | 'unlocked'>('unlocked')
+  const [passcodeInput, setPasscodeInput] = useState('')
+  const [passcodeError, setPasscodeError] = useState<string | null>(null)
+  const [unlocking, setUnlocking] = useState(false)
   const [settings, setSettings] = useState<AppSettings | null>(null)
-  const [history, setHistory] = useState<SearchHistoryEntry[]>([])
+  const [history, setHistory] = useState<SearchHistoryEntry[]>(() => loadDeviceHistory())
   const [alerts, setAlerts] = useState<FareAlert[]>([])
   const [dismissedAlertBanner, setDismissedAlertBanner] = useState(false)
-  const [request, setRequest] = useState<SearchRequest>(() => buildInitialRequest(null))
+  const [request, setRequest] = useState<SearchRequest>(() => {
+    const initial = buildInitialRequest(null)
+    const dev = loadDeviceDefaults()
+    if (!dev) return initial
+    return {
+      ...initial,
+      origin: dev.origin ?? initial.origin,
+      currency: dev.currency ?? initial.currency,
+      cabin: dev.cabin ?? initial.cabin,
+      baggage_kg: dev.baggage_kg ?? initial.baggage_kg,
+      include_layovers: dev.include_layovers ?? initial.include_layovers,
+    }
+  })
   const [loading, setLoading] = useState(false)
   const [progressSteps, setProgressSteps] = useState<ProgressStep[]>([])
   const [result, setResult] = useState<SearchResponse | null>(null)
@@ -106,28 +131,67 @@ export default function App() {
     navigate('search')
   }
 
-  useEffect(() => {
+  function loadInitialAppData() {
     Promise.all([fetchSettings(), fetchHistory(), fetchAlerts()])
       .then(([s, h, al]) => {
-        setSettings(s)
-        setHistory(h)
+        const localDefaults = loadDeviceDefaults()
+        const mergedSettings: AppSettings = localDefaults
+          ? { ...s, defaults: { ...s.defaults, ...localDefaults } }
+          : s
+        const mergedHistory = mergeHistoryLists(loadDeviceHistory(), h)
+        setSettings(mergedSettings)
+        setHistory(mergedHistory)
+        saveDeviceHistory(mergedHistory)
         setAlerts(al)
         al.filter((a) => a.status === 'triggered').forEach((a) =>
           knownTriggeredIdsRef.current.add(a.id),
         )
         setRequest((prev) => ({
           ...prev,
-          origin: s.defaults.origin,
-          currency: s.defaults.currency,
-          cabin: s.defaults.cabin,
-          baggage_kg: s.defaults.baggage_kg,
-          include_layovers: s.defaults.include_layovers,
+          origin: mergedSettings.defaults.origin,
+          currency: mergedSettings.defaults.currency,
+          cabin: mergedSettings.defaults.cabin,
+          baggage_kg: mergedSettings.defaults.baggage_kg,
+          include_layovers: mergedSettings.defaults.include_layovers,
         }))
       })
       .catch(() => {
         // backend unavailable warning handled on search
       })
+  }
+
+  useEffect(() => {
+    fetchAuthStatus()
+      .then((status) => {
+        if (status.required && !status.unlocked) {
+          setAuthState('locked')
+        } else {
+          setAuthState('unlocked')
+          loadInitialAppData()
+        }
+      })
+      .catch(() => {
+        setAuthState('unlocked')
+        loadInitialAppData()
+      })
   }, [])
+
+  async function handleUnlockSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    if (!passcodeInput.trim()) return
+    setUnlocking(true)
+    setPasscodeError(null)
+    try {
+      await unlockWithPasscode(passcodeInput.trim())
+      setPasscodeInput('')
+      setAuthState('unlocked')
+      loadInitialAppData()
+    } catch (err) {
+      setPasscodeError(err instanceof Error ? err.message : 'Incorrect passcode')
+    } finally {
+      setUnlocking(false)
+    }
+  }
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -226,7 +290,13 @@ export default function App() {
         controller.signal,
       )
       setResult(data)
-      fetchHistory().then(setHistory).catch(() => {})
+      fetchHistory()
+        .then((serverHist) => {
+          const merged = mergeHistoryLists(loadDeviceHistory(), serverHist)
+          setHistory(merged)
+          saveDeviceHistory(merged)
+        })
+        .catch(() => {})
     } catch (err) {
       if ((err as Error).name !== 'AbortError') {
         setError(err instanceof Error ? err.message : 'Live flight search failed.')
@@ -254,6 +324,7 @@ export default function App() {
 
   function handleSettingsSaved(saved: AppSettings) {
     setSettings(saved)
+    saveDeviceDefaults(saved.defaults)
     setRequest((prev) => ({
       ...prev,
       origin: saved.defaults.origin,
@@ -360,6 +431,59 @@ export default function App() {
         )}
       </div>
     ) : null
+
+  if (authState === 'locked') {
+    return (
+      <div className="soar-home-page-gradient flex min-h-screen items-center justify-center px-4 py-12 text-[#03195B]">
+        <form
+          onSubmit={handleUnlockSubmit}
+          className="w-full max-w-sm space-y-5 rounded-[24px] bg-white p-7 shadow-[0_18px_50px_rgba(2,15,58,0.18)]"
+        >
+          <div className="space-y-1.5 text-center">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-[14px] bg-[#EEF6FE] text-[#1951FC]">
+              <Lock className="h-5 w-5" strokeWidth={1.5} />
+            </div>
+            <h1 className="text-2xl font-semibold text-[#03195B]">Soarly</h1>
+            <p className="text-xs text-[#52679B]">
+              Enter your family passcode to access live flight search
+            </p>
+          </div>
+
+          <div>
+            <label htmlFor="family-passcode" className="mb-1.5 block text-xs font-medium text-[#52679B]">
+              Family passcode
+            </label>
+            <input
+              id="family-passcode"
+              type="password"
+              autoFocus
+              value={passcodeInput}
+              onChange={(e) => {
+                setPasscodeError(null)
+                setPasscodeInput(e.target.value)
+              }}
+              placeholder="Enter passcode"
+              className="min-h-[44px] w-full rounded-[12px] border border-[#03195B]/12 bg-[#EEF6FE] px-3.5 text-sm text-[#03195B] focus:border-[#1951FC] focus:outline-none"
+            />
+          </div>
+
+          {passcodeError && (
+            <p role="alert" className="text-xs font-medium text-[#991B1B]">
+              {passcodeError}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={unlocking || !passcodeInput.trim()}
+            className="soar-apricot-btn inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center rounded-[14px] px-5 text-sm font-semibold text-[#03195B] disabled:opacity-50"
+          >
+            {unlocking ? 'Unlocking…' : 'Unlock Soarly'}
+          </button>
+        </form>
+      </div>
+    )
+  }
 
   return (
     <div
