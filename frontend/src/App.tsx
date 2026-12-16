@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { AlertTriangle, Bell, Edit3, SlidersHorizontal, X } from 'lucide-react'
+import { AlertTriangle, Bell, Edit3, X } from 'lucide-react'
 import {
   checkAlertNow,
   createAlert,
@@ -225,44 +225,61 @@ export default function App() {
     if (req.trip_type === 'multi-city') {
       const legs = req.legs ?? []
       if (legs.length < 2 || legs.length > 5) {
-        return 'Multi-city trips require between 2 and 5 flights.'
+        return 'Multi-city trips need 2 to 5 flights'
       }
       for (let i = 0; i < legs.length; i += 1) {
         const leg = legs[i]
         const o = leg.origin.trim().toUpperCase()
         const d = leg.destination.trim().toUpperCase()
         if (o.length !== 3 || d.length !== 3) {
-          return `Flight ${i + 1} needs valid 3-letter Origin & Destination IATA codes.`
+          return `Flight ${i + 1} needs 3-letter origin and destination codes`
         }
         if (o === d) {
-          return `Flight ${i + 1} origin and destination cannot be the same (${o}).`
+          return `Flight ${i + 1} origin and destination cannot be the same (${o})`
         }
         if (!leg.departure_date) {
-          return `Flight ${i + 1} needs a departure date.`
+          return `Flight ${i + 1} needs a departure date`
         }
         if (i > 0 && leg.departure_date < legs[i - 1].departure_date) {
-          return `Flight ${i + 1} date cannot be earlier than Flight ${i}.`
+          return `Flight ${i + 1} date cannot be earlier than Flight ${i}`
         }
       }
       return null
     }
 
     const missing: string[] = []
-    if (!req.origin || req.origin.trim().length !== 3) missing.push('3-letter Origin IATA (e.g. SHJ)')
-    if (!req.destination || req.destination.trim().length !== 3) missing.push('3-letter Destination IATA (e.g. COK)')
-    if (!req.departure_date) missing.push('Departure date')
-    if (req.trip_type === 'round-trip' && !req.return_date) missing.push('Return date')
+    if (!req.origin || req.origin.trim().length !== 3) missing.push('3-letter origin code (e.g. SHJ)')
+    if (!req.destination || req.destination.trim().length !== 3) missing.push('3-letter destination code (e.g. COK)')
+    if (!req.departure_date) missing.push('departure date')
+    if (req.trip_type === 'round-trip' && !req.return_date) missing.push('return date')
     if (missing.length > 0) {
-      return `Please provide: ${missing.join(' · ')}.`
+      return `Add ${missing.join(', ')}`
     }
     if (req.origin.trim().toUpperCase() === req.destination.trim().toUpperCase()) {
-      return 'Origin and Destination airports must be different.'
+      return 'Origin and destination airports must be different'
     }
     if (req.trip_type === 'round-trip' && req.return_date && req.return_date < req.departure_date) {
-      return 'Return date cannot be earlier than Departure date.'
+      return 'Return date cannot be earlier than departure date'
     }
     return null
   }
+
+  function scrollPageToTop() {
+    if (typeof window === 'undefined') return
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur()
+    }
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+    document.documentElement.scrollTop = 0
+    document.body.scrollTop = 0
+  }
+
+  useEffect(() => {
+    const raf = window.requestAnimationFrame(() => {
+      scrollPageToTop()
+    })
+    return () => window.cancelAnimationFrame(raf)
+  }, [activePage, loading, result?.search_id])
 
   async function executeSearch(overrideReq?: SearchRequest) {
     const activeReq = overrideReq ?? request
@@ -277,6 +294,7 @@ export default function App() {
     setProgressSteps([])
     setSelectedOptionId(null)
     setShowInlineEdit(false)
+    scrollPageToTop()
 
     abortRef.current?.abort()
     const controller = new AbortController()
@@ -300,7 +318,7 @@ export default function App() {
         .catch(() => {})
     } catch (err) {
       if ((err as Error).name !== 'AbortError') {
-        setError(err instanceof Error ? err.message : 'Live flight search failed.')
+        setError(err instanceof Error ? err.message : 'Live flight search failed')
       }
     } finally {
       setLoading(false)
@@ -384,12 +402,12 @@ export default function App() {
                   : `${routeOrigin || '---'} → ${routeDestination || '---'}`}
               </span>
               <span className="hidden h-3.5 w-px bg-[#03195B]/15 min-[900px]:inline-block" aria-hidden="true" />
-              <span className="truncate text-xs font-medium text-[#03195B] min-[900px]:text-[#52679B]">
+              <span className="truncate text-xs font-medium text-[#03195B] min-[900px]:text-[#4B5E8C]">
                 {request.departure_date}
                 {request.trip_type === 'round-trip' && request.return_date ? ` – ${request.return_date}` : ''}
               </span>
               <span className="hidden h-3.5 w-px bg-[#03195B]/15 min-[900px]:inline-block" aria-hidden="true" />
-              <span className="truncate text-xs text-[#52679B]">
+              <span className="truncate text-xs text-[#4B5E8C]">
                 {request.adults} adult{request.adults === 1 ? '' : 's'} · {request.baggage_kg}kg · {request.currency}
               </span>
             </div>
@@ -398,7 +416,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => setShowInlineEdit((prev) => !prev)}
-            className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 rounded-[12px] border border-[#03195B]/12 bg-[#EEF6FE] px-3.5 py-1.5 text-xs font-medium text-[#03195B] transition-colors hover:bg-[#CBE9FD] min-[900px]:min-h-[44px] min-[900px]:px-4"
+            className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 rounded-[12px] border border-[#03195B]/12 bg-[#FBF9F6] px-3.5 py-1.5 text-xs font-medium text-[#03195B] transition-colors hover:bg-[#F3EFEA] min-[900px]:min-h-[44px] min-[900px]:px-4"
           >
             {showInlineEdit ? (
               <>
@@ -407,7 +425,7 @@ export default function App() {
               </>
             ) : (
               <>
-                <Edit3 className="h-4 w-4 text-[#1951FC]" strokeWidth={1.5} />
+                <Edit3 className="h-4 w-4 text-[#C2570A]" strokeWidth={1.5} />
                 Update
               </>
             )}
@@ -453,13 +471,13 @@ export default function App() {
               alt="Soarly"
               className="mx-auto h-7 w-auto"
             />
-            <p className="text-xs text-[#52679B]">
+            <p className="text-xs text-[#4B5E8C]">
               Enter your family passcode to access live flight search
             </p>
           </div>
 
           <div>
-            <label htmlFor="family-passcode" className="mb-1.5 block text-xs font-medium text-[#52679B]">
+            <label htmlFor="family-passcode" className="mb-1.5 block text-xs font-medium text-[#4B5E8C]">
               Family passcode
             </label>
             <input
@@ -472,7 +490,7 @@ export default function App() {
                 setPasscodeInput(e.target.value)
               }}
               placeholder="Enter passcode"
-              className="min-h-[44px] w-full rounded-[12px] border border-[#03195B]/12 bg-[#EEF6FE] px-3.5 text-sm text-[#03195B] focus:border-[#1951FC] focus:outline-none"
+              className="min-h-[44px] w-full rounded-[12px] border border-[#03195B]/12 bg-[#FBF9F6] px-3.5 text-sm text-[#03195B] focus:border-[#03195B] focus:outline-none"
             />
           </div>
 
@@ -487,7 +505,7 @@ export default function App() {
             disabled={unlocking || !passcodeInput.trim()}
             className="soar-apricot-btn inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center rounded-[14px] px-5 text-sm font-semibold text-[#03195B] disabled:opacity-50"
           >
-            {unlocking ? 'Unlocking…' : 'Unlock Soarly'}
+            {unlocking ? 'Unlocking' : 'Unlock Soarly'}
           </button>
         </form>
       </div>
@@ -497,7 +515,7 @@ export default function App() {
   return (
     <div
       className={`min-h-screen text-[#03195B] ${
-        isHomeMode ? '' : 'bg-[#F8FBFF] pb-24 min-[900px]:pb-14'
+        isHomeMode ? '' : 'bg-[#FBF9F6] pb-24 min-[900px]:pb-16'
       }`}
     >
       {isHomeMode ? (
@@ -538,9 +556,9 @@ export default function App() {
 
               <div className="mx-auto max-w-[1312px] px-4 pt-2 sm:px-6 min-[900px]:pt-6">
                 {triggeredAlerts.length > 0 && !dismissedAlertBanner && (
-                  <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[#A9CDF3] bg-white/95 px-4 py-2.5 text-xs text-[#03195B] shadow-sm">
+                  <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[#03195B]/12 bg-white/95 px-4 py-2.5 text-xs text-[#03195B] shadow-sm">
                     <div className="flex items-center gap-2 font-medium">
-                      <Bell className="h-4 w-4 text-[#1951FC]" strokeWidth={1.75} />
+                      <Bell className="h-4 w-4 text-[#C2570A]" strokeWidth={1.5} />
                       <span>
                         {triggeredAlerts.length} fare alert{triggeredAlerts.length === 1 ? '' : 's'} hit target:{' '}
                         <strong className="font-mono font-semibold">{triggeredAlerts[0].route_label}</strong>{' '}
@@ -553,14 +571,14 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => navigate('alerts')}
-                        className="min-h-[36px] cursor-pointer rounded-full bg-[#1951FC] px-3.5 py-1 font-semibold text-white hover:bg-[#0B2CB1]"
+                        className="min-h-[36px] cursor-pointer rounded-full bg-[#FFA45C] px-3.5 py-1 font-semibold text-[#03195B] hover:bg-[#F59347]"
                       >
                         View alerts
                       </button>
                       <button
                         type="button"
                         onClick={() => setDismissedAlertBanner(true)}
-                        className="min-h-[36px] cursor-pointer rounded-full px-2.5 py-1 font-medium text-[#52679B] hover:bg-[#EEF6FE]"
+                        className="min-h-[36px] cursor-pointer rounded-full px-2.5 py-1 font-medium text-[#4B5E8C] hover:bg-[#FBF9F6]"
                       >
                         Dismiss
                       </button>
@@ -573,7 +591,7 @@ export default function App() {
                     role="alert"
                     className="mb-5 flex items-start gap-2.5 rounded-[20px] border border-[#FECACA] bg-[#FEF2F2] p-4 text-xs text-[#991B1B] shadow-sm"
                   >
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
                     <div>
                       <div className="font-semibold">Live flight search error</div>
                       <p className="mt-0.5">{error}</p>
@@ -591,7 +609,7 @@ export default function App() {
                       minus the hassle
                     </h1>
                     <p className="mt-1.5 text-xs leading-relaxed text-[#CBE9FD]">
-                      Live fares ranked by real {request.baggage_kg} kg door-to-door cost
+                      Live fares ranked by real {request.baggage_kg}kg door-to-door cost
                     </p>
                   </div>
                   <SearchBar
@@ -617,7 +635,7 @@ export default function App() {
                       minus the hassle
                     </h1>
                     <p className="mt-4 max-w-lg text-base leading-relaxed text-[#CBE9FD]">
-                      Live fares ranked by real {request.baggage_kg} kg door-to-door cost — bags, airport transfers, and fare forecasts included
+                      Live fares ranked by real {request.baggage_kg}kg door-to-door cost — bags, airport transfers, and fare forecasts included
                     </p>
                     <div className="mt-8">
                       <SearchBar
@@ -672,12 +690,12 @@ export default function App() {
 
           <main className="mx-auto max-w-[1312px] space-y-6 px-4 pt-6 sm:px-6">
             {triggeredAlerts.length > 0 && !dismissedAlertBanner && activePage !== 'alerts' && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[#A9CDF3] bg-[#EEF6FE] px-4 py-2.5 text-xs text-[#03195B]">
-                <div className="flex items-center gap-2 font-medium">
-                  <Bell className="h-4 w-4 text-[#1951FC]" strokeWidth={1.75} />
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[#03195B]/10 bg-white px-4 py-3 text-xs text-[#03195B] shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+                <div className="flex items-center gap-2.5 font-medium">
+                  <Bell className="h-4 w-4 text-[#5C6784]" strokeWidth={1.5} />
                   <span>
                     {triggeredAlerts.length} fare alert{triggeredAlerts.length === 1 ? '' : 's'} hit target:{' '}
-                    <strong className="font-mono font-semibold">{triggeredAlerts[0].route_label}</strong>{' '}
+                    <span className="font-mono font-semibold">{triggeredAlerts[0].route_label}</span>{' '}
                     {triggeredAlerts[0].last_true_total !== null
                       ? `at ${formatMoney(triggeredAlerts[0].last_true_total, triggeredAlerts[0].currency)}`
                       : ''}
@@ -687,14 +705,14 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => navigate('alerts')}
-                    className="min-h-[36px] cursor-pointer rounded-full bg-[#1951FC] px-3.5 py-1 font-semibold text-white hover:bg-[#0B2CB1]"
+                    className="min-h-[32px] cursor-pointer rounded-[8px] bg-[#FFA45C] px-3 text-xs font-medium text-[#03195B] transition-colors hover:bg-[#F59347]"
                   >
                     View alerts
                   </button>
                   <button
                     type="button"
                     onClick={() => setDismissedAlertBanner(true)}
-                    className="min-h-[36px] cursor-pointer rounded-full px-2.5 py-1 font-medium text-[#52679B] hover:bg-white"
+                    className="min-h-[32px] cursor-pointer rounded-[8px] px-2.5 text-xs font-medium text-[#4B5E8C] transition-colors hover:bg-[#F3EFEA]"
                   >
                     Dismiss
                   </button>
@@ -705,12 +723,12 @@ export default function App() {
             {error && (
               <div
                 role="alert"
-                className="flex items-start gap-2.5 rounded-[20px] border border-[#FECACA] bg-[#FEF2F2] p-4 text-xs text-[#991B1B]"
+                className="flex items-start gap-2.5 rounded-[12px] border border-red-200 bg-red-50/70 p-4 text-xs text-red-900"
               >
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" strokeWidth={1.5} />
                 <div>
-                  <div className="font-semibold">Live flight search error</div>
-                  <p className="mt-0.5">{error}</p>
+                  <div className="font-medium">Live flight search error</div>
+                  <p className="mt-0.5 text-red-800">{error}</p>
                 </div>
               </div>
             )}
@@ -727,47 +745,26 @@ export default function App() {
 
                 {!loading && result && (
                   <div className="space-y-4 min-[900px]:space-y-6">
-                    <div className="hidden flex-wrap items-end justify-between gap-4 min-[900px]:flex">
-                      <div>
-                        <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-[#52679B]">
-                          <span className="inline-flex items-center gap-1.5 text-[#1951FC]">
-                            <span className="h-2 w-2 rounded-full bg-[#1951FC]" />
-                            Flights
-                          </span>
-                          <span aria-hidden="true">·</span>
-                          <span className="inline-flex items-center gap-1.5">
-                            <span className="h-2 w-2 rounded-full border border-[#52679B]" />
-                            Compare
-                          </span>
-                          <span aria-hidden="true">·</span>
-                          <span className="inline-flex items-center gap-1.5">
-                            <span className="h-2 w-2 rounded-full border border-[#52679B]" />
-                            Book
-                          </span>
-                        </div>
-                        <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.02em] text-[#03195B] min-[900px]:text-[34px]">
-                          {result.request.trip_type === 'multi-city' && result.request.legs?.length
-                            ? result.request.legs
-                                .map((l) => l.origin)
-                                .concat(result.request.legs[result.request.legs.length - 1].destination)
-                                .join(' to ')
-                            : `${result.request.origin} to ${result.request.destination}`}
-                        </h1>
-                      </div>
+                    <div className="hidden flex-wrap items-baseline justify-between gap-4 min-[900px]:flex">
+                      <h1 className="text-[28px] font-medium leading-[1.15] tracking-[-0.02em] text-[#03195B] min-[900px]:text-[32px]">
+                        {result.request.trip_type === 'multi-city' && result.request.legs?.length
+                          ? result.request.legs
+                              .map((l) => l.origin)
+                              .concat(result.request.legs[result.request.legs.length - 1].destination)
+                              .join(' to ')
+                          : `${result.request.origin} to ${result.request.destination}`}
+                      </h1>
 
-                      <div className="inline-flex items-center gap-2 rounded-[12px] border border-[#03195B]/12 bg-white px-3.5 py-2 text-xs font-medium text-[#52679B]">
-                        <SlidersHorizontal className="h-4 w-4 text-[#52679B]" strokeWidth={1.5} />
-                        <span className="tabular-nums">
-                          {result.all_options.length || result.top_options.length} verified fares · {result.request.baggage_kg} kg bag audit
-                        </span>
+                      <div className="font-mono text-xs text-[#5C6784] tabular-nums">
+                        {result.all_options.length || result.top_options.length} live fares · {result.request.baggage_kg}kg audit
                       </div>
                     </div>
 
                     {result.warnings.length > 0 && (
-                      <div className="space-y-1.5 rounded-[16px] border border-[#03195B]/12 bg-[#EEF6FE] p-4 text-xs text-[#03195B]">
+                      <div className="space-y-1.5 rounded-[12px] border border-[#03195B]/10 bg-white p-4 text-xs text-[#4B5E8C]">
                         {result.warnings.map((w, i) => (
                           <div key={i} className="flex items-start gap-2">
-                            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#52679B]" strokeWidth={1.5} />
+                            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#5C6784]" strokeWidth={1.5} />
                             <span>{w}</span>
                           </div>
                         ))}

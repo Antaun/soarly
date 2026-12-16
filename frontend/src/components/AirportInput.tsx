@@ -83,7 +83,7 @@ export function AirportInput({
         <div className="flex min-h-[52px] items-center gap-4 pr-12">
           <label
             htmlFor={id}
-            className="w-12 shrink-0 text-sm font-normal text-[#52679B]"
+            className="w-12 shrink-0 text-sm font-normal text-[#4B5E8C]"
           >
             {label}
           </label>
@@ -107,20 +107,20 @@ export function AirportInput({
               }
             }}
             onKeyDown={handleKeyDown}
-            className="min-h-[44px] w-full rounded-[10px] bg-transparent px-1 text-[24px] font-medium text-[#03195B] placeholder:text-base placeholder:font-normal placeholder:text-[#52679B]/70 focus:outline-none min-[900px]:text-[28px]"
+            className="min-h-[44px] w-full rounded-[10px] bg-transparent px-1 text-[24px] font-medium text-[#03195B] placeholder:text-base placeholder:font-normal placeholder:text-[#4B5E8C]/70 focus:outline-none min-[900px]:text-[28px]"
           />
         </div>
       ) : (
         <>
           <label
             htmlFor={id}
-            className="mb-1 block text-xs font-medium text-[#52679B]"
+            className="mb-1 block text-xs font-medium text-[#4B5E8C]"
           >
             {label}
           </label>
           <div className="relative flex items-center">
             <MapPin
-              className="pointer-events-none absolute left-3.5 h-4 w-4 text-[#52679B]"
+              className="pointer-events-none absolute left-3.5 h-4 w-4 text-[#4B5E8C]"
               strokeWidth={1.5}
             />
             <input
@@ -143,7 +143,7 @@ export function AirportInput({
                 }
               }}
               onKeyDown={handleKeyDown}
-              className="min-h-[44px] w-full rounded-[14px] border border-[#A9CDF3] bg-white pl-10 pr-3 font-mono text-sm font-semibold text-[#03195B] placeholder:font-sans placeholder:font-normal placeholder:text-[#52679B] hover:border-[#3781FC] focus:border-[#1951FC] focus:outline-none"
+              className="min-h-[44px] w-full rounded-[14px] border border-[#03195B]/12 bg-white pl-10 pr-3 font-mono text-sm font-semibold text-[#03195B] placeholder:font-sans placeholder:font-normal placeholder:text-[#4B5E8C] hover:border-[#03195B]/30 focus:border-[#03195B] focus:outline-none"
             />
           </div>
         </>
@@ -152,7 +152,7 @@ export function AirportInput({
       {open && items.length > 0 && (
         <ul
           role="listbox"
-          className="fixed z-50 mt-1 max-h-64 w-72 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-[20px] border border-[#A9CDF3] bg-white p-1.5 shadow-xl"
+          className="fixed z-50 mt-1 max-h-64 w-72 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-[20px] border border-[#03195B]/12 bg-white p-1.5 shadow-xl"
           style={{
             left: wrapperRef.current?.getBoundingClientRect().left ?? undefined,
             top: (wrapperRef.current?.getBoundingClientRect().bottom ?? 0) + 4,
@@ -169,16 +169,16 @@ export function AirportInput({
                   selectItem(item)
                 }}
                 className={`flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-3 rounded-[12px] px-3 py-2 text-left text-xs transition-colors ${
-                  idx === activeIdx ? 'bg-[#EEF6FE]' : 'hover:bg-[#F8FBFF]'
+                  idx === activeIdx ? 'bg-[#FBF9F6]' : 'hover:bg-[#FBF9F6]'
                 }`}
               >
                 <div className="min-w-0">
                   <div className="truncate font-medium text-[#03195B]">
                     {item.city ? `${item.city}${item.country ? `, ${item.country}` : ''}` : item.name}
                   </div>
-                  <div className="truncate text-xs text-[#52679B]">{item.name}</div>
+                  <div className="truncate text-xs text-[#4B5E8C]">{item.name}</div>
                 </div>
-                <span className="shrink-0 rounded-full bg-[#EEF6FE] px-2.5 py-0.5 font-mono text-xs font-semibold text-[#03195B] tabular-nums">
+                <span className="shrink-0 rounded-full bg-[#FBF9F6] px-2.5 py-0.5 font-mono text-xs font-semibold text-[#03195B] tabular-nums">
                   {item.iata}
                 </span>
               </button>

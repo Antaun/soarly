@@ -145,12 +145,12 @@ export function TopBar({
     )
   }
 
-  // Pale booking/utility header (#EEF6FE, navy text, mist bottom border)
+  // Clean neutral app header (white surface, quiet navy hairline, #03195B ink, #FFA45C active indicator)
   return (
-    <header className="border-b border-[#CBE9FD] bg-[#EEF6FE] text-[#03195B]">
+    <header className="border-b border-[#03195B]/10 bg-white text-[#03195B]">
       <div className="mx-auto max-w-[1312px] px-4 sm:px-8">
-        {/* Desktop (>= 900px) Pale Header Row */}
-        <div className="hidden h-20 items-center justify-between gap-4 min-[900px]:flex">
+        {/* Desktop (>= 900px) App Header Row */}
+        <div className="hidden h-16 items-center justify-between gap-4 min-[900px]:flex">
           <div className="flex items-center gap-10">
             <button
               type="button"
@@ -161,11 +161,11 @@ export function TopBar({
               <img
                 src="/icons/soarly-wordmark-on-light.svg"
                 alt="Soarly"
-                className="h-8 w-auto min-[900px]:h-9"
+                className="h-8 w-auto"
               />
             </button>
 
-            <nav aria-label="Primary" className="flex items-center gap-7">
+            <nav aria-label="Primary" className="flex items-center gap-6">
               {navItems.map((item) => {
                 const active = activePage === item.id
                 return (
@@ -174,19 +174,25 @@ export function TopBar({
                     type="button"
                     onClick={() => onNavigate(item.id)}
                     aria-current={active ? 'page' : undefined}
-                    className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 text-[17px] transition-colors ${
+                    className={`relative inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 text-sm transition-colors ${
                       active
-                        ? 'font-semibold text-[#1951FC]'
-                        : 'text-[#52679B] hover:text-[#03195B]'
+                        ? 'font-medium text-[#03195B]'
+                        : 'text-[#5C6784] hover:text-[#03195B]'
                     }`}
                   >
                     <span>{item.label}</span>
+                    {active && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-x-0 -bottom-[14px] h-[2px] rounded-full bg-[#FFA45C]"
+                      />
+                    )}
                     {item.badge !== undefined && item.badge > 0 && (
                       <span
-                        className={`rounded-full px-2 py-0.5 font-mono text-xs tabular-nums ${
+                        className={`rounded-[6px] px-1.5 py-0.5 font-mono text-xs tabular-nums ${
                           item.badgeAlert
-                            ? 'bg-emerald-600 text-white'
-                            : 'bg-white text-[#52679B]'
+                            ? 'bg-[#16A34A] text-white'
+                            : 'bg-[#F3EFEA] text-[#4B5E8C]'
                         }`}
                       >
                         {item.badge}
@@ -200,13 +206,13 @@ export function TopBar({
 
           <div className="flex items-center gap-3">
             {aiActive && (
-              <span className="hidden items-center gap-2 text-xs font-medium text-[#52679B] min-[1100px]:inline-flex">
-                <span className="h-2 w-2 rounded-full bg-emerald-600" aria-hidden="true" />
+              <span className="hidden items-center gap-2 text-xs font-medium text-[#5C6784] min-[1100px]:inline-flex">
+                <span className="h-2 w-2 rounded-full bg-[#16A34A]" aria-hidden="true" />
                 Gemini 3.8 Flash
               </span>
             )}
 
-            <label className="inline-flex min-h-[44px] cursor-pointer items-center rounded-full border border-[#A9CDF3] bg-white px-4 text-sm font-medium text-[#03195B] transition-colors hover:border-[#3781FC]">
+            <label className="inline-flex min-h-[36px] cursor-pointer items-center rounded-[8px] border border-[#03195B]/10 bg-[#FBF9F6] px-3 text-xs font-medium text-[#03195B] transition-colors hover:border-[#03195B]/30">
               <span className="sr-only">Display currency</span>
               <select
                 aria-label="Global currency"
@@ -224,19 +230,19 @@ export function TopBar({
           </div>
         </div>
 
-        {/* Phone (< 900px) Pale Back-Arrow Header */}
-        <div className="flex min-h-[60px] items-center justify-between gap-3 py-2 min-[900px]:hidden">
+        {/* Phone (< 900px) Back-Arrow Header */}
+        <div className="flex min-h-[56px] items-center justify-between gap-3 py-2 min-[900px]:hidden">
           <div className="flex min-w-0 items-center gap-2">
             <button
               type="button"
               onClick={onBackClick ?? onGoHome}
               aria-label="Back"
-              className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#03195B] hover:bg-white/70"
+              className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-[8px] text-[#03195B] hover:bg-[#F3EFEA]"
             >
-              <ArrowLeft className="h-5 w-5" strokeWidth={1.75} />
+              <ArrowLeft className="h-5 w-5" strokeWidth={1.5} />
             </button>
             <div className="min-w-0">
-              <div className="truncate text-lg font-semibold text-[#03195B]">
+              <div className="truncate text-base font-medium text-[#03195B]">
                 {routeBackTitle ||
                   (activePage === 'alerts'
                     ? 'Alerts'
@@ -259,7 +265,7 @@ export function TopBar({
               const next = CURRENCIES[(idx + 1) % CURRENCIES.length]
               onChangeCurrency(next)
             }}
-            className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#03195B]/12 bg-white px-3.5 font-mono text-xs font-medium text-[#03195B] tabular-nums transition-colors hover:border-[#1951FC]"
+            className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center rounded-[8px] border border-[#03195B]/10 bg-[#FBF9F6] px-3 font-mono text-xs font-medium text-[#03195B] tabular-nums transition-colors hover:border-[#03195B]/30"
           >
             {currency}
           </button>
@@ -291,7 +297,7 @@ export function MobileBottomTabBar({
   return (
     <nav
       aria-label="Mobile bottom navigation"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-[#CBE9FD] bg-white pb-[env(safe-area-inset-bottom)] min-[900px]:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-[#03195B]/10 bg-white pb-[env(safe-area-inset-bottom)] min-[900px]:hidden"
     >
       <div className="grid grid-cols-5">
         {items.map((item) => {
@@ -304,13 +310,19 @@ export function MobileBottomTabBar({
               onClick={() => onNavigate(item.id)}
               aria-current={active ? 'page' : undefined}
               className={`relative flex min-h-[56px] cursor-pointer flex-col items-center justify-center gap-0.5 text-xs font-medium ${
-                active ? 'text-[#1951FC]' : 'text-[#52679B]'
+                active ? 'text-[#03195B]' : 'text-[#5C6784]'
               }`}
             >
-              <Icon className="h-4 w-4" strokeWidth={1.75} />
+              {active && (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-0 inset-x-4 h-[2px] rounded-full bg-[#FFA45C]"
+                />
+              )}
+              <Icon className="h-4 w-4" strokeWidth={1.5} />
               <span>{item.label}</span>
               {item.badge !== undefined && item.badge > 0 && (
-                <span className="absolute top-1.5 right-3 rounded-full bg-emerald-600 px-1.5 font-mono text-[10px] font-semibold text-white tabular-nums">
+                <span className="absolute top-1.5 right-3 rounded-[6px] bg-[#16A34A] px-1.5 font-mono text-xs font-medium text-white tabular-nums">
                   {item.badge}
                 </span>
               )}

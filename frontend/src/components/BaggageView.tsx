@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ExternalLink, RotateCcw, Save, Search } from 'lucide-react'
+import { RotateCcw, Search } from 'lucide-react'
 import { fetchBaggagePolicies, saveSettings } from '../api'
 import type { AppSettings, BaggagePolicyItem } from '../types'
 
@@ -99,28 +99,28 @@ export function BaggageView({ settings, onSaved }: BaggageViewProps) {
 
   const categories: Array<{ id: CategoryFilter; label: string }> = [
     { id: 'all', label: `All (${policies.length})` },
-    { id: 'included', label: '20kg Included' },
-    { id: 'lite', label: 'Lite / Basic Risk' },
-    { id: 'addon', label: 'Add-on Required' },
-    { id: 'underseat', label: 'Under-Seat Only' },
+    { id: 'included', label: '20kg included' },
+    { id: 'lite', label: 'Lite / basic risk' },
+    { id: 'addon', label: 'Add-on required' },
+    { id: 'underseat', label: 'Under-seat only' },
   ]
 
   return (
     <section className="space-y-5">
-      <div className="rounded-[20px] border border-[#03195B]/12 bg-white p-5 shadow-[0_4px_14px_rgba(15,23,42,0.04)] sm:p-6">
+      <div className="rounded-[16px] border border-[#03195B]/10 bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 className="text-[26px] font-semibold tracking-[-0.02em] text-[#03195B] min-[900px]:text-[32px]">
+            <h1 className="text-[26px] font-medium tracking-[-0.02em] text-[#03195B] min-[900px]:text-[32px]">
               Baggage rules &amp; 20kg directory
             </h1>
-            <p className="mt-1 text-xs text-[#52679B]">
-              Standing allowance policies used in the True-Cost Audit. Customize any carrier&apos;s one-way 20kg add-on fee below
+            <p className="mt-1 text-xs text-[#4B5E8C]">
+              Standing allowance policies used in the true-cost audit. Customize any carrier&apos;s one-way 20kg add-on fee below
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
             {draft && (
-              <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-[12px] border border-[#03195B]/12 bg-[#EEF6FE] px-4 py-2 text-xs font-medium text-[#03195B]">
+              <label className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-[8px] border border-[#03195B]/10 bg-[#FBF9F6] px-3.5 py-2 text-xs font-medium text-[#03195B]">
                 <input
                   type="checkbox"
                   checked={bufferOn}
@@ -134,9 +134,9 @@ export function BaggageView({ settings, onSaved }: BaggageViewProps) {
                       },
                     })
                   }}
-                  className="h-4 w-4 rounded accent-[#1951FC]"
+                  className="h-4 w-4 rounded accent-[#C2570A]"
                 />
-                <span>Conservative Basic/Lite buffer</span>
+                <span>Conservative basic/lite buffer</span>
               </label>
             )}
 
@@ -144,25 +144,24 @@ export function BaggageView({ settings, onSaved }: BaggageViewProps) {
               type="button"
               disabled={saving || !draft || !isDirty}
               onClick={handleSave}
-              className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-[12px] bg-[#1951FC] px-5 py-2 text-xs font-medium text-white transition-colors hover:bg-[#0B2CB1] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-[40px] cursor-pointer items-center rounded-[8px] bg-[#FFA45C] px-4 py-2 text-xs font-semibold text-[#03195B] transition-colors hover:bg-[#F59347] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <Save className="h-4 w-4" strokeWidth={1.5} />
-              <span>{saving ? 'Saving…' : 'Save changes'}</span>
+              {saving ? 'Saving' : 'Save changes'}
             </button>
           </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-t border-[#03195B]/10 pt-4">
+        <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-t border-[#03195B]/8 pt-4">
           <div className="flex flex-wrap items-center gap-1.5">
             {categories.map((cat) => (
               <button
                 key={cat.id}
                 type="button"
                 onClick={() => setCategory(cat.id)}
-                className={`min-h-[44px] cursor-pointer rounded-[12px] border px-4 py-2 text-xs font-medium transition-colors ${
+                className={`min-h-[36px] cursor-pointer rounded-[8px] border px-3 py-1.5 text-xs font-medium transition-colors ${
                   category === cat.id
-                    ? 'border-[#03195B] bg-[#03195B] text-white'
-                    : 'border-[#03195B]/12 bg-white text-[#52679B] hover:border-[#1951FC] hover:text-[#03195B]'
+                    ? 'border-[#FFA45C] bg-[#FFF6EE] text-[#03195B]'
+                    : 'border-[#03195B]/10 bg-white text-[#4B5E8C] hover:border-[#03195B]/30 hover:text-[#03195B]'
                 }`}
               >
                 {cat.label}
@@ -170,23 +169,23 @@ export function BaggageView({ settings, onSaved }: BaggageViewProps) {
             ))}
           </div>
 
-          <div className="flex items-end gap-3">
+          <div className="flex w-full items-end gap-3 sm:w-auto">
             {saveNotice && (
-              <span className="pb-2.5 text-xs font-medium text-emerald-700">{saveNotice}</span>
+              <span className="pb-2 text-xs font-medium text-[#16A34A]">{saveNotice}</span>
             )}
-            <div>
-              <label htmlFor="baggage-filter" className="mb-1 block text-xs font-medium text-[#52679B]">
+            <div className="w-full sm:w-60">
+              <label htmlFor="baggage-filter" className="mb-1 block text-xs font-medium text-[#4B5E8C]">
                 Search airlines
               </label>
               <div className="relative flex items-center">
-                <Search className="pointer-events-none absolute left-3.5 h-4 w-4 text-[#52679B]" strokeWidth={1.5} />
+                <Search className="pointer-events-none absolute left-3 h-4 w-4 text-[#5C6784]" strokeWidth={1.5} />
                 <input
                   id="baggage-filter"
                   type="text"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Carrier or IATA"
-                  className="min-h-[44px] w-60 rounded-[12px] border border-[#03195B]/12 bg-[#EEF6FE] pl-10 pr-3.5 text-xs font-medium text-[#03195B] placeholder:text-[#52679B] focus:border-[#1951FC] focus:outline-none"
+                  className="min-h-[40px] w-full rounded-[8px] border border-[#03195B]/12 bg-[#FBF9F6] pl-9 pr-3 text-xs font-medium text-[#03195B] placeholder:text-[#5C6784] focus:border-[#03195B] focus:outline-none"
                 />
               </div>
             </div>
@@ -194,11 +193,11 @@ export function BaggageView({ settings, onSaved }: BaggageViewProps) {
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-[20px] border border-[#03195B]/12 bg-white shadow-[0_4px_14px_rgba(15,23,42,0.04)]">
+      <div className="overflow-hidden rounded-[16px] border border-[#03195B]/10 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[780px] border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-[#A9CDF3] bg-[#EEF6FE] text-xs font-semibold text-[#03195B]">
+              <tr className="border-b border-[#03195B]/12 bg-[#FBF9F6] text-xs font-semibold text-[#03195B]">
                 <th className="px-4 py-3.5">Airline</th>
                 <th className="px-4 py-3.5">Cabin bag</th>
                 <th className="px-4 py-3.5">Checked bag</th>
@@ -207,17 +206,17 @@ export function BaggageView({ settings, onSaved }: BaggageViewProps) {
                 <th className="px-4 py-3.5 text-right">Official rules</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#A9CDF3]/60">
+            <tbody className="divide-y divide-[#03195B]/8">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-[#52679B]">
-                    Loading airline baggage rules…
+                  <td colSpan={6} className="px-4 py-8 text-center text-[#4B5E8C]">
+                    Loading baggage rules
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-[#52679B]">
-                    No airlines matched your filter.
+                  <td colSpan={6} className="px-4 py-8 text-center text-[#4B5E8C]">
+                    No matching airlines
                   </td>
                 </tr>
               ) : (
@@ -230,34 +229,34 @@ export function BaggageView({ settings, onSaved }: BaggageViewProps) {
                     : getDefaultFeeAed(p)
 
                   return (
-                    <tr key={p.code} className="align-middle hover:bg-[#EEF6FE]/50">
+                    <tr key={p.code} className="align-middle hover:bg-[#FBF9F6]/50">
                       <td className="px-4 py-3.5">
                         <div className="flex items-center gap-2.5">
-                          <span className="rounded-full border border-[#A9CDF3] bg-[#EEF6FE] px-2.5 py-0.5 font-mono font-semibold text-[#03195B] tabular-nums">
+                          <span className="rounded-[6px] border border-[#03195B]/10 bg-[#F3EFEA] px-2 py-0.5 font-mono font-medium text-[#03195B] tabular-nums">
                             {p.code}
                           </span>
-                          <span className="font-semibold text-[#03195B]">{p.name}</span>
+                          <span className="font-medium text-[#03195B]">{p.name}</span>
                         </div>
                       </td>
                       <td className="px-4 py-3.5 tabular-nums">
                         {p.is_underseat_only_basic ? (
-                          <span className="rounded-full bg-[#FEF2F2] px-2.5 py-0.5 text-[11px] font-semibold text-[#991B1B]">
+                          <span className="rounded-[6px] bg-[#FEF2F2] px-2 py-0.5 text-xs font-medium text-[#991B1B]">
                             Under-seat only
                           </span>
                         ) : (
-                          <span className="font-semibold text-[#03195B]">
+                          <span className="font-medium text-[#03195B]">
                             {p.included_carryon_kg ?? 0}kg
                           </span>
                         )}
                       </td>
                       <td className="px-4 py-3.5 tabular-nums">
                         {(p.included_checked_kg ?? 0) > 0 ? (
-                          <span className="font-semibold text-emerald-700">
+                          <span className="font-medium text-[#16A34A]">
                             {p.included_checked_kg}kg
                             {p.lite_fare_label ? ` (${p.lite_fare_label} risk)` : ''}
                           </span>
                         ) : (
-                          <span className="font-medium text-[#52679B]">None (0kg)</span>
+                          <span className="font-medium text-[#5C6784]">None (0kg)</span>
                         )}
                       </td>
                       <td className="px-4 py-3.5">
@@ -269,22 +268,22 @@ export function BaggageView({ settings, onSaved }: BaggageViewProps) {
                             aria-label={`${p.code} 20kg bag fee AED one-way`}
                             value={activeFee}
                             onChange={(e) => setCustomFee(p.code, Number(e.target.value) || 0)}
-                            className="min-h-[44px] w-20 rounded-[12px] border border-[#A9CDF3] bg-white px-2.5 text-right font-semibold text-[#03195B] tabular-nums focus:border-[#1951FC] focus:outline-none"
+                            className="min-h-[36px] w-20 rounded-[8px] border border-[#03195B]/12 bg-white px-2.5 text-right font-mono font-medium text-[#03195B] tabular-nums focus:border-[#03195B] focus:outline-none"
                           />
-                          <span className="text-[11px] font-medium text-[#52679B]">AED</span>
+                          <span className="font-mono text-xs text-[#5C6784]">AED</span>
                           {isCustom && (
                             <button
                               type="button"
                               onClick={() => resetFee(p.code)}
                               title={`Reset ${p.code} to default`}
-                              className="flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#52679B] hover:bg-[#EEF6FE] hover:text-[#03195B]"
+                              className="flex min-h-[36px] min-w-[36px] cursor-pointer items-center justify-center rounded-[8px] text-[#5C6784] hover:bg-[#F3EFEA] hover:text-[#03195B]"
                             >
-                              <RotateCcw className="h-3.5 w-3.5" />
+                              <RotateCcw className="h-4 w-4" strokeWidth={1.5} />
                             </button>
                           )}
                         </div>
                       </td>
-                      <td className="max-w-sm px-4 py-3.5 text-[11px] leading-relaxed text-[#52679B]">
+                      <td className="max-w-xs px-4 py-3.5 text-xs leading-relaxed text-[#4B5E8C]">
                         {p.policy_note}
                       </td>
                       <td className="px-4 py-3.5 text-right">
@@ -292,10 +291,9 @@ export function BaggageView({ settings, onSaved }: BaggageViewProps) {
                           href={p.baggage_url}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#A9CDF3] bg-[#EEF6FE] px-4 py-1 text-xs font-semibold text-[#03195B] hover:border-[#1951FC] hover:bg-[#CBE9FD]"
+                          className="inline-flex min-h-[36px] items-center rounded-[8px] border border-[#03195B]/10 bg-[#FBF9F6] px-3 text-xs font-medium text-[#03195B] transition-colors hover:border-[#03195B]/30 hover:bg-[#F3EFEA]"
                         >
-                          <span>Verify</span>
-                          <ExternalLink className="h-3.5 w-3.5 text-[#1951FC]" />
+                          Verify
                         </a>
                       </td>
                     </tr>

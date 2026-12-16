@@ -1,7 +1,14 @@
 import { useState } from 'react'
-import { Bell, Check, Copy, ExternalLink, Loader2, ShieldAlert } from 'lucide-react'
+import { Check, Info, Loader2 } from 'lucide-react'
 import type { FlightOption, SearchResponse } from '../types'
-import { formatBaggageSummary, formatDateShort, formatMoney, formatTimestampLocal } from '../utils/format'
+import {
+  formatBaggageSummary,
+  formatDateShort,
+  formatDuration,
+  formatMoney,
+  formatTimeShort,
+  formatTimestampLocal,
+} from '../utils/format'
 
 interface TripSummaryPanelProps {
   result: SearchResponse
@@ -49,6 +56,14 @@ export function TripSummaryPanel({
 
   const forecast = result.price_forecast
   const bagSummary = activeOption ? formatBaggageSummary(activeOption.true_cost, requiredKg) : null
+  const outFirst = activeOption?.outbound_legs[0]
+  const outLast = activeOption?.outbound_legs[activeOption.outbound_legs.length - 1]
+  const stopsLabel =
+    activeOption?.total_stops === 0
+      ? 'Non-stop'
+      : activeOption
+        ? `${activeOption.total_stops} stop${activeOption.total_stops > 1 ? 's' : ''}`
+        : ''
 
   async function handleCopySummary() {
     if (!activeOption) return
@@ -64,262 +79,314 @@ export function TripSummaryPanel({
 
   return (
     <aside aria-label="Your trip summary" className="space-y-4">
-      <div className="space-y-5 rounded-[20px] border border-[#03195B]/10 bg-[#CBE9FD] p-5 text-[#03195B]">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold">Your trip</h2>
-          <span className="font-mono text-xs text-[#52679B]">
-            {selectedOptionId ? 'Selected flight' : 'Best overall pick'}
-          </span>
-        </div>
+      {/* Tactile Boarding-Pass Card: Deep #03195B Navy Header Stub + Perforated Tear Line + Crisp White Ticket Body */}
+      <div className="overflow-hidden rounded-[16px] border border-[#03195B]/12 bg-white text-[#03195B] shadow-[0_6px_20px_rgba(3,25,91,0.06)]">
+        {/* Top Navy Flight Stub */}
+        <div className="bg-[#03195B] px-5 pt-5 pb-5 text-white">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-medium text-white/90">Your trip</h2>
+            <span className="inline-flex items-center gap-1.5 rounded-[6px] bg-white/10 px-2 py-0.5 font-mono text-xs text-white/85">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#FFA45C]" aria-hidden="true" />
+              {selectedOptionId ? 'Selected' : 'Best overall'}
+            </span>
+          </div>
 
-        {/* Route Header with Dashed Arc */}
-        <div className="flex items-center justify-between gap-2 pt-1">
-          <span className="font-mono text-2xl font-semibold">{originCode}</span>
-          <svg viewBox="0 0 120 34" className="h-7 flex-1 text-[#03195B]" aria-hidden="true">
-            <path
-              d="M 8 28 Q 60 2 112 28"
-              fill="none"
-              stroke="currentColor"
-              strokeOpacity="0.45"
-              strokeWidth="2"
-              strokeDasharray="4 4"
-            />
-            <circle cx="8" cy="28" r="3" fill="currentColor" />
-            <circle cx="112" cy="28" r="3" fill="currentColor" />
-          </svg>
-          <span className="font-mono text-2xl font-semibold">{destCode}</span>
-        </div>
+          {/* Route Arc with Soarly Apricot Plane */}
+          <div className="mt-4 flex items-center justify-between gap-3 tabular-nums">
+            <div className="min-w-[56px]">
+              <div className="font-mono text-[26px] font-semibold leading-none tracking-tight text-white">
+                {originCode}
+              </div>
+              {outFirst && (
+                <div className="mt-1 font-mono text-xs text-white/65">
+                  {formatTimeShort(outFirst.departure_time)}
+                </div>
+              )}
+            </div>
 
-        {activeOption ? (
-          <>
-            <div className="space-y-2.5 border-t border-[#03195B]/12 pt-4 text-xs tabular-nums">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[#52679B]">Flight</span>
-                <span className="text-right font-medium">
-                  {activeOption.airlines.join(' + ')} ·{' '}
-                  <span className="font-mono">
-                    {activeOption.outbound_legs[0]?.flight_number || activeOption.airline_codes[0]}
-                  </span>
+            <div className="flex flex-1 flex-col items-center">
+              <svg viewBox="0 0 140 36" className="h-9 w-full overflow-visible" aria-hidden="true">
+                <path
+                  d="M 8 28 Q 70 2 132 28"
+                  fill="none"
+                  stroke="#FFFFFF"
+                  strokeOpacity="0.32"
+                  strokeWidth="1.5"
+                  strokeDasharray="3 5"
+                  strokeLinecap="round"
+                />
+                <circle cx="8" cy="28" r="2.5" fill="#FFFFFF" fillOpacity="0.65" />
+                <circle cx="132" cy="28" r="2.5" fill="#FFFFFF" fillOpacity="0.65" />
+                {/* Soarly signature apricot plane centered on arc peak */}
+                <g transform="translate(70 15) scale(0.42)">
+                  <path
+                    d="M18 0L2 -5-4 -18-9 -18-6 -5-15 -4-19 -10-22 -10-20 0-22 10-19 10-15 4-6 5-9 18-4 18 2 5Z"
+                    fill="#FFA45C"
+                  />
+                </g>
+              </svg>
+              {activeOption && (
+                <div className="mt-0.5 whitespace-nowrap text-xs text-white/65">
+                  {formatDuration(activeOption.total_duration_minutes)} · {stopsLabel}
+                </div>
+              )}
+            </div>
+
+            <div className="min-w-[56px] text-right">
+              <div className="font-mono text-[26px] font-semibold leading-none tracking-tight text-white">
+                {destCode}
+              </div>
+              {outLast && (
+                <div className="mt-1 font-mono text-xs text-white/65">
+                  {formatTimeShort(outLast.arrival_time)}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {activeOption && (
+            <div className="mt-4 flex items-center justify-between gap-2 border-t border-white/12 pt-3 text-xs text-white/80 tabular-nums">
+              <span className="min-w-0 truncate font-medium text-white">
+                {activeOption.airlines.join(' + ')}{' '}
+                <span className="font-mono text-white/65">
+                  · {activeOption.outbound_legs[0]?.flight_number || activeOption.airline_codes[0]}
                 </span>
+              </span>
+              <span className="shrink-0 font-mono text-white/75">
+                {formatDateShort(activeOption.departure_date)}
+                {activeOption.return_date ? ` – ${formatDateShort(activeOption.return_date)}` : ''}
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Perforated Boarding-Pass Tear Line with Side Notches */}
+        <div className="relative flex items-center bg-white py-1" aria-hidden="true">
+          <span className="-ml-2.5 h-5 w-5 shrink-0 rounded-full border border-[#03195B]/12 bg-[#FBF9F6]" />
+          <div className="mx-2 flex-1 border-t border-dashed border-[#03195B]/20" />
+          <span className="-mr-2.5 h-5 w-5 shrink-0 rounded-full border border-[#03195B]/12 bg-[#FBF9F6]" />
+        </div>
+
+        {/* Bottom White Ticket Body */}
+        <div className="space-y-4 px-5 pt-2 pb-5">
+          {activeOption ? (
+            <>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-3 text-xs tabular-nums">
+                <div className="min-w-0">
+                  <div className="text-[#5C6784]">Baggage ({requiredKg}kg)</div>
+                  <div className="mt-0.5 truncate font-medium text-[#03195B]">{bagSummary?.shortLabel}</div>
+                </div>
+
+                <div className="min-w-0 text-right">
+                  <div className="text-[#5C6784]">Cost audit</div>
+                  <div className="mt-0.5 inline-flex max-w-full items-center justify-end gap-1.5 font-medium text-[#03195B]">
+                    <span
+                      className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                        (activeOption.true_cost.cost_completeness_pct ?? 0) === 100
+                          ? 'bg-[#16A34A]'
+                          : (activeOption.true_cost.cost_completeness_pct ?? 0) >= 80
+                            ? 'bg-[#FFA45C]'
+                            : 'bg-amber-500'
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">{activeOption.true_cost.cost_confidence_label || 'Verified base'}</span>
+                  </div>
+                </div>
+
+                {activeOption.true_cost.estimated_bag_fee > 0 && (
+                  <div>
+                    <div className="text-[#5C6784]">
+                      {activeOption.true_cost.bag_fee_verified_live
+                        ? `Live bag (${activeOption.true_cost.bag_fee_source || 'Duffel'})`
+                        : 'Est. bag add-on'}
+                    </div>
+                    <div className="mt-0.5 font-mono font-medium text-[#03195B]">
+                      +{formatMoney(activeOption.true_cost.estimated_bag_fee, activeOption.true_cost.base_fare_currency)}
+                    </div>
+                  </div>
+                )}
+
+                {activeOption.true_cost.ground_transfer_cost > 0 && (
+                  <div className="text-right">
+                    <div className="text-[#5C6784]">Transfer ({originCode})</div>
+                    <div className="mt-0.5 font-mono font-medium text-[#03195B]">
+                      +{formatMoney(activeOption.true_cost.ground_transfer_cost, activeOption.true_cost.base_fare_currency)}
+                    </div>
+                  </div>
+                )}
+
+                {forecast && (
+                  <div className="col-span-2 flex items-center justify-between border-t border-[#03195B]/8 pt-2.5">
+                    <span className="text-[#5C6784]">Price forecast</span>
+                    <span className="font-medium text-[#16A34A]">
+                      {forecast.signal === 'buy_now'
+                        ? 'Buy now'
+                        : forecast.signal === 'wait'
+                          ? 'Wait & track'
+                          : 'Watch closely'}
+                      {forecast.percentile_rank !== null
+                        ? ` (${forecast.percentile_rank}${
+                            forecast.percentile_rank % 100 >= 11 && forecast.percentile_rank % 100 <= 13
+                              ? 'th'
+                              : forecast.percentile_rank % 10 === 1
+                                ? 'st'
+                                : forecast.percentile_rank % 10 === 2
+                                  ? 'nd'
+                                  : forecast.percentile_rank % 10 === 3
+                                    ? 'rd'
+                                    : 'th'
+                          } pct)`
+                        : ''}
+                    </span>
+                  </div>
+                )}
               </div>
 
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[#52679B]">Departure</span>
-                <span className="font-medium">{formatDateShort(activeOption.departure_date)}</span>
-              </div>
-
-              {activeOption.return_date && (
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[#52679B]">
-                    {result.request.trip_type === 'multi-city' ? 'Final leg' : 'Return'}
-                  </span>
-                  <span className="font-medium">{formatDateShort(activeOption.return_date)}</span>
-                </div>
-              )}
-
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[#52679B]">Baggage ({requiredKg}kg rule)</span>
-                <span className="font-medium">{bagSummary?.shortLabel}</span>
-              </div>
-
-              {activeOption.true_cost.estimated_bag_fee > 0 && (
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[#52679B]">
-                    {activeOption.true_cost.bag_fee_verified_live
-                      ? `Live bag (${activeOption.true_cost.bag_fee_source || 'Duffel'})`
-                      : 'Est. bag add-on'}
-                  </span>
-                  <span className="font-medium">
-                    +{formatMoney(activeOption.true_cost.estimated_bag_fee, activeOption.true_cost.base_fare_currency)}
-                  </span>
-                </div>
-              )}
-
-              {activeOption.true_cost.ground_transfer_cost > 0 && (
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[#52679B]">Ground transfer ({originCode})</span>
-                  <span className="font-medium">
-                    +{formatMoney(activeOption.true_cost.ground_transfer_cost, activeOption.true_cost.base_fare_currency)}
-                  </span>
-                </div>
-              )}
-
-              {forecast && (
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[#52679B]">Price forecast</span>
-                  <span className="font-medium text-[#046C4E]">
-                    {forecast.signal === 'buy_now'
-                      ? 'Buy now'
-                      : forecast.signal === 'wait'
-                        ? 'Wait & track'
-                        : 'Watch closely'}
-                    {forecast.percentile_rank !== null
-                      ? ` (${forecast.percentile_rank}${
-                          forecast.percentile_rank % 100 >= 11 && forecast.percentile_rank % 100 <= 13
-                            ? 'th'
-                            : forecast.percentile_rank % 10 === 1
-                              ? 'st'
-                              : forecast.percentile_rank % 10 === 2
-                                ? 'nd'
-                                : forecast.percentile_rank % 10 === 3
-                                  ? 'rd'
-                                  : 'th'
-                        } pct)`
-                      : ''}
-                  </span>
-                </div>
-              )}
-
-              <div className="flex items-baseline justify-between border-t border-[#03195B]/12 pt-3">
-                <span className="text-sm font-medium text-[#52679B]">Est. true total</span>
-                <span className="font-mono text-2xl font-semibold text-[#03195B]">
+              <div className="flex items-baseline justify-between border-t border-[#03195B]/10 pt-3.5 tabular-nums">
+                <span className="text-sm text-[#4B5E8C]">Door-to-door total</span>
+                <span className="font-mono text-[26px] font-semibold leading-none text-[#03195B]">
                   {formatMoney(
                     activeOption.true_cost.estimated_true_total,
                     activeOption.true_cost.base_fare_currency,
                   )}
                 </span>
               </div>
-            </div>
 
-            <div className="space-y-2.5">
-              <a
-                href={activeOption.google_flights_url}
-                target="_blank"
-                rel="noreferrer"
-                className="soar-apricot-btn flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[14px] px-4 text-sm font-semibold text-[#03195B]"
-              >
-                <span>Booking options</span>
-                <ExternalLink className="h-4 w-4" strokeWidth={1.75} />
-              </a>
-
-              {activeOption.airline_booking_url && (
+              <div className="space-y-2">
                 <a
-                  href={activeOption.airline_booking_url}
+                  href={activeOption.google_flights_url}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[14px] border border-[#A9CDF3] bg-white px-4 text-xs font-semibold text-[#03195B] transition-colors hover:border-[#3781FC]"
+                  className="flex min-h-[44px] w-full items-center justify-center rounded-[10px] bg-[#FFA45C] px-4 text-sm font-semibold text-[#03195B] transition-colors hover:bg-[#F59347]"
                 >
-                  <span>{activeOption.airlines[0]} direct site</span>
-                  <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  View booking options
                 </a>
-              )}
 
-              <div className="grid grid-cols-2 gap-2">
-                {onCreateAlert && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setTargetTotal(defaultTarget)
-                      setAlertSaved(false)
-                      setShowAlertForm((v) => !v)
-                    }}
-                    className="flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-[14px] border border-[#A9CDF3] bg-white px-3 text-xs font-semibold text-[#03195B] hover:border-[#3781FC]"
+                {activeOption.airline_booking_url && (
+                  <a
+                    href={activeOption.airline_booking_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex min-h-[40px] w-full items-center justify-center rounded-[8px] border border-[#03195B]/10 bg-[#FBF9F6] px-4 text-xs font-medium text-[#03195B] transition-colors hover:border-[#03195B]/30"
                   >
-                    <Bell className="h-3.5 w-3.5 text-[#1951FC]" strokeWidth={1.5} />
-                    <span>{alertSaved ? 'Tracking' : 'Track alert'}</span>
-                  </button>
+                    {activeOption.airlines[0]} direct site
+                  </a>
                 )}
 
-                <button
-                  type="button"
-                  onClick={handleCopySummary}
-                  className="flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-[14px] border border-[#A9CDF3] bg-white px-3 text-xs font-semibold text-[#03195B] hover:border-[#3781FC]"
-                >
-                  {copied ? (
-                    <>
-                      <Check className="h-3.5 w-3.5 text-emerald-700" strokeWidth={1.75} />
-                      <span>Copied</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-3.5 w-3.5 text-[#52679B]" strokeWidth={1.5} />
-                      <span>Copy pick</span>
-                    </>
+                <div className="grid grid-cols-2 gap-2">
+                  {onCreateAlert && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTargetTotal(defaultTarget)
+                        setAlertSaved(false)
+                        setShowAlertForm((v) => !v)
+                      }}
+                      className="flex min-h-[40px] cursor-pointer items-center justify-center rounded-[8px] border border-[#03195B]/10 bg-white px-3 text-xs font-medium text-[#03195B] transition-colors hover:border-[#03195B]/30"
+                    >
+                      {alertSaved ? 'Tracking' : 'Track alert'}
+                    </button>
                   )}
-                </button>
-              </div>
-            </div>
 
-            {showAlertForm && onCreateAlert && (
-              <form
-                onSubmit={async (e) => {
-                  e.preventDefault()
-                  if (targetTotal <= 0) return
-                  setAlertSaving(true)
-                  try {
-                    await onCreateAlert(targetTotal, intervalHours)
-                    setAlertSaved(true)
-                    setShowAlertForm(false)
-                  } finally {
-                    setAlertSaving(false)
-                  }
-                }}
-                className="space-y-3 rounded-[16px] border border-[#A9CDF3] bg-white p-3.5 text-xs"
-              >
-                <div>
-                  <label
-                    htmlFor="trip-alert-target"
-                    className="mb-1 block font-medium text-[#52679B]"
+                  <button
+                    type="button"
+                    onClick={handleCopySummary}
+                    className="flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-[8px] border border-[#03195B]/10 bg-white px-3 text-xs font-medium text-[#03195B] transition-colors hover:border-[#03195B]/30"
                   >
-                    Target true total ({activeOption.true_cost.base_fare_currency})
-                  </label>
-                  <input
-                    id="trip-alert-target"
-                    type="number"
-                    min={10}
-                    value={targetTotal}
-                    onChange={(e) => setTargetTotal(Math.max(10, Number(e.target.value) || 0))}
-                    className="min-h-[44px] w-full rounded-[14px] border border-[#A9CDF3] bg-[#F8FBFF] px-3 font-mono font-semibold text-[#03195B] tabular-nums"
-                  />
+                    {copied ? (
+                      <>
+                        <Check className="h-4 w-4 text-[#16A34A]" strokeWidth={1.5} />
+                        <span>Copied</span>
+                      </>
+                    ) : (
+                      <span>Copy pick</span>
+                    )}
+                  </button>
                 </div>
-                <div>
-                  <label
-                    htmlFor="trip-alert-interval"
-                    className="mb-1 block font-medium text-[#52679B]"
-                  >
-                    Check interval
-                  </label>
-                  <select
-                    id="trip-alert-interval"
-                    value={intervalHours}
-                    onChange={(e) => setIntervalHours(Number(e.target.value))}
-                    className="min-h-[44px] w-full rounded-[14px] border border-[#A9CDF3] bg-[#F8FBFF] px-3 font-medium text-[#03195B]"
-                  >
-                    <option value={6}>Every 6 hours</option>
-                    <option value={12}>Every 12 hours</option>
-                    <option value={24}>Every 24 hours</option>
-                  </select>
-                </div>
-                <button
-                  type="submit"
-                  disabled={alertSaving}
-                  className="flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-[14px] bg-[#1951FC] font-semibold text-white hover:bg-[#123FD0] disabled:opacity-60"
+              </div>
+
+              {showAlertForm && onCreateAlert && (
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault()
+                    if (targetTotal <= 0) return
+                    setAlertSaving(true)
+                    try {
+                      await onCreateAlert(targetTotal, intervalHours)
+                      setAlertSaved(true)
+                      setShowAlertForm(false)
+                    } finally {
+                      setAlertSaving(false)
+                    }
+                  }}
+                  className="space-y-3 rounded-[12px] border border-[#03195B]/8 bg-[#FBF9F6] p-4 text-xs"
                 >
-                  {alertSaving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                  <span>{alertSaving ? 'Saving…' : 'Save fare alert'}</span>
-                </button>
-              </form>
-            )}
-          </>
-        ) : (
-          <p className="text-xs leading-relaxed text-[#52679B]">
-            Select an outbound flight on the left to inspect its 20kg bag breakdown and true total.
-          </p>
-        )}
+                  <div>
+                    <label
+                      htmlFor="trip-alert-target"
+                      className="mb-1 block font-medium text-[#4B5E8C]"
+                    >
+                      Target true total ({activeOption.true_cost.base_fare_currency})
+                    </label>
+                    <input
+                      id="trip-alert-target"
+                      type="number"
+                      min={10}
+                      value={targetTotal}
+                      onChange={(e) => setTargetTotal(Math.max(10, Number(e.target.value) || 0))}
+                      className="min-h-[40px] w-full rounded-[8px] border border-[#03195B]/12 bg-white px-3 font-mono font-medium text-[#03195B] tabular-nums focus:border-[#03195B] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="trip-alert-interval"
+                      className="mb-1 block font-medium text-[#4B5E8C]"
+                    >
+                      Check interval
+                    </label>
+                    <select
+                      id="trip-alert-interval"
+                      value={intervalHours}
+                      onChange={(e) => setIntervalHours(Number(e.target.value))}
+                      className="min-h-[40px] w-full rounded-[8px] border border-[#03195B]/12 bg-white px-3 font-medium text-[#03195B] focus:border-[#03195B] focus:outline-none"
+                    >
+                      <option value={6}>Every 6 hours</option>
+                      <option value={12}>Every 12 hours</option>
+                      <option value={24}>Every 24 hours</option>
+                    </select>
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={alertSaving}
+                    className="flex min-h-[40px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-[8px] bg-[#FFA45C] font-semibold text-[#03195B] transition-colors hover:bg-[#F59347] disabled:opacity-60"
+                  >
+                    {alertSaving && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />}
+                    <span>{alertSaving ? 'Saving' : 'Save fare alert'}</span>
+                  </button>
+                </form>
+              )}
+            </>
+          ) : (
+            <p className="text-xs leading-relaxed text-[#5C6784]">
+              Select a flight to inspect its baggage breakdown and door-to-door total
+            </p>
+          )}
+        </div>
       </div>
 
-      {/* Concise Advisory Note Card (white bordered card matching pale booking screens) */}
-      <div className="rounded-[20px] border border-[#A9CDF3] bg-white p-4 text-xs text-[#03195B]">
-        <div className="flex items-center justify-between gap-2 font-semibold">
-          <span className="inline-flex items-center gap-1.5">
-            <ShieldAlert className="h-4 w-4 text-[#1951FC]" strokeWidth={1.5} />
+      {/* Concise Advisory Note Card */}
+      <div className="rounded-[16px] border border-[#03195B]/10 bg-white p-4 text-xs text-[#03195B]">
+        <div className="flex items-center justify-between gap-2 font-medium">
+          <span className="inline-flex items-center gap-2">
+            <Info className="h-4 w-4 text-[#5C6784]" strokeWidth={1.5} />
             <span>Before you book</span>
           </span>
-          <span className="font-mono text-[11px] font-normal text-[#52679B] tabular-nums">
+          <span className="font-mono text-xs font-normal text-[#5C6784] tabular-nums">
             {formatTimestampLocal(result.fetched_at)}
           </span>
         </div>
-        <p className="mt-1.5 leading-relaxed text-[#52679B] tabular-nums">
+        <p className="mt-2 leading-relaxed text-[#4B5E8C] tabular-nums">
           {recommendations.what_to_watch}
         </p>
       </div>

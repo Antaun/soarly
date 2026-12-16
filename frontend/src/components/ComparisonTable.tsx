@@ -3,17 +3,13 @@ import {
   AlertTriangle,
   Armchair,
   ChevronDown,
-  ExternalLink,
-  Globe,
   Leaf,
   Loader2,
   Luggage,
   Moon,
   Plane,
   Plug,
-  Receipt,
   ShieldAlert,
-  ShieldCheck,
   Sun,
   Tv,
   Utensils,
@@ -139,10 +135,7 @@ function LegTimeline({ label, legs }: { label: string; legs: FlightLegOut[] }) {
   if (legs.length === 0) return null
   return (
     <div className="space-y-2">
-      <div className="flex items-center gap-2 text-xs font-semibold text-[#03195B]">
-        <Plane className="h-4 w-4 text-[#1951FC]" strokeWidth={1.5} />
-        <span>{label}</span>
-      </div>
+      <div className="text-xs font-medium text-[#03195B]">{label}</div>
       <div className="space-y-2">
         {legs.map((leg, idx) => {
           const qualityText = formatSeatQuality(leg.seat_quality)
@@ -158,34 +151,34 @@ function LegTimeline({ label, legs }: { label: string; legs: FlightLegOut[] }) {
           )
           return (
             <div key={`${leg.flight_number}-${idx}`} className="space-y-1">
-              <div className="space-y-2 rounded-[16px] border border-[#A9CDF3] bg-white p-3.5 text-xs">
+              <div className="space-y-2 rounded-[12px] border border-[#03195B]/8 bg-white p-3.5 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
                     <AirlineLogo code={leg.airline_code} name={leg.airline_name} size="sm" />
-                    <span className="font-mono font-semibold text-[#1951FC] tabular-nums">
+                    <span className="font-mono font-medium text-[#03195B] tabular-nums">
                       {leg.flight_number}
                     </span>
-                    <span className="font-medium text-[#03195B]">{leg.airline_name}</span>
+                    <span className="text-[#4B5E8C]">{leg.airline_name}</span>
                   </div>
                   <div className="flex items-center gap-2 font-mono text-xs font-medium text-[#03195B] tabular-nums">
                     <span>
                       {leg.departure_airport} {formatTimeShort(leg.departure_time)}
                     </span>
-                    <span className="text-[#52679B]">──</span>
+                    <span className="text-[#5C6784]">──</span>
                     <span>
                       {leg.arrival_airport} {formatTimeShort(leg.arrival_time)}
                     </span>
-                    <span className="font-sans font-normal text-[#52679B]">
+                    <span className="font-sans font-normal text-[#5C6784]">
                       ({formatDuration(leg.duration_minutes)})
                     </span>
                   </div>
                 </div>
 
                 {hasAmenities && (
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[#CBE9FD] pt-2 text-xs text-[#52679B]">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[#03195B]/8 pt-2 text-xs text-[#5C6784]">
                     {leg.aircraft && (
                       <span className="inline-flex items-center gap-1.5">
-                        <Plane className="h-3.5 w-3.5" strokeWidth={1.5} />
+                        <Plane className="h-4 w-4 text-[#5C6784]" strokeWidth={1.5} />
                         {leg.aircraft}
                       </span>
                     )}
@@ -198,13 +191,13 @@ function LegTimeline({ label, legs }: { label: string; legs: FlightLegOut[] }) {
                     {leg.operating_airline && <span>Operated by {leg.operating_airline}</span>}
                     {leg.wifi === true && (
                       <span className="inline-flex items-center gap-1.5">
-                        <Wifi className="h-3.5 w-3.5" strokeWidth={1.5} />
+                        <Wifi className="h-4 w-4 text-[#5C6784]" strokeWidth={1.5} />
                         {leg.wifi_tier === 'free' ? 'Free Wi-Fi' : 'Paid Wi-Fi'}
                       </span>
                     )}
                     {(leg.power || leg.usb_power) && (
                       <span className="inline-flex items-center gap-1.5">
-                        <Plug className="h-3.5 w-3.5" strokeWidth={1.5} />
+                        <Plug className="h-4 w-4 text-[#5C6784]" strokeWidth={1.5} />
                         {leg.power && leg.usb_power
                           ? 'AC & USB power'
                           : leg.usb_power
@@ -214,13 +207,13 @@ function LegTimeline({ label, legs }: { label: string; legs: FlightLegOut[] }) {
                     )}
                     {leg.in_seat_video && (
                       <span className="inline-flex items-center gap-1.5">
-                        <Tv className="h-3.5 w-3.5" strokeWidth={1.5} />
+                        <Tv className="h-4 w-4 text-[#5C6784]" strokeWidth={1.5} />
                         Seatback TV
                       </span>
                     )}
                     {typeof leg.co2_emissions_g === 'number' && leg.co2_emissions_g > 0 && (
                       <span className="inline-flex items-center gap-1.5 tabular-nums">
-                        <Leaf className="h-3.5 w-3.5" strokeWidth={1.5} />
+                        <Leaf className="h-4 w-4 text-[#5C6784]" strokeWidth={1.5} />
                         ~{Math.round(leg.co2_emissions_g / 1000)} kg CO₂
                       </span>
                     )}
@@ -232,7 +225,7 @@ function LegTimeline({ label, legs }: { label: string; legs: FlightLegOut[] }) {
                   className={`px-2 text-xs font-medium tabular-nums ${
                     leg.is_overnight_layover || leg.layover_after_minutes > 300
                       ? 'text-amber-800'
-                      : 'text-[#52679B]'
+                      : 'text-[#5C6784]'
                   }`}
                 >
                   Layover at {leg.layover_airport || leg.arrival_airport}:{' '}
@@ -378,10 +371,10 @@ export function ComparisonTable({
 
   if (result.top_options.length === 0) {
     return (
-      <section className="rounded-[20px] border border-[#A9CDF3] bg-white p-6 text-center">
-        <p className="text-sm font-semibold text-[#03195B]">No live flights matched your search</p>
-        <p className="mt-1 text-xs text-[#52679B]">
-          Try enabling “Include 1-stop layovers”, checking nearby airports, or picking another date.
+      <section className="rounded-[16px] border border-[#03195B]/10 bg-white p-6 text-center">
+        <p className="text-sm font-medium text-[#03195B]">No live flights matched your search</p>
+        <p className="mt-1 text-xs text-[#5C6784]">
+          Try enabling “Include 1-stop layovers”, checking nearby airports, or picking another date
         </p>
       </section>
     )
@@ -389,20 +382,20 @@ export function ComparisonTable({
 
   return (
     <section className="space-y-4">
-      {/* Soarly Filter Rails — single-row horizontal scroll on phones, wrapped on desktop */}
-      <div className="space-y-2">
-        <div className="flex flex-col gap-2 min-[900px]:flex-row min-[900px]:items-center min-[900px]:justify-between">
+      {/* Quiet Segmented Sort & Filter Bar */}
+      <div className="space-y-2.5">
+        <div className="flex flex-col gap-2.5 min-[900px]:flex-row min-[900px]:items-center min-[900px]:justify-between">
           <div
             role="tablist"
             aria-label="Sort and view flights"
-            className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 min-[900px]:flex-wrap"
+            className="no-scrollbar inline-flex flex-nowrap items-center gap-1 overflow-x-auto rounded-[10px] bg-[#F3EFEA] p-1"
           >
             {(
               [
-                { id: 'finalists', label: `Top picks (${result.top_options.length})` },
-                { id: 'cheapest', label: 'Cheapest' },
-                { id: 'best', label: 'Best balance' },
-                { id: 'all', label: `All (${allSorted.length})` },
+                { id: 'finalists', label: `Top picks`, count: result.top_options.length },
+                { id: 'cheapest', label: 'Cheapest', count: null },
+                { id: 'best', label: 'Best balance', count: null },
+                { id: 'all', label: 'All', count: allSorted.length },
               ] as const
             ).map((item) => {
               const active = tab === item.id
@@ -413,13 +406,18 @@ export function ComparisonTable({
                   role="tab"
                   aria-selected={active}
                   onClick={() => setTab(item.id)}
-                  className={`min-h-[40px] shrink-0 cursor-pointer whitespace-nowrap rounded-full px-3.5 text-xs font-medium transition-colors min-[900px]:min-h-[44px] min-[900px]:px-4 ${
+                  className={`inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[8px] px-3 text-xs font-medium transition-colors ${
                     active
-                      ? 'bg-[#03195B] text-white'
-                      : 'border border-[#03195B]/12 bg-white text-[#03195B] hover:border-[#1951FC]'
+                      ? 'bg-white text-[#03195B] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                      : 'text-[#4B5E8C] hover:text-[#03195B]'
                   }`}
                 >
-                  {item.label}
+                  <span>{item.label}</span>
+                  {item.count !== null && (
+                    <span className="font-mono text-xs text-[#5C6784] tabular-nums">
+                      {item.count}
+                    </span>
+                  )}
                 </button>
               )
             })}
@@ -433,10 +431,10 @@ export function ComparisonTable({
             <button
               type="button"
               onClick={() => setTimeFilter('all')}
-              className={`min-h-[40px] shrink-0 cursor-pointer whitespace-nowrap rounded-full px-3.5 text-xs font-medium transition-colors min-[900px]:min-h-[44px] ${
+              className={`min-h-[36px] shrink-0 cursor-pointer whitespace-nowrap rounded-[8px] border px-3 text-xs font-medium transition-colors ${
                 timeFilter === 'all'
-                  ? 'bg-[#03195B] text-white'
-                  : 'border border-[#03195B]/12 bg-white text-[#52679B] hover:text-[#03195B]'
+                  ? 'border-[#FFA45C] bg-[#FFF6EE] text-[#03195B]'
+                  : 'border-[#03195B]/10 bg-white text-[#4B5E8C] hover:border-[#03195B]/25 hover:text-[#03195B]'
               }`}
             >
               All times
@@ -444,37 +442,39 @@ export function ComparisonTable({
             <button
               type="button"
               onClick={() => setTimeFilter((cur) => (cur === 'day' ? 'all' : 'day'))}
-              className={`inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-medium tabular-nums transition-colors min-[900px]:min-h-[44px] ${
+              className={`inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[8px] border px-3 text-xs font-medium tabular-nums transition-colors ${
                 timeFilter === 'day'
-                  ? 'bg-[#03195B] text-white'
-                  : 'border border-[#03195B]/12 bg-white text-[#52679B] hover:text-[#03195B]'
+                  ? 'border-[#FFA45C] bg-[#FFF6EE] text-[#03195B]'
+                  : 'border-[#03195B]/10 bg-white text-[#4B5E8C] hover:border-[#03195B]/25 hover:text-[#03195B]'
               }`}
             >
-              <Sun className="h-3.5 w-3.5" strokeWidth={1.5} />
-              <span>Day ({dayCount})</span>
+              <Sun className="h-4 w-4 opacity-75" strokeWidth={1.5} />
+              <span>Day</span>
+              <span className="font-mono opacity-75">{dayCount}</span>
             </button>
             <button
               type="button"
               onClick={() => setTimeFilter((cur) => (cur === 'night' ? 'all' : 'night'))}
-              className={`inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-medium tabular-nums transition-colors min-[900px]:min-h-[44px] ${
+              className={`inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[8px] border px-3 text-xs font-medium tabular-nums transition-colors ${
                 timeFilter === 'night'
-                  ? 'bg-[#03195B] text-white'
-                  : 'border border-[#03195B]/12 bg-white text-[#52679B] hover:text-[#03195B]'
+                  ? 'border-[#FFA45C] bg-[#FFF6EE] text-[#03195B]'
+                  : 'border-[#03195B]/10 bg-white text-[#4B5E8C] hover:border-[#03195B]/25 hover:text-[#03195B]'
               }`}
             >
-              <Moon className="h-3.5 w-3.5" strokeWidth={1.5} />
-              <span>Night ({nightCount})</span>
+              <Moon className="h-4 w-4 opacity-75" strokeWidth={1.5} />
+              <span>Night</span>
+              <span className="font-mono opacity-75">{nightCount}</span>
             </button>
             {uniqueAirlines.length > 1 && (
               <>
-                <span className="mx-1 h-4 w-px shrink-0 bg-[#03195B]/15 min-[900px]:hidden" aria-hidden="true" />
+                <span className="mx-1 h-4 w-px shrink-0 bg-[#03195B]/12 min-[900px]:hidden" aria-hidden="true" />
                 <button
                   type="button"
                   onClick={() => setAirlineFilter(null)}
-                  className={`min-h-[40px] shrink-0 cursor-pointer whitespace-nowrap rounded-full px-3.5 text-xs font-medium transition-colors min-[900px]:hidden ${
+                  className={`min-h-[36px] shrink-0 cursor-pointer whitespace-nowrap rounded-[8px] border px-3 text-xs font-medium transition-colors min-[900px]:hidden ${
                     airlineFilter === null
-                      ? 'bg-[#1951FC] text-white'
-                      : 'border border-[#03195B]/12 bg-white text-[#52679B]'
+                      ? 'border-[#FFA45C] bg-[#FFF6EE] text-[#03195B]'
+                      : 'border-[#03195B]/10 bg-white text-[#4B5E8C]'
                   }`}
                 >
                   All airlines
@@ -484,10 +484,10 @@ export function ComparisonTable({
                     key={`mob-${name}`}
                     type="button"
                     onClick={() => setAirlineFilter((cur) => (cur === name ? null : name))}
-                    className={`min-h-[40px] shrink-0 cursor-pointer whitespace-nowrap rounded-full px-3.5 text-xs font-medium transition-colors min-[900px]:hidden ${
+                    className={`min-h-[36px] shrink-0 cursor-pointer whitespace-nowrap rounded-[8px] border px-3 text-xs font-medium transition-colors min-[900px]:hidden ${
                       airlineFilter === name
-                        ? 'bg-[#1951FC] text-white'
-                        : 'border border-[#03195B]/12 bg-white text-[#52679B]'
+                        ? 'border-[#FFA45C] bg-[#FFF6EE] text-[#03195B]'
+                        : 'border-[#03195B]/10 bg-white text-[#4B5E8C]'
                     }`}
                   >
                     {name}
@@ -498,16 +498,16 @@ export function ComparisonTable({
           </div>
         </div>
 
-        {/* Desktop Carrier Filter Pills */}
+        {/* Desktop Carrier Filter Strip */}
         {uniqueAirlines.length > 1 && (
-          <div className="hidden flex-wrap items-center gap-2 min-[900px]:flex">
+          <div className="hidden flex-wrap items-center gap-1.5 min-[900px]:flex">
             <button
               type="button"
               onClick={() => setAirlineFilter(null)}
-              className={`min-h-[44px] cursor-pointer rounded-full px-3.5 text-xs font-medium transition-colors ${
+              className={`min-h-[32px] cursor-pointer rounded-[8px] border px-3 text-xs font-medium transition-colors ${
                 airlineFilter === null
-                  ? 'bg-[#1951FC] text-white'
-                  : 'border border-[#03195B]/12 bg-white text-[#52679B] hover:text-[#03195B]'
+                  ? 'border-[#FFA45C] bg-[#FFF6EE] text-[#03195B]'
+                  : 'border-[#03195B]/10 bg-white text-[#4B5E8C] hover:border-[#03195B]/25 hover:text-[#03195B]'
               }`}
             >
               All airlines
@@ -517,10 +517,10 @@ export function ComparisonTable({
                 key={name}
                 type="button"
                 onClick={() => setAirlineFilter((cur) => (cur === name ? null : name))}
-                className={`min-h-[44px] cursor-pointer rounded-full px-3.5 text-xs font-medium transition-colors ${
+                className={`min-h-[32px] cursor-pointer rounded-[8px] border px-3 text-xs font-medium transition-colors ${
                   airlineFilter === name
-                    ? 'bg-[#1951FC] text-white'
-                    : 'border border-[#03195B]/12 bg-white text-[#52679B] hover:text-[#03195B]'
+                    ? 'border-[#FFA45C] bg-[#FFF6EE] text-[#03195B]'
+                    : 'border-[#03195B]/10 bg-white text-[#4B5E8C] hover:border-[#03195B]/25 hover:text-[#03195B]'
                 }`}
               >
                 {name}
@@ -532,8 +532,8 @@ export function ComparisonTable({
 
       {/* Result Cards List */}
       {displayed.length === 0 ? (
-        <div className="rounded-[20px] border border-[#A9CDF3] bg-white p-8 text-center">
-          <p className="text-sm font-semibold text-[#03195B]">
+        <div className="rounded-[16px] border border-[#03195B]/10 bg-white p-8 text-center">
+          <p className="text-sm font-medium text-[#03195B]">
             No flights match the active time or airline filters
           </p>
           <button
@@ -542,7 +542,7 @@ export function ComparisonTable({
               setTimeFilter('all')
               setAirlineFilter(null)
             }}
-            className="mt-3 min-h-[44px] cursor-pointer rounded-[14px] border border-[#A9CDF3] bg-[#EEF6FE] px-5 text-xs font-semibold text-[#03195B]"
+            className="mt-3 min-h-[36px] cursor-pointer rounded-[8px] border border-[#03195B]/10 bg-[#F3EFEA] px-4 text-xs font-medium text-[#03195B] transition-colors hover:border-[#03195B]/30"
           >
             Reset filters
           </button>
@@ -595,7 +595,7 @@ export function ComparisonTable({
             const bagShort = isLiveBag
               ? bag > 0
                 ? `+${formatMoney(bag, rowCurr)} live ${liveBagWeight}kg`
-                : `Live ${requiredKg}kg incl.`
+                : `Live ${requiredKg}kg included`
               : opt.true_cost.is_underseat_only
                 ? 'Under-seat only'
                 : bag > 0
@@ -603,7 +603,7 @@ export function ComparisonTable({
                   : hasLiteRisk
                     ? `Verify ${requiredKg}kg`
                     : bagSummary.meetsRequirement
-                      ? `${requiredKg}kg incl.`
+                      ? `${requiredKg}kg included`
                       : 'Bag extra'
 
             const fareSubline =
@@ -612,13 +612,13 @@ export function ComparisonTable({
                 : ground > 0
                   ? `${formatMoney(opt.true_cost.base_fare, rowCurr)} + ${formatMoney(ground, rowCurr)} taxi`
                   : isLiveBag
-                    ? `Live fare · ${opt.true_cost.bag_fee_source || 'Duffel'} bag incl.`
+                    ? `Live fare · ${opt.true_cost.bag_fee_source || 'Duffel'} bag included`
                     : opt.true_cost.is_underseat_only
                       ? 'Live fare · bag extra'
                       : hasLiteRisk
                         ? 'Live fare · verify 20kg bag'
                         : bagSummary.meetsRequirement
-                          ? `Live fare · ${requiredKg}kg bag incl.`
+                          ? `Live fare · ${requiredKg}kg bag included`
                           : 'Live fare · bag extra'
 
             const showGroundInput = ground > 0 || opt.origin_airport !== result.request.origin
@@ -649,10 +649,10 @@ export function ComparisonTable({
               <article
                 key={opt.id}
                 id={`opt-row-${opt.id}`}
-                className={`group overflow-hidden rounded-[20px] border transition-[transform,border-color,background-color,box-shadow] duration-200 ease-out motion-reduce:transition-none ${
+                className={`group overflow-hidden rounded-[16px] border transition-[transform,border-color,background-color,box-shadow] duration-200 ease-out motion-reduce:transition-none ${
                   isExpanded
-                    ? 'border-[#1951FC] bg-[#EEF6FE] shadow-[0_8px_22px_rgba(15,23,42,0.06)]'
-                    : 'border-[#03195B]/12 bg-white hover:-translate-y-0.5 hover:border-[#1951FC]/70 hover:bg-[#F8FBFF] hover:shadow-[0_10px_24px_rgba(15,23,42,0.07)] motion-reduce:hover:translate-y-0'
+                    ? 'border-[#FFA45C] bg-white shadow-[0_8px_24px_rgba(3,25,91,0.08)]'
+                    : 'border-[#03195B]/10 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:-translate-y-0.5 hover:border-[#FFA45C] hover:shadow-[0_8px_24px_rgba(3,25,91,0.08)] motion-reduce:hover:translate-y-0'
                 }`}
               >
                 {/* Clickable Horizontal Flight Row */}
@@ -660,11 +660,11 @@ export function ComparisonTable({
                   type="button"
                   onClick={() => onSelectOption(isExpanded ? null : opt.id)}
                   aria-expanded={isExpanded}
-                  className="block w-full cursor-pointer p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1951FC] sm:p-5"
+                  className="block w-full cursor-pointer p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#03195B] sm:p-5"
                 >
                   <div className="grid grid-cols-1 items-center gap-4 tabular-nums min-[900px]:grid-cols-12">
                     {/* Airline */}
-                    <div className="flex items-center gap-3 min-[900px]:col-span-3">
+                    <div className="flex min-w-0 items-center gap-3 min-[900px]:col-span-3">
                       <AirlineLogoGroup
                         codes={opt.airline_codes}
                         names={opt.airlines}
@@ -672,64 +672,63 @@ export function ComparisonTable({
                       />
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="truncate text-sm font-semibold text-[#03195B]">
+                          <span className="truncate text-sm font-medium text-[#03195B]">
                             {opt.airlines.join(' + ')}
                           </span>
                           {isBest && (
-                            <span className="rounded-full bg-[#CBE9FD] px-2 py-0.5 text-[11px] font-semibold text-[#03195B]">
-                              Best pick
+                            <span className="rounded-[6px] bg-[#FFA45C]/25 px-1.5 py-0.5 text-xs font-medium text-[#03195B]">
+                              Best
                             </span>
                           )}
                           {riskLevel === 'high' && (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-800">
-                              <ShieldAlert className="h-3 w-3" strokeWidth={1.75} />
+                            <span className="inline-flex items-center gap-1 rounded-[6px] bg-red-50 px-1.5 py-0.5 text-xs font-medium text-red-700">
+                              <ShieldAlert className="h-4 w-4" strokeWidth={1.5} />
                               {transferRisk?.is_unprotected
-                                ? 'Unprotected split'
+                                ? 'Unprotected'
                                 : transferRisk?.requires_airport_change
                                   ? 'Airport change'
                                   : 'Transfer risk'}
                             </span>
                           )}
                           {riskLevel === 'moderate' && (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-900">
-                              <AlertTriangle className="h-3 w-3" strokeWidth={1.75} />
+                            <span className="inline-flex items-center gap-1 rounded-[6px] bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-800">
+                              <AlertTriangle className="h-4 w-4" strokeWidth={1.5} />
                               {transferRisk?.has_overnight_layover
-                                ? 'Overnight wait'
+                                ? 'Overnight'
                                 : transferRisk?.has_tight_connection
                                   ? 'Tight transfer'
-                                  : 'Layover note'}
+                                  : 'Layover'}
                             </span>
                           )}
                         </div>
-                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-[#52679B]">
+                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-[#5C6784]">
                           <span className="truncate font-mono">
                             {flightNums || formatDateShort(opt.departure_date)}
                           </span>
                           <span aria-hidden="true">·</span>
-                          <span
-                            className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
-                              completenessPct === 100
-                                ? 'bg-emerald-50 text-emerald-800'
-                                : completenessPct >= 80
-                                  ? 'bg-[#EEF6FE] text-[#03195B]'
-                                  : 'bg-amber-50 text-amber-900'
-                            }`}
-                          >
-                            {completenessPct === 100 && (
-                              <ShieldCheck className="h-3 w-3" strokeWidth={1.75} />
-                            )}
-                            {confidenceLabel}
+                          <span className="inline-flex items-center gap-1.5">
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full ${
+                                completenessPct === 100
+                                  ? 'bg-[#16A34A]'
+                                  : completenessPct >= 80
+                                    ? 'bg-[#FFA45C]'
+                                    : 'bg-amber-500'
+                              }`}
+                              aria-hidden="true"
+                            />
+                            <span className="text-[#4B5E8C]">{confidenceLabel}</span>
                           </span>
                         </div>
                       </div>
                     </div>
 
-                    {/* Timeline: Dep Time — Duration / #3781FC Route Line / Stops — Arr Time */}
+                    {/* Timeline: Dep Time — Duration / Signature Route Line / Stops — Arr Time */}
                     {isMultiCity && opt.segment_legs ? (
                       <div className="min-[900px]:col-span-6">
-                        <div className="text-sm font-semibold text-[#03195B]">{opt.route_label}</div>
-                        <div className="mt-1 h-[2px] w-full bg-[#3781FC]" />
-                        <div className="mt-1 text-xs text-[#52679B]">
+                        <div className="text-sm font-medium text-[#03195B]">{opt.route_label}</div>
+                        <div className="mt-1.5 h-px w-full bg-[#03195B]/20 transition-colors group-hover:bg-[#FFA45C]" />
+                        <div className="mt-1 text-xs text-[#5C6784]">
                           {opt.segment_legs.length} flights · {formatDateShort(opt.departure_date)}
                           {opt.return_date ? ` – ${formatDateShort(opt.return_date)}` : ''} · {bagShort}
                         </div>
@@ -737,29 +736,29 @@ export function ComparisonTable({
                     ) : (
                       <div className="flex items-center justify-between gap-3 min-[900px]:col-span-6">
                         <div>
-                          <div className="text-xl font-semibold text-[#03195B]">
+                          <div className="text-xl font-medium text-[#03195B]">
                             {outFirst ? formatTimeShort(outFirst.departure_time) : '—'}
                           </div>
-                          <div className="font-mono text-xs text-[#52679B]">
+                          <div className="font-mono text-xs text-[#5C6784]">
                             {opt.origin_airport}
                           </div>
                         </div>
 
                         <div className="flex-1 text-center">
-                          <div className="text-xs text-[#52679B]">
+                          <div className="text-xs text-[#5C6784]">
                             {formatDuration(opt.total_duration_minutes)}
                           </div>
-                          <div className="my-1.5 h-[2px] w-full bg-[#3781FC] transition-colors group-hover:bg-[#1951FC]" />
-                          <div className="text-xs text-[#52679B]">
+                          <div className="my-1.5 h-px w-full bg-[#03195B]/20 transition-colors group-hover:bg-[#FFA45C]" />
+                          <div className="text-xs text-[#4B5E8C]">
                             {stopsText} · {bagShort}
                           </div>
                         </div>
 
                         <div className="text-right">
-                          <div className="text-xl font-semibold text-[#03195B]">
+                          <div className="text-xl font-medium text-[#03195B]">
                             {outLast ? formatTimeShort(outLast.arrival_time) : '—'}
                           </div>
-                          <div className="font-mono text-xs text-[#52679B]">
+                          <div className="font-mono text-xs text-[#5C6784]">
                             {opt.destination_airport}
                           </div>
                         </div>
@@ -767,20 +766,20 @@ export function ComparisonTable({
                     )}
 
                     {/* Price + Subtle Expand Chevron */}
-                    <div className="flex items-center justify-between gap-3 border-t border-[#03195B]/10 pt-3 min-[900px]:col-span-3 min-[900px]:justify-end min-[900px]:border-t-0 min-[900px]:pt-0">
-                      <div className="min-[900px]:text-right">
+                    <div className="flex min-w-0 items-center justify-between gap-3 border-t border-[#03195B]/8 pt-3 min-[900px]:col-span-3 min-[900px]:justify-end min-[900px]:border-t-0 min-[900px]:pt-0">
+                      <div className="min-w-0 min-[900px]:text-right">
                         <div className="font-mono text-xl font-semibold text-[#03195B]">
                           {formatMoney(total, rowCurr)}
                         </div>
-                        <div className="text-xs text-[#52679B]">{fareSubline}</div>
+                        <div className="truncate text-xs text-[#5C6784]">{fareSubline}</div>
                       </div>
 
                       <span
                         aria-hidden="true"
-                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors ${
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] transition-colors ${
                           isExpanded
-                            ? 'bg-[#1951FC] text-white'
-                            : 'bg-[#EEF6FE] text-[#52679B] group-hover:bg-[#CBE9FD] group-hover:text-[#03195B]'
+                            ? 'bg-[#FFA45C] text-[#03195B]'
+                            : 'bg-[#F3EFEA] text-[#4B5E8C] group-hover:bg-[#FFA45C]/25 group-hover:text-[#03195B]'
                         }`}
                       >
                         <ChevronDown
@@ -798,9 +797,9 @@ export function ComparisonTable({
                   aria-hidden={!isExpanded}
                 >
                   <div className="gflight-drawer-inner">
-                    <div className="space-y-4 border-t border-[#A9CDF3] bg-[#F8FBFF] p-4 text-xs sm:p-5">
+                    <div className="space-y-4 border-t border-[#03195B]/8 bg-[#FBF9F6] p-4 text-xs sm:p-5">
                       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-                        <div className="space-y-3 lg:col-span-7">
+                        <div className="space-y-4 lg:col-span-7">
                           {isMultiCity && opt.segment_legs ? (
                             opt.segment_legs.map((seg, sIdx) => (
                               <LegTimeline
@@ -817,46 +816,45 @@ export function ComparisonTable({
                           )}
 
                           {opt.extras && (
-                            <div className="space-y-2.5 rounded-[16px] border border-[#A9CDF3] bg-white p-4">
+                            <div className="space-y-3 rounded-[12px] border border-[#03195B]/8 bg-white p-4">
                               <div className="flex flex-wrap items-center justify-between gap-2">
-                                <span className="inline-flex items-center gap-2 font-semibold text-[#03195B]">
-                                  <Utensils className="h-4 w-4 text-[#1951FC]" strokeWidth={1.5} />
-                                  <span>Meals, seat &amp; add-ons</span>
+                                <span className="font-medium text-[#03195B]">
+                                  Meals, seat &amp; add-ons
                                 </span>
-                                <span className="rounded-full bg-[#EEF6FE] px-2.5 py-0.5 text-xs font-medium text-[#03195B]">
+                                <span className="font-mono text-xs text-[#5C6784]">
                                   {opt.extras.meal_policy === 'included'
                                     ? 'Meal included'
                                     : opt.extras.meal_policy === 'buy_on_board'
                                       ? 'Buy on board'
                                       : opt.extras.meal_policy === 'paid_addon'
                                         ? 'Paid meal add-on'
-                                        : 'Meal varies by fare'}
+                                        : 'Meal varies'}
                                 </span>
                               </div>
 
-                              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                                <div className="rounded-[12px] border border-[#CBE9FD] bg-[#F8FBFF] p-3">
-                                  <div className="flex items-center gap-1.5 font-medium text-[#52679B]">
-                                    <Utensils className="h-3.5 w-3.5" strokeWidth={1.5} />
+                              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                <div className="rounded-[8px] border border-[#03195B]/8 bg-[#FBF9F6] p-3">
+                                  <div className="flex items-center gap-1.5 text-[#5C6784]">
+                                    <Utensils className="h-4 w-4 text-[#5C6784]" strokeWidth={1.5} />
                                     <span>Meals &amp; drinks</span>
                                   </div>
-                                  <div className="mt-1 font-semibold text-[#03195B]">
+                                  <div className="mt-1 font-medium text-[#03195B]">
                                     {opt.extras.meal_title || 'See carrier meal policy'}
                                   </div>
-                                  <p className="mt-0.5 leading-snug text-[#52679B]">
+                                  <p className="mt-0.5 leading-snug text-[#4B5E8C]">
                                     {opt.extras.meal_detail || opt.extras.meal_summary}
                                   </p>
                                 </div>
 
-                                <div className="rounded-[12px] border border-[#CBE9FD] bg-[#F8FBFF] p-3">
-                                  <div className="flex items-center gap-1.5 font-medium text-[#52679B]">
-                                    <Armchair className="h-3.5 w-3.5" strokeWidth={1.5} />
+                                <div className="rounded-[8px] border border-[#03195B]/8 bg-[#FBF9F6] p-3">
+                                  <div className="flex items-center gap-1.5 text-[#5C6784]">
+                                    <Armchair className="h-4 w-4 text-[#5C6784]" strokeWidth={1.5} />
                                     <span>Seat selection</span>
                                   </div>
-                                  <div className="mt-1 font-semibold text-[#03195B]">
+                                  <div className="mt-1 font-medium text-[#03195B]">
                                     {opt.extras.seat_title || 'Check seat policy'}
                                   </div>
-                                  <p className="mt-0.5 leading-snug text-[#52679B]">
+                                  <p className="mt-0.5 leading-snug text-[#4B5E8C]">
                                     {opt.extras.seat_detail || opt.extras.seat_selection_policy}
                                   </p>
                                 </div>
@@ -866,22 +864,22 @@ export function ComparisonTable({
 
                           {(riskItems.length > 0 || criticalWarnings.length > 0) && (
                             <div
-                              className={`rounded-[16px] border p-4 text-[#03195B] ${
+                              className={`rounded-[12px] border p-4 text-[#03195B] ${
                                 riskLevel === 'high'
-                                  ? 'border-rose-300 bg-rose-50/90'
-                                  : 'border-amber-300 bg-amber-50'
+                                  ? 'border-red-200 bg-red-50/70'
+                                  : 'border-amber-200 bg-amber-50/70'
                               }`}
                             >
                               <div
-                                className={`mb-2 flex flex-wrap items-center justify-between gap-2 font-semibold ${
-                                  riskLevel === 'high' ? 'text-rose-900' : 'text-amber-900'
+                                className={`mb-2 flex flex-wrap items-center justify-between gap-2 font-medium ${
+                                  riskLevel === 'high' ? 'text-red-900' : 'text-amber-900'
                                 }`}
                               >
-                                <span className="inline-flex items-center gap-1.5">
+                                <span className="inline-flex items-center gap-2">
                                   {riskLevel === 'high' ? (
-                                    <ShieldAlert className="h-4 w-4" strokeWidth={1.75} />
+                                    <ShieldAlert className="h-4 w-4 text-red-600" strokeWidth={1.5} />
                                   ) : (
-                                    <AlertTriangle className="h-4 w-4" strokeWidth={1.75} />
+                                    <AlertTriangle className="h-4 w-4 text-amber-700" strokeWidth={1.5} />
                                   )}
                                   <span>
                                     {riskLevel === 'high'
@@ -890,13 +888,13 @@ export function ComparisonTable({
                                   </span>
                                 </span>
                                 {transferRisk?.is_unprotected && (
-                                  <span className="rounded-full bg-rose-200/80 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-rose-950">
+                                  <span className="rounded-[6px] bg-red-100 px-2 py-0.5 font-mono text-xs font-medium text-red-800">
                                     Unprotected ticket
                                   </span>
                                 )}
                               </div>
                               {transferRisk?.summary && (
-                                <p className="mb-2.5 text-xs font-medium text-[#03195B]">
+                                <p className="mb-2.5 text-xs text-[#4B5E8C]">
                                   {transferRisk.summary}
                                 </p>
                               )}
@@ -905,19 +903,19 @@ export function ComparisonTable({
                                   {riskItems.map((item) => (
                                     <li
                                       key={item.code}
-                                      className="rounded-[12px] border border-black/5 bg-white/75 px-3 py-2"
+                                      className="rounded-[8px] border border-[#03195B]/8 bg-white px-3 py-2"
                                     >
-                                      <div className="font-semibold text-[#03195B]">
+                                      <div className="font-medium text-[#03195B]">
                                         {item.title}
                                       </div>
-                                      <div className="mt-0.5 text-[11px] leading-snug text-[#52679B]">
+                                      <div className="mt-0.5 text-xs leading-snug text-[#4B5E8C]">
                                         {item.detail}
                                       </div>
                                     </li>
                                   ))}
                                 </ul>
                               ) : (
-                                <ul className="list-disc space-y-1 pl-4">
+                                <ul className="list-disc space-y-1 pl-4 text-[#4B5E8C]">
                                   {criticalWarnings.map((w, i) => (
                                     <li key={i}>{w}</li>
                                   ))}
@@ -928,25 +926,23 @@ export function ComparisonTable({
                         </div>
 
                         {/* Confidence-Based Interactive True-Cost Ledger */}
-                        <div className="flex flex-col justify-between rounded-[16px] border border-[#A9CDF3] bg-white p-4 lg:col-span-5">
+                        <div className="flex flex-col justify-between rounded-[12px] border border-[#03195B]/8 bg-white p-4 lg:col-span-5">
                           <div className="space-y-3">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="inline-flex items-center gap-2 font-semibold text-[#03195B]">
-                                <Receipt className="h-4 w-4 text-[#1951FC]" strokeWidth={1.5} />
-                                <span>Door-to-door true cost</span>
+                              <span className="font-medium text-[#03195B]">
+                                Door-to-door true cost
                               </span>
-                              <span
-                                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                                  completenessPct === 100
-                                    ? 'bg-emerald-50 text-emerald-800'
-                                    : completenessPct >= 80
-                                      ? 'bg-[#EEF6FE] text-[#03195B]'
-                                      : 'bg-amber-50 text-amber-900'
-                                }`}
-                              >
-                                {completenessPct === 100 && (
-                                  <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.75} />
-                                )}
+                              <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[#4B5E8C]">
+                                <span
+                                  className={`h-1.5 w-1.5 rounded-full ${
+                                    completenessPct === 100
+                                      ? 'bg-[#16A34A]'
+                                      : completenessPct >= 80
+                                        ? 'bg-[#FFA45C]'
+                                        : 'bg-amber-500'
+                                  }`}
+                                  aria-hidden="true"
+                                />
                                 {completenessPct}% verified
                               </span>
                             </div>
@@ -954,16 +950,16 @@ export function ComparisonTable({
                             <div className="space-y-2.5 tabular-nums">
                               {/* Base airfare */}
                               <div className="flex items-center justify-between gap-2">
-                                <div className="flex flex-wrap items-center gap-1.5 text-[#52679B]">
+                                <div className="flex flex-wrap items-center gap-1.5 text-[#4B5E8C]">
                                   <span>
                                     Base airfare ({result.request.adults}{' '}
                                     {result.request.adults === 1 ? 'adult' : 'adults'})
                                   </span>
-                                  <span className="rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800">
+                                  <span className="rounded-[6px] bg-emerald-50 px-1.5 py-0.5 text-xs font-medium text-emerald-700">
                                     Verified
                                   </span>
                                 </div>
-                                <span className="font-mono font-semibold text-[#03195B]">
+                                <span className="font-mono font-medium text-[#03195B]">
                                   {formatMoney(opt.true_cost.base_fare, rowCurr)}
                                 </span>
                               </div>
@@ -972,17 +968,17 @@ export function ComparisonTable({
                               <div className="flex items-center justify-between gap-2">
                                 <label
                                   htmlFor={`bag-${opt.id}`}
-                                  className="flex flex-wrap items-center gap-1.5 text-[#52679B]"
+                                  className="flex flex-wrap items-center gap-1.5 text-[#4B5E8C]"
                                 >
-                                  <Luggage className="h-3.5 w-3.5" strokeWidth={1.5} />
-                                  <span>{requiredKg}kg checked bag</span>
+                                  <Luggage className="h-4 w-4 text-[#5C6784]" strokeWidth={1.5} />
+                                  <span>{requiredKg}kg bag</span>
                                   <span
-                                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+                                    className={`rounded-[6px] px-1.5 py-0.5 text-xs font-medium ${
                                       effectiveBagStatus === 'verified'
-                                        ? 'bg-emerald-50 text-emerald-800'
+                                        ? 'bg-emerald-50 text-emerald-700'
                                         : effectiveBagStatus === 'estimated'
-                                          ? 'bg-[#EEF6FE] text-[#1951FC]'
-                                          : 'bg-amber-50 text-amber-900'
+                                          ? 'bg-[#F3EFEA] text-[#4B5E8C]'
+                                          : 'bg-amber-50 text-amber-800'
                                     }`}
                                   >
                                     {effectiveBagStatus === 'verified'
@@ -1008,7 +1004,7 @@ export function ComparisonTable({
                                       },
                                     }))
                                   }
-                                  className="min-h-[44px] w-24 rounded-[14px] border border-[#A9CDF3] bg-[#F8FBFF] px-3 text-right font-mono font-semibold text-[#03195B] tabular-nums"
+                                  className="min-h-[36px] w-24 rounded-[8px] border border-[#03195B]/12 bg-[#FBF9F6] px-3 text-right font-mono font-medium text-[#03195B] tabular-nums focus:border-[#03195B] focus:outline-none"
                                 />
                               </div>
 
@@ -1017,10 +1013,10 @@ export function ComparisonTable({
                                 <div className="flex items-center justify-between gap-2">
                                   <label
                                     htmlFor={`ground-${opt.id}`}
-                                    className="flex flex-wrap items-center gap-1.5 text-[#52679B]"
+                                    className="flex flex-wrap items-center gap-1.5 text-[#4B5E8C]"
                                   >
-                                    <span>Airport transfer ({opt.origin_airport})</span>
-                                    <span className="rounded-full bg-[#EEF6FE] px-1.5 py-0.5 text-[10px] font-semibold text-[#1951FC]">
+                                    <span>Transfer ({opt.origin_airport})</span>
+                                    <span className="rounded-[6px] bg-[#F3EFEA] px-1.5 py-0.5 text-xs font-medium text-[#4B5E8C]">
                                       Estimated
                                     </span>
                                   </label>
@@ -1040,26 +1036,26 @@ export function ComparisonTable({
                                         },
                                       }))
                                     }
-                                    className="min-h-[44px] w-24 rounded-[14px] border border-[#A9CDF3] bg-[#F8FBFF] px-3 text-right font-mono font-semibold text-[#03195B] tabular-nums"
+                                    className="min-h-[36px] w-24 rounded-[8px] border border-[#03195B]/12 bg-[#FBF9F6] px-3 text-right font-mono font-medium text-[#03195B] tabular-nums focus:border-[#03195B] focus:outline-none"
                                   />
                                 </div>
                               )}
 
                               {/* Verified subtotal vs Estimated total */}
-                              <div className="space-y-1.5 border-t border-[#CBE9FD] pt-3">
-                                <div className="flex items-center justify-between text-xs text-[#52679B]">
+                              <div className="space-y-1.5 border-t border-[#03195B]/8 pt-3">
+                                <div className="flex items-center justify-between text-xs text-[#5C6784]">
                                   <span>Verified subtotal</span>
-                                  <span className="font-mono font-semibold text-[#03195B]">
+                                  <span className="font-mono font-medium text-[#03195B]">
                                     {formatMoney(verifiedSubtotal, rowCurr)}
                                   </span>
                                 </div>
-                                <div className="flex items-center justify-between text-sm font-bold text-[#03195B]">
+                                <div className="flex items-center justify-between text-sm font-medium text-[#03195B]">
                                   <span>
                                     {total > verifiedSubtotal
                                       ? 'Total with estimates'
                                       : 'Verified total'}
                                   </span>
-                                  <span className="font-mono text-base text-[#1951FC]">
+                                  <span className="font-mono text-base font-semibold text-[#03195B]">
                                     {formatMoney(total, rowCurr)}
                                   </span>
                                 </div>
@@ -1067,8 +1063,8 @@ export function ComparisonTable({
                             </div>
 
                             {notIncludedList.length > 0 && (
-                              <div className="rounded-[12px] border border-amber-200/80 bg-amber-50/70 p-3 text-[11px] leading-relaxed text-amber-950">
-                                <div className="font-semibold">Not included / verify at checkout</div>
+                              <div className="rounded-[8px] border border-[#03195B]/8 bg-[#FBF9F6] p-3 text-xs leading-relaxed text-[#4B5E8C]">
+                                <div className="font-medium text-[#03195B]">Not included</div>
                                 <ul className="mt-1 list-disc space-y-0.5 pl-4">
                                   {notIncludedList.map((item, idx) => (
                                     <li key={idx}>{item}</li>
@@ -1077,7 +1073,7 @@ export function ComparisonTable({
                               </div>
                             )}
 
-                            <p className="rounded-[12px] bg-[#EEF6FE] p-3 text-xs leading-relaxed text-[#52679B]">
+                            <p className="text-xs leading-relaxed text-[#5C6784]">
                               {isLiteBuffer
                                 ? `Cheapest fare may be cabin-only (${opt.true_cost.bag_included_carryon_kg ?? 7}kg). Check ${requiredKg}kg bag inclusion on the airline site, or enter the exact bag fee above.`
                                 : opt.true_cost.bag_fee_note}
@@ -1090,10 +1086,9 @@ export function ComparisonTable({
                               target="_blank"
                               rel="noreferrer"
                               tabIndex={isExpanded ? 0 : -1}
-                              className="soar-apricot-btn flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-[14px] px-4 text-xs font-semibold text-[#03195B]"
+                              className="flex min-h-[40px] w-full items-center justify-center rounded-[8px] bg-[#FFA45C] px-4 text-xs font-semibold text-[#03195B] transition-colors hover:bg-[#F59347]"
                             >
-                              <span>Booking options (Google Flights)</span>
-                              <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} />
+                              View booking options
                             </a>
 
                             {(opt.airline_booking_url || opt.airline_baggage_url) && (
@@ -1104,10 +1099,9 @@ export function ComparisonTable({
                                     target="_blank"
                                     rel="noreferrer"
                                     tabIndex={isExpanded ? 0 : -1}
-                                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[14px] border border-[#A9CDF3] bg-white px-3 text-xs font-medium text-[#03195B] hover:border-[#3781FC]"
+                                    className="inline-flex min-h-[36px] items-center justify-center rounded-[8px] border border-[#03195B]/10 bg-[#FBF9F6] px-3 text-xs font-medium text-[#03195B] transition-colors hover:border-[#03195B]/30"
                                   >
                                     <span className="truncate">{opt.airlines[0]} site</span>
-                                    <ExternalLink className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
                                   </a>
                                 )}
                                 {opt.airline_baggage_url && (
@@ -1116,10 +1110,9 @@ export function ComparisonTable({
                                     target="_blank"
                                     rel="noreferrer"
                                     tabIndex={isExpanded ? 0 : -1}
-                                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[14px] border border-[#A9CDF3] bg-white px-3 text-xs font-medium text-[#03195B] hover:border-[#3781FC]"
+                                    className="inline-flex min-h-[36px] items-center justify-center rounded-[8px] border border-[#03195B]/10 bg-[#FBF9F6] px-3 text-xs font-medium text-[#03195B] transition-colors hover:border-[#03195B]/30"
                                   >
-                                    <span>Baggage rules</span>
-                                    <ExternalLink className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+                                    Baggage rules
                                   </a>
                                 )}
                               </div>
@@ -1129,27 +1122,26 @@ export function ComparisonTable({
                       </div>
 
                       {/* Multi-platform vendor quotes & aggregators */}
-                      <div className="rounded-[16px] border border-[#A9CDF3] bg-white p-4">
+                      <div className="rounded-[12px] border border-[#03195B]/8 bg-white p-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-2 font-semibold text-[#03195B]">
-                            <Globe className="h-4 w-4 text-[#1951FC]" strokeWidth={1.5} />
-                            <span>Live partner quotes &amp; aggregators</span>
+                          <span className="font-medium text-[#03195B]">
+                            Live partner quotes &amp; aggregators
                           </span>
                           {typeof opt.co2_emissions_g === 'number' && opt.co2_emissions_g > 0 && (
-                            <span className="inline-flex items-center gap-1.5 text-xs text-[#52679B] tabular-nums">
-                              <Leaf className="h-3.5 w-3.5 text-emerald-700" strokeWidth={1.5} />
+                            <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[#5C6784] tabular-nums">
+                              <Leaf className="h-4 w-4 text-[#5C6784]" strokeWidth={1.5} />
                               ~{Math.round(opt.co2_emissions_g / 1000)} kg CO₂
                             </span>
                           )}
                         </div>
 
                         {isPlatformLoading ? (
-                          <div className="mt-3 flex items-center gap-2 rounded-[14px] border border-[#A9CDF3] bg-[#EEF6FE] px-3.5 py-2.5 text-xs text-[#03195B]">
-                            <Loader2 className="h-4 w-4 animate-spin text-[#1951FC]" strokeWidth={1.5} />
-                            <span>Checking live fares across airlines and OTAs…</span>
+                          <div className="mt-3 flex items-center gap-2 rounded-[8px] border border-[#03195B]/8 bg-[#FBF9F6] px-3.5 py-2.5 text-xs text-[#4B5E8C]">
+                            <Loader2 className="h-4 w-4 animate-spin text-[#C2570A]" strokeWidth={1.5} />
+                            <span>Checking live fares across airlines and OTAs</span>
                           </div>
                         ) : effectivePlatforms.length > 0 ? (
-                          <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                             {effectivePlatforms.map((platform, pIdx) => {
                               const lowestPlatformPrice =
                                 effectivePlatforms[0]?.price ?? platform.price
@@ -1163,10 +1155,10 @@ export function ComparisonTable({
                               return (
                                 <div
                                   key={`${platform.vendor_name}-${platform.fare_name ?? pIdx}`}
-                                  className={`flex flex-col justify-between gap-3 rounded-[14px] border p-3.5 ${
+                                  className={`flex flex-col justify-between gap-3 rounded-[10px] border p-3.5 ${
                                     isLowest
-                                      ? 'border-[#1951FC] bg-[#EEF6FE]'
-                                      : 'border-[#A9CDF3] bg-[#F8FBFF]'
+                                      ? 'border-[#FFA45C] bg-[#FFF8F2]'
+                                      : 'border-[#03195B]/8 bg-white'
                                   }`}
                                 >
                                   <div className="flex items-start justify-between gap-2">
@@ -1179,22 +1171,26 @@ export function ComparisonTable({
                                         size="md"
                                       />
                                       <div className="min-w-0">
-                                        <div className="truncate font-semibold text-[#03195B]">
+                                        <div className="truncate font-medium text-[#03195B]">
                                           {platform.vendor_name}
                                         </div>
-                                        <div className="text-xs text-[#52679B]">
+                                        <div className="text-xs text-[#5C6784]">
                                           {platform.is_airline_direct ? 'Airline direct' : 'Aggregator'}
                                           {platform.fare_name ? ` · ${platform.fare_name}` : ''}
                                         </div>
                                       </div>
                                     </div>
-                                    <span className="shrink-0 font-mono text-xs font-semibold text-[#1951FC] tabular-nums">
+                                    <span
+                                      className={`shrink-0 font-mono text-xs font-medium tabular-nums ${
+                                        isLowest ? 'text-[#C2570A]' : 'text-[#5C6784]'
+                                      }`}
+                                    >
                                       {isLowest ? 'Lowest' : `+${formatMoney(diff, platform.currency)}`}
                                     </span>
                                   </div>
 
-                                  <div className="flex items-center justify-between gap-2 border-t border-[#CBE9FD] pt-2.5">
-                                    <div className="font-mono text-base font-bold text-[#03195B] tabular-nums">
+                                  <div className="flex items-center justify-between gap-2 border-t border-[#03195B]/8 pt-2.5">
+                                    <div className="font-mono text-base font-semibold text-[#03195B] tabular-nums">
                                       {formatMoney(platform.price, platform.currency)}
                                     </div>
                                     <a
@@ -1202,10 +1198,9 @@ export function ComparisonTable({
                                       target="_blank"
                                       rel="noreferrer"
                                       tabIndex={isExpanded ? 0 : -1}
-                                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[14px] bg-[#1951FC] px-3.5 text-xs font-semibold text-white hover:bg-[#123FD0]"
+                                      className="inline-flex min-h-[36px] items-center rounded-[8px] bg-[#FFA45C] px-3 text-xs font-semibold text-[#03195B] transition-colors hover:bg-[#F59347]"
                                     >
-                                      <span>{ctaText}</span>
-                                      <ExternalLink className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+                                      {ctaText}
                                     </a>
                                   </div>
                                 </div>
@@ -1213,17 +1208,15 @@ export function ComparisonTable({
                             })}
                           </div>
                         ) : (
-                          <p className="mt-2.5 text-xs text-[#52679B]">
+                          <p className="mt-2.5 text-xs text-[#5C6784]">
                             {opt.is_self_transfer || opt.angle_tag === 'Split 2× One-Way'
-                              ? 'Split itinerary combines separate tickets — compare each leg below or open Google Flights.'
-                              : 'Live multi-platform vendor breakdown was not returned — use Google Flights booking options or compare on aggregators below.'}
+                              ? 'Split itinerary combines separate tickets — compare each leg below or open Google Flights'
+                              : 'Live multi-platform vendor breakdown was not returned — use Google Flights or compare below'}
                           </p>
                         )}
 
-                        <div className="mt-3.5 flex flex-wrap items-center gap-2 border-t border-[#CBE9FD] pt-3">
-                          <span className="text-xs font-medium text-[#52679B]">
-                            Compare on aggregators:
-                          </span>
+                        <div className="mt-3.5 flex flex-wrap items-center gap-2 border-t border-[#03195B]/8 pt-3">
+                          <span className="text-xs text-[#5C6784]">Compare on aggregators</span>
                           {aggregatorLinks.map((agg) => (
                             <a
                               key={agg.name}
@@ -1231,11 +1224,10 @@ export function ComparisonTable({
                               target="_blank"
                               rel="noreferrer"
                               tabIndex={isExpanded ? 0 : -1}
-                              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#A9CDF3] bg-[#F8FBFF] px-3.5 text-xs font-medium text-[#03195B] hover:border-[#3781FC]"
+                              className="inline-flex min-h-[36px] items-center gap-2 rounded-[8px] border border-[#03195B]/10 bg-[#FBF9F6] px-3 text-xs font-medium text-[#03195B] transition-colors hover:border-[#03195B]/30"
                             >
                               <PlatformLogo name={agg.name} domain={agg.domain} size="sm" />
                               <span>{agg.name}</span>
-                              <ExternalLink className="h-3.5 w-3.5 text-[#52679B]" strokeWidth={1.5} />
                             </a>
                           ))}
                         </div>
