@@ -40,6 +40,7 @@ from backend.models import (
     TrueCostBreakdown,
 )
 from backend.risk import assess_transfer_risk, enrich_true_cost_confidence
+from backend.scoring import score_flight_options
 from backend.storage import append_history, append_price_snapshot, make_route_key
 
 ProgressCallback = Callable[[str, str], Awaitable[None]]
@@ -428,6 +429,7 @@ async def _enrich_options_with_platform_prices(
     all_sorted: list[FlightOption],
     client: Any,
     request: SearchRequest,
+    settings: AppSettings | None = None,
     emit: ProgressCallback | None = None,
 ) -> None:
     """Query live multi-platform fares for top candidates and promote strictly lower verified fares."""
@@ -488,7 +490,6 @@ async def _enrich_options_with_platform_prices(
         opt.cheapest_platform = cheapest.vendor_name
 
         if cheapest.price < opt.true_cost.base_fare:
-            fare_savings = opt.true_cost.base_fare - cheapest.price
             opt.true_cost.base_fare = round(cheapest.price, 2)
             opt.true_cost.estimated_true_total = round(
                 opt.true_cost.base_fare
@@ -504,12 +505,16 @@ async def _enrich_options_with_platform_prices(
                 origin_airport=opt.origin_airport,
                 requested_origin=request.origin,
             )
-            opt.score = round(opt.score - fare_savings, 2)
             channel = "Airline Direct" if cheapest.is_airline_direct else "Online Platform"
             opt.booking_source = f"{cheapest.vendor_name} ({channel} · Live)"
         elif len(prices) > 1:
             opt.booking_source = f"{cheapest.vendor_name} + {len(prices) - 1} platforms (Live)"
 
+    score_flight_options(
+        all_sorted,
+        weights=settings.defaults.scoring_weights if settings else None,
+        prioritize_nonstop=settings.defaults.prioritize_nonstop if settings else True,
+    )
     has_safer = any(o.transfer_risk.level != "high" for o in top_options)
     top_options.sort(
         key=lambda o: (
@@ -1255,31 +1260,23 @@ async def run_optimization(
                 target_currency=request.currency,
                 max_stops=duffel_max_stops,
             )
-            matched = match_and_apply_duffel_baggage(
+            match_and_apply_duffel_baggage(
                 filtered_options,
                 duffel_quotes,
                 required_kg=request.baggage_kg,
                 is_sandbox=is_duffel_sandbox_token(settings.duffel_api_token),
             )
-            if matched > 0:
-                for opt in filtered_options:
-                    if opt.true_cost.bag_fee_verified_live:
-                        new_score = opt.true_cost.estimated_true_total
-                        if opt.total_stops > 0 and settings.defaults.prioritize_nonstop:
-                            new_score += 120.0 * opt.total_stops
-                        if opt.is_self_transfer:
-                            new_score += 220.0
-                        if opt.has_long_or_overnight_layover:
-                            new_score += 350.0
-                        if opt.total_duration_minutes > 0:
-                            new_score += opt.total_duration_minutes * 0.12
-                        opt.score = round(new_score, 2)
         except Exception as exc:
             warnings.append(
                 f"Duffel live baggage lookup skipped ({type(exc).__name__}); showing verified Google Flights base fares."
             )
 
-    # --- Step 4: Rank & Select Top 4–5 Finalists ---
+    # --- Step 4: Currency-Independent Normalized Scoring & Top Finalists ---
+    score_flight_options(
+        filtered_options,
+        weights=settings.defaults.scoring_weights,
+        prioritize_nonstop=settings.defaults.prioritize_nonstop,
+    )
     top_options, all_sorted = deduplicate_and_select_finalists(filtered_options, max_finalists=5)
 
     # --- Step 4b: Multi-Platform Cheapest Price Audit ---
@@ -1288,6 +1285,7 @@ async def run_optimization(
         all_sorted=all_sorted,
         client=client,
         request=request,
+        settings=settings,
         emit=emit,
     )
 
