@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import asyncio
+from collections import defaultdict
 from contextlib import asynccontextmanager
 import hashlib
 import hmac
 import json
 import os
 from pathlib import Path
+import time
 from typing import AsyncGenerator
 
 from fastapi import FastAPI, HTTPException, Query, Request, Response
@@ -38,6 +40,7 @@ from backend.models import (
     FareAlertUpdate,
     SearchRequest,
 )
+from backend.observability import emit_metric_event, summarize_search_metrics
 from backend.optimizer import run_optimization
 from backend.storage import (
     create_alert,
@@ -127,6 +130,43 @@ class UnlockPayload(BaseModel):
 
 
 SESSION_COOKIE_NAME = "soarly_session"
+UNLOCK_RATE_LIMIT_MAX_ATTEMPTS = 5
+UNLOCK_RATE_LIMIT_WINDOW_SECONDS = 900  # 15 minutes
+_unlock_failed_attempts: dict[str, list[float]] = defaultdict(list)
+
+
+def _reset_unlock_rate_limiter() -> None:
+    """Clear in-memory unlock attempt history (used in unit tests)."""
+    _unlock_failed_attempts.clear()
+
+
+def _client_ip(request: Request) -> str:
+    forwarded = (request.headers.get("x-forwarded-for") or "").strip()
+    if forwarded:
+        return forwarded.split(",")[0].strip() or "unknown"
+    return request.client.host if request.client else "unknown"
+
+
+def _unlock_retry_after_seconds(ip: str, now: float | None = None) -> int:
+    ts = now if now is not None else time.monotonic()
+    cutoff = ts - UNLOCK_RATE_LIMIT_WINDOW_SECONDS
+    recent = [t for t in _unlock_failed_attempts.get(ip, []) if t > cutoff]
+    if recent:
+        _unlock_failed_attempts[ip] = recent
+    else:
+        _unlock_failed_attempts.pop(ip, None)
+    if len(recent) >= UNLOCK_RATE_LIMIT_MAX_ATTEMPTS:
+        oldest = recent[0]
+        return max(1, int(UNLOCK_RATE_LIMIT_WINDOW_SECONDS - (ts - oldest)) + 1)
+    return 0
+
+
+def _record_failed_unlock(ip: str, now: float | None = None) -> None:
+    ts = now if now is not None else time.monotonic()
+    cutoff = ts - UNLOCK_RATE_LIMIT_WINDOW_SECONDS
+    recent = [t for t in _unlock_failed_attempts.get(ip, []) if t > cutoff]
+    recent.append(ts)
+    _unlock_failed_attempts[ip] = recent
 
 
 def _configured_access_code() -> str:
@@ -210,8 +250,30 @@ async def auth_unlock(payload: UnlockPayload, request: Request, response: Respon
     expected = _configured_access_code()
     if not expected:
         return {"ok": True, "unlocked": True}
+    ip = _client_ip(request)
+    retry_after = _unlock_retry_after_seconds(ip)
+    if retry_after > 0:
+        emit_metric_event(
+            "auth_unlock_rate_limited",
+            severity="WARNING",
+            retry_after_seconds=retry_after,
+        )
+        raise HTTPException(
+            status_code=429,
+            detail="Too many failed passcode attempts. Please try again later.",
+            headers={"Retry-After": str(retry_after)},
+        )
     if not hmac.compare_digest(payload.code.strip(), expected):
+        _record_failed_unlock(ip)
+        emit_metric_event(
+            "auth_unlock_failed",
+            severity="WARNING",
+            remaining_attempts=max(
+                0, UNLOCK_RATE_LIMIT_MAX_ATTEMPTS - len(_unlock_failed_attempts.get(ip, []))
+            ),
+        )
         raise HTTPException(status_code=401, detail="Incorrect passcode")
+    _unlock_failed_attempts.pop(ip, None)
     is_https = (
         request.url.scheme == "https"
         or (request.headers.get("x-forwarded-proto") or "").lower() == "https"
@@ -321,17 +383,45 @@ async def baggage_policies() -> dict:
 @app.post("/api/search")
 async def search_sync(request: SearchRequest):
     settings = load_settings()
+    started = time.perf_counter()
     try:
-        return await run_optimization(request, settings, client=_client)
+        result = await run_optimization(request, settings, client=_client)
+        emit_metric_event(
+            "search_completed",
+            **summarize_search_metrics(
+                request,
+                result,
+                duration_ms=(time.perf_counter() - started) * 1000.0,
+                transport="sync",
+            ),
+        )
+        return result
     except ValueError as exc:
+        emit_metric_event(
+            "search_validation_error",
+            severity="WARNING",
+            transport="sync",
+            route=f"{request.origin.upper()}->{request.destination.upper()}",
+            duration_ms=round((time.perf_counter() - started) * 1000.0, 1),
+            error_type=type(exc).__name__,
+        )
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except Exception as exc:  # noqa: BLE001
+        emit_metric_event(
+            "search_failed",
+            severity="ERROR",
+            transport="sync",
+            route=f"{request.origin.upper()}->{request.destination.upper()}",
+            duration_ms=round((time.perf_counter() - started) * 1000.0, 1),
+            error_type=type(exc).__name__,
+        )
         raise HTTPException(status_code=500, detail=f"Flight search failed: {exc}") from exc
 
 
 @app.post("/api/search/stream")
 async def search_stream(request: SearchRequest) -> StreamingResponse:
     settings = load_settings()
+    started = time.perf_counter()
     queue: asyncio.Queue[tuple[str, dict]] = asyncio.Queue()
 
     async def on_progress(step: str, message: str) -> None:
@@ -345,10 +435,35 @@ async def search_stream(request: SearchRequest) -> StreamingResponse:
                 client=_client,
                 on_progress=on_progress,
             )
+            emit_metric_event(
+                "search_completed",
+                **summarize_search_metrics(
+                    request,
+                    result,
+                    duration_ms=(time.perf_counter() - started) * 1000.0,
+                    transport="sse",
+                ),
+            )
             await queue.put(("result", result.model_dump(mode="json")))
         except ValueError as exc:
+            emit_metric_event(
+                "search_validation_error",
+                severity="WARNING",
+                transport="sse",
+                route=f"{request.origin.upper()}->{request.destination.upper()}",
+                duration_ms=round((time.perf_counter() - started) * 1000.0, 1),
+                error_type=type(exc).__name__,
+            )
             await queue.put(("error", {"status": 422, "detail": str(exc)}))
         except Exception as exc:  # noqa: BLE001
+            emit_metric_event(
+                "search_failed",
+                severity="ERROR",
+                transport="sse",
+                route=f"{request.origin.upper()}->{request.destination.upper()}",
+                duration_ms=round((time.perf_counter() - started) * 1000.0, 1),
+                error_type=type(exc).__name__,
+            )
             await queue.put(("error", {"status": 500, "detail": f"Flight search failed: {exc}"}))
         finally:
             await queue.put(("done", {}))
@@ -365,6 +480,12 @@ async def search_stream(request: SearchRequest) -> StreamingResponse:
         finally:
             if not task.done():
                 task.cancel()
+                emit_metric_event(
+                    "search_stream_disconnected",
+                    severity="INFO",
+                    route=f"{request.origin.upper()}->{request.destination.upper()}",
+                    duration_ms=round((time.perf_counter() - started) * 1000.0, 1),
+                )
 
     return StreamingResponse(
         event_generator(),
@@ -460,7 +581,16 @@ async def check_due_alerts(
         has_valid_session = bool(_configured_access_code()) and _is_request_unlocked(request)
         if not (_is_valid_cron_request(request) or has_valid_session):
             raise HTTPException(status_code=401, detail="Valid cron secret required")
+    started = time.perf_counter()
     checked = await evaluate_due_alerts(client=_client, limit=limit)
+    triggered_count = sum(1 for a in checked if a.status == "triggered")
+    emit_metric_event(
+        "alert_check_batch",
+        checked_count=len(checked),
+        triggered_count=triggered_count,
+        storage_backend=storage_backend_name(),
+        duration_ms=round((time.perf_counter() - started) * 1000.0, 1),
+    )
     return {
         "checked_count": len(checked),
         "storage_backend": storage_backend_name(),
@@ -473,7 +603,15 @@ async def check_alert_now(alert_id: str) -> dict:
     target = next((a for a in load_alerts() if a.id == alert_id), None)
     if target is None:
         raise HTTPException(status_code=404, detail="Alert not found")
+    started = time.perf_counter()
     updated = await evaluate_alert_once(target, client=_client, settings=load_settings())
+    emit_metric_event(
+        "alert_check_single",
+        alert_id=alert_id,
+        status=updated.status,
+        last_observed_total=updated.last_observed_total,
+        duration_ms=round((time.perf_counter() - started) * 1000.0, 1),
+    )
     return {"item": updated.model_dump(mode="json")}
 
 
@@ -493,8 +631,14 @@ if FRONTEND_DIST.exists():
     async def serve_spa(full_path: str):
         if full_path.startswith("api/"):
             raise HTTPException(status_code=404, detail="Not found")
-        target = FRONTEND_DIST / full_path
-        if full_path and target.exists() and target.is_file():
+        resolved_dist = FRONTEND_DIST.resolve()
+        target = (FRONTEND_DIST / full_path).resolve()
+        if (
+            full_path
+            and target.is_relative_to(resolved_dist)
+            and target.exists()
+            and target.is_file()
+        ):
             if full_path in ("sw.js", "manifest.webmanifest"):
                 return FileResponse(
                     target,
