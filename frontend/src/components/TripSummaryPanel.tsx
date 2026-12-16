@@ -218,26 +218,24 @@ export function TripSummaryPanel({
 
                 {forecast && (
                   <div className="col-span-2 flex items-center justify-between border-t border-[#03195B]/8 pt-2.5">
-                    <span className="text-[#5C6784]">Price forecast</span>
-                    <span className="font-medium text-[#16A34A]">
-                      {forecast.signal === 'buy_now'
-                        ? 'Buy now'
-                        : forecast.signal === 'wait'
-                          ? 'Wait & track'
-                          : 'Watch closely'}
-                      {forecast.percentile_rank !== null
-                        ? ` (${forecast.percentile_rank}${
-                            forecast.percentile_rank % 100 >= 11 && forecast.percentile_rank % 100 <= 13
-                              ? 'th'
-                              : forecast.percentile_rank % 10 === 1
-                                ? 'st'
-                                : forecast.percentile_rank % 10 === 2
-                                  ? 'nd'
-                                  : forecast.percentile_rank % 10 === 3
-                                    ? 'rd'
-                                    : 'th'
-                          } pct)`
-                        : ''}
+                    <span className="text-[#5C6784]">Price context</span>
+                    <span
+                      className={`font-medium ${
+                        forecast.signal === 'buy_now'
+                          ? 'text-[#16A34A]'
+                          : forecast.signal === 'wait'
+                            ? 'text-[#C2570A]'
+                            : 'text-[#03195B]'
+                      }`}
+                    >
+                      {forecast.position_label ||
+                        (forecast.signal === 'buy_now'
+                          ? 'Below 30-day window'
+                          : forecast.signal === 'wait'
+                            ? 'Above 30-day window'
+                            : forecast.signal === 'insufficient_data'
+                              ? 'Insufficient data'
+                              : 'Near 30-day typical')}
                     </span>
                   </div>
                 )}

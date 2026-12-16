@@ -94,6 +94,11 @@ class AppSettings(BaseModel):
     duffel_token_hint: str | None = None
     duffel_token_from_env: bool = False
     enable_duffel_baggage: bool = False
+    serpapi_api_key: str | None = None
+    serpapi_key_configured: bool = False
+    serpapi_key_hint: str | None = None
+    serpapi_key_from_env: bool = False
+    enable_serpapi_insights: bool = False
     custom_bag_fees_aed: dict[str, float] = Field(default_factory=dict)
 
 
@@ -363,8 +368,9 @@ class HistoricalPricePoint(BaseModel):
 
 
 class PriceForecastOut(BaseModel):
-    signal: Literal["buy_now", "watch", "wait"]
+    signal: Literal["buy_now", "watch", "wait", "insufficient_data"]
     confidence: Literal["high", "medium", "low"]
+    position_label: str = "Near typical range"
     headline: str
     rationale: str
     currency: str
@@ -382,6 +388,11 @@ class PriceForecastOut(BaseModel):
     observed_snapshot_count: int = 0
     historical_avg_true_total: float | None = None
     historical_delta_pct: float | None = None
+    insights_source: Literal["serpapi_google_flights", "live_window_and_snapshots"] = "live_window_and_snapshots"
+    google_price_level: Literal["low", "typical", "high"] | None = None
+    typical_price_low: float | None = None
+    typical_price_high: float | None = None
+    google_price_history: list[HistoricalPricePoint] = Field(default_factory=list)
     data_basis_note: str
     forward_curve: list[ForecastCurvePoint] = Field(default_factory=list)
     historical_points: list[HistoricalPricePoint] = Field(default_factory=list)
