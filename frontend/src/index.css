@@ -4,14 +4,17 @@
   --soar-night: #020f3a;
   --soar-navy: #03195b;
   --soar-deep-blue: #0b2cb1;
-  --soar-action: #1951fc;
-  --soar-action-light: #3781fc;
+  --soar-action: #ffa45c;
+  --soar-action-hover: #f59347;
+  --soar-action-ink: #c2570a;
+  --soar-action-light: #ffd2ab;
   --soar-mist: #cbe9fd;
-  --soar-form: #eef6fe;
-  --soar-page: #f8fbff;
-  --soar-muted: #52679b;
-  --soar-line: #a9cdf3;
-  --soar-hairline: rgba(3, 25, 91, 0.11);
+  --soar-form: #f3efea;
+  --soar-page: #fbf9f6;
+  --soar-muted: #4b5e8c;
+  --soar-subtle: #5c6784;
+  --soar-line: rgba(3, 25, 91, 0.1);
+  --soar-hairline: rgba(3, 25, 91, 0.08);
   --soar-apricot: #ffa45c;
 
   /* Compatibility mappings for existing components */
@@ -20,22 +23,22 @@
   --bg-rail: var(--soar-form);
   --bg-soft: var(--soar-form);
   --border-subtle: var(--soar-line);
-  --border-strong: #7faee6;
+  --border-strong: rgba(3, 25, 91, 0.18);
   --ink-primary: var(--soar-navy);
   --ink-secondary: var(--soar-muted);
-  --ink-muted: var(--soar-muted);
+  --ink-muted: var(--soar-subtle);
   --accent-primary: var(--soar-action);
-  --accent-hover: #123fd0;
+  --accent-hover: #f59347;
   --accent-tint: var(--soar-form);
-  --emerald-ink: #046c4e;
+  --emerald-ink: #16a34a;
   --emerald-bg: #ecfdf5;
   --emerald-border: #86efac;
   --amber-ink: #92400e;
   --amber-bg: #fffbeb;
   --amber-border: #fcd34d;
-  --crimson-ink: #9f1239;
-  --crimson-bg: #fff1f2;
-  --crimson-border: #fda4af;
+  --crimson-ink: #dc2626;
+  --crimson-bg: #fef2f2;
+  --crimson-border: #fecaca;
 }
 
 * {
@@ -99,7 +102,7 @@ button:focus-visible,
 input:focus-visible,
 select:focus-visible,
 a:focus-visible {
-  outline: 2px solid var(--soar-action);
+  outline: 2px solid var(--soar-navy);
   outline-offset: 2px;
 }
 
@@ -158,7 +161,7 @@ a:focus-visible {
   }
 }
 
-/* Next-step apricot CTA buttons (#FFA45C with #03195B text) */
+/* Primary Soarly apricot CTA buttons (#FFA45C with #03195B navy ink — AAA contrast) */
 .soar-apricot-btn {
   background-color: #ffa45c;
   color: #03195b;
@@ -168,7 +171,7 @@ a:focus-visible {
 }
 
 .soar-apricot-btn:hover:not(:disabled) {
-  background-color: #ff9442;
+  background-color: #f59347;
 }
 
 .soar-apricot-btn:active:not(:disabled) {
@@ -178,14 +181,14 @@ a:focus-visible {
 .soar-apricot-home-btn {
   background-color: #ffa45c;
   color: #03195b;
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
   transition:
     background-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
     transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .soar-apricot-home-btn:hover:not(:disabled) {
-  background-color: #ff9442;
+  background-color: #f59347;
 }
 
 .soar-apricot-home-btn:active:not(:disabled) {
@@ -195,7 +198,7 @@ a:focus-visible {
 .soar-card {
   background-color: #ffffff;
   border: 1px solid var(--soar-line);
-  border-radius: 20px;
+  border-radius: 16px;
 }
 
 .soar-window-img {

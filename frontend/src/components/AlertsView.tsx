@@ -1,14 +1,10 @@
 import { useState } from 'react'
 import {
   Bell,
-  BellRing,
   CheckCircle2,
   Loader2,
-  Pause,
-  Play,
-  RefreshCw,
-  Search,
   Trash2,
+  TrendingUp,
 } from 'lucide-react'
 import type { FareAlert, FareAlertUpdate } from '../types'
 import { formatDateShort, formatMoney, formatTimestampLocal } from '../utils/format'
@@ -58,18 +54,18 @@ export function AlertsView({
 
   return (
     <section className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-[20px] border border-[#03195B]/12 bg-white p-5 shadow-[0_4px_14px_rgba(15,23,42,0.04)] sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-[16px] border border-[#03195B]/10 bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:p-6">
         <div>
-          <h1 className="text-[26px] font-semibold tracking-[-0.02em] text-[#03195B] min-[900px]:text-[32px]">
+          <h1 className="text-[26px] font-medium tracking-[-0.02em] text-[#03195B] min-[900px]:text-[32px]">
             Fare alerts
           </h1>
-          <p className="mt-1 text-xs text-[#52679B]">
+          <p className="mt-1 text-xs text-[#4B5E8C]">
             Monitors live fares, 20kg bag fees, and transfers in the background
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <span className="font-mono text-xs text-[#52679B] tabular-nums">
+          <span className="font-mono text-xs text-[#5C6784] tabular-nums">
             {activeCount} active · {triggeredCount} triggered · {totalChecks} checks
           </span>
 
@@ -78,13 +74,12 @@ export function AlertsView({
               type="button"
               onClick={requestDesktopAlerts}
               disabled={notifPerm === 'granted'}
-              className={`inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-[12px] border px-4 text-xs font-medium transition-colors ${
+              className={`inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-[8px] border px-4 text-xs font-medium transition-colors ${
                 notifPerm === 'granted'
                   ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-                  : 'border-[#03195B]/12 bg-[#EEF6FE] text-[#03195B] hover:border-[#1951FC] hover:bg-[#CBE9FD]'
+                  : 'border-[#03195B]/10 bg-[#FBF9F6] text-[#03195B] hover:border-[#03195B]/30 hover:bg-[#F3EFEA]'
               }`}
             >
-              <BellRing className="h-4 w-4" strokeWidth={1.5} />
               <span>
                 {notifPerm === 'granted'
                   ? 'Desktop alerts enabled'
@@ -98,23 +93,22 @@ export function AlertsView({
       </div>
 
       {alerts.length === 0 ? (
-        <div className="rounded-[20px] border border-[#03195B]/12 bg-white p-10 text-center shadow-[0_4px_14px_rgba(15,23,42,0.04)]">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-[14px] bg-[#EEF6FE] text-[#52679B]">
+        <div className="rounded-[16px] border border-[#03195B]/10 bg-white p-10 text-center shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-[12px] bg-[#FBF9F6] text-[#5C6784]">
             <Bell className="h-5 w-5" strokeWidth={1.5} />
           </div>
-          <p className="mt-3 text-sm font-semibold text-[#03195B]">
+          <p className="mt-3 text-sm font-medium text-[#03195B]">
             No fare drop alerts set yet
           </p>
-          <p className="mt-1 text-xs text-[#52679B]">
+          <p className="mt-1 text-xs text-[#4B5E8C]">
             Run any flight search and use Track alert in the summary panel to monitor your door-to-door total
           </p>
           <button
             type="button"
             onClick={onGoSearch}
-            className="mt-4 inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-[12px] bg-[#1951FC] px-5 text-xs font-medium text-white transition-colors hover:bg-[#0B2CB1]"
+            className="mt-4 inline-flex min-h-[40px] cursor-pointer items-center rounded-[8px] bg-[#FFA45C] px-5 text-xs font-semibold text-[#03195B] transition-colors hover:bg-[#F59347]"
           >
-            <Search className="h-4 w-4" strokeWidth={1.5} />
-            <span>Search flights</span>
+            Search flights
           </button>
         </div>
       ) : (
@@ -131,14 +125,14 @@ export function AlertsView({
             return (
               <article
                 key={alert.id}
-                className={`flex flex-col justify-between gap-4 rounded-[20px] border bg-white p-5 shadow-[0_4px_14px_rgba(15,23,42,0.04)] transition-colors ${
-                  isTriggered ? 'border-emerald-300 ring-1 ring-emerald-200' : 'border-[#03195B]/12'
+                className={`flex flex-col justify-between gap-4 rounded-[16px] border bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-colors ${
+                  isTriggered ? 'border-emerald-300 ring-1 ring-emerald-200' : 'border-[#03195B]/10'
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
-                  <div className="space-y-1">
+                  <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2.5">
-                      <span className="font-mono text-base font-semibold text-[#03195B]">
+                      <span className="break-words font-mono text-base font-semibold text-[#03195B]">
                         {alert.route_label}
                       </span>
                       <span
@@ -146,8 +140,8 @@ export function AlertsView({
                           isTriggered
                             ? 'text-emerald-700'
                             : isPaused
-                              ? 'text-[#52679B]'
-                              : 'text-[#1951FC]'
+                              ? 'text-[#4B5E8C]'
+                              : 'text-[#C2570A]'
                         }`}
                       >
                         <span
@@ -155,8 +149,8 @@ export function AlertsView({
                             isTriggered
                               ? 'bg-emerald-600'
                               : isPaused
-                                ? 'bg-[#52679B]/50'
-                                : 'bg-[#1951FC]'
+                                ? 'bg-[#5C6784]/40'
+                                : 'bg-[#FFA45C]'
                           }`}
                           aria-hidden="true"
                         />
@@ -165,7 +159,7 @@ export function AlertsView({
                         </span>
                       </span>
                     </div>
-                    <div className="text-xs text-[#52679B] tabular-nums">
+                    <div className="text-xs text-[#4B5E8C] tabular-nums">
                       {formatDateShort(alert.request.departure_date)}
                       {alert.request.return_date
                         ? ` – ${formatDateShort(alert.request.return_date)}`
@@ -176,10 +170,10 @@ export function AlertsView({
 
                   {diffFromTarget !== null && (
                     <div className="shrink-0 text-right tabular-nums">
-                      <div className="text-xs text-[#52679B]">vs target</div>
+                      <div className="text-xs text-[#5C6784]">vs target</div>
                       <div
-                        className={`font-mono text-sm font-bold ${
-                          diffFromTarget <= 0 ? 'text-emerald-700' : 'text-[#03195B]'
+                        className={`font-mono text-sm font-semibold ${
+                          diffFromTarget <= 0 ? 'text-[#16A34A]' : 'text-[#03195B]'
                         }`}
                       >
                         {diffFromTarget <= 0
@@ -190,18 +184,18 @@ export function AlertsView({
                   )}
                 </div>
 
-                <div className="grid grid-cols-3 gap-3 rounded-[14px] border border-[#A9CDF3]/80 bg-[#EEF6FE] p-3 text-xs tabular-nums">
-                  <div>
-                    <div className="text-xs text-[#52679B]">Target total</div>
-                    <div className="mt-1 text-sm font-bold text-[#03195B]">
+                <div className="grid grid-cols-3 gap-3 rounded-[12px] border border-[#03195B]/8 bg-[#FBF9F6] p-3 text-xs tabular-nums">
+                  <div className="min-w-0">
+                    <div className="text-xs text-[#5C6784]">Target total</div>
+                    <div className="mt-1 truncate font-mono text-sm font-semibold text-[#03195B]">
                       {formatMoney(alert.target_true_total, alert.currency)}
                     </div>
                   </div>
-                  <div>
-                    <div className="text-xs text-[#52679B]">Latest live</div>
+                  <div className="min-w-0">
+                    <div className="text-xs text-[#5C6784]">Latest live</div>
                     <div
-                      className={`mt-1 text-sm font-bold ${
-                        isTriggered ? 'text-emerald-700' : 'text-[#03195B]'
+                      className={`mt-1 truncate font-mono text-sm font-semibold ${
+                        isTriggered ? 'text-[#16A34A]' : 'text-[#03195B]'
                       }`}
                     >
                       {alert.last_true_total !== null
@@ -209,9 +203,9 @@ export function AlertsView({
                         : 'Pending'}
                     </div>
                   </div>
-                  <div>
-                    <div className="text-xs text-[#52679B]">Lowest seen</div>
-                    <div className="mt-1 text-sm font-bold text-[#03195B]">
+                  <div className="min-w-0">
+                    <div className="text-xs text-[#5C6784]">Lowest seen</div>
+                    <div className="mt-1 truncate font-mono text-sm font-semibold text-[#03195B]">
                       {alert.lowest_seen_total !== null
                         ? formatMoney(alert.lowest_seen_total, alert.currency)
                         : '—'}
@@ -221,18 +215,22 @@ export function AlertsView({
 
                 {diffFromTarget !== null && (
                   <div
-                    className={`flex items-center gap-1.5 text-xs font-semibold tabular-nums ${
-                      diffFromTarget <= 0 ? 'text-emerald-700' : 'text-[#52679B]'
+                    className={`flex items-center gap-2 text-xs font-medium tabular-nums ${
+                      diffFromTarget <= 0 ? 'text-[#16A34A]' : 'text-[#4B5E8C]'
                     }`}
                   >
-                    <CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={1.75} />
                     {diffFromTarget <= 0 ? (
-                      <span>
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-[#16A34A]" strokeWidth={1.5} />
+                    ) : (
+                      <TrendingUp className="h-4 w-4 shrink-0 text-[#5C6784]" strokeWidth={1.5} />
+                    )}
+                    {diffFromTarget <= 0 ? (
+                      <span className="min-w-0 truncate">
                         Dropped {formatMoney(Math.abs(diffFromTarget), alert.currency)} below target
                         {alert.last_airline ? ` (${alert.last_airline})` : ''}
                       </span>
                     ) : (
-                      <span>
+                      <span className="min-w-0 truncate">
                         Currently {formatMoney(diffFromTarget, alert.currency)} above target
                         {alert.last_airline ? ` (${alert.last_airline})` : ''}
                       </span>
@@ -241,11 +239,11 @@ export function AlertsView({
                 )}
 
                 {alert.last_error && (
-                  <p className="text-xs text-[#991B1B]">{alert.last_error}</p>
+                  <p className="line-clamp-2 break-words text-xs text-[#991B1B]">{alert.last_error}</p>
                 )}
 
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#A9CDF3]/60 pt-3">
-                  <span className="text-xs text-[#52679B] tabular-nums">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#03195B]/8 pt-3">
+                  <span className="text-xs text-[#5C6784] tabular-nums">
                     {alert.last_checked_at
                       ? `Checked ${formatTimestampLocal(alert.last_checked_at)}`
                       : 'Not checked yet'}
@@ -256,14 +254,10 @@ export function AlertsView({
                       type="button"
                       disabled={isChecking}
                       onClick={() => handleCheck(alert.id)}
-                      className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full bg-[#1951FC] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#0B2CB1] disabled:opacity-60"
+                      className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-[8px] bg-[#FFA45C] px-3.5 text-xs font-semibold text-[#03195B] transition-colors hover:bg-[#F59347] disabled:opacity-60"
                     >
-                      {isChecking ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.75} />
-                      ) : (
-                        <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.75} />
-                      )}
-                      <span>{isChecking ? 'Checking…' : 'Check now'}</span>
+                      {isChecking && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />}
+                      <span>{isChecking ? 'Checking' : 'Check now'}</span>
                     </button>
 
                     <button
@@ -271,37 +265,26 @@ export function AlertsView({
                       onClick={() =>
                         onUpdateAlert(alert.id, { status: isPaused || isTriggered ? 'active' : 'paused' })
                       }
-                      className="inline-flex min-h-[44px] cursor-pointer items-center gap-1 rounded-full border border-[#A9CDF3] bg-white px-3.5 text-xs font-semibold text-[#03195B] transition-colors hover:bg-[#EEF6FE]"
+                      className="inline-flex min-h-[36px] cursor-pointer items-center rounded-[8px] border border-[#03195B]/10 bg-white px-3 text-xs font-medium text-[#03195B] transition-colors hover:border-[#03195B]/30 hover:bg-[#FBF9F6]"
                     >
-                      {isPaused || isTriggered ? (
-                        <>
-                          <Play className="h-3.5 w-3.5 text-[#1951FC]" strokeWidth={1.75} />
-                          <span>Resume</span>
-                        </>
-                      ) : (
-                        <>
-                          <Pause className="h-3.5 w-3.5 text-[#52679B]" strokeWidth={1.75} />
-                          <span>Pause</span>
-                        </>
-                      )}
+                      {isPaused || isTriggered ? 'Resume' : 'Pause'}
                     </button>
 
                     <button
                       type="button"
                       onClick={() => onOpenSearch(alert)}
-                      className="inline-flex min-h-[44px] cursor-pointer items-center gap-1 rounded-full border border-[#A9CDF3] bg-white px-3.5 text-xs font-semibold text-[#03195B] transition-colors hover:bg-[#EEF6FE]"
+                      className="inline-flex min-h-[36px] cursor-pointer items-center rounded-[8px] border border-[#03195B]/10 bg-white px-3 text-xs font-medium text-[#03195B] transition-colors hover:border-[#03195B]/30 hover:bg-[#FBF9F6]"
                     >
-                      <Search className="h-3.5 w-3.5 text-[#1951FC]" strokeWidth={1.75} />
-                      <span>Run</span>
+                      Run
                     </button>
 
                     <button
                       type="button"
                       aria-label="Delete alert"
                       onClick={() => onDeleteAlert(alert.id)}
-                      className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full border border-[#A9CDF3] bg-white text-[#52679B] transition-colors hover:border-[#FECACA] hover:bg-[#FEF2F2] hover:text-[#991B1B]"
+                      className="inline-flex min-h-[36px] min-w-[36px] cursor-pointer items-center justify-center rounded-[8px] border border-[#03195B]/10 bg-white text-[#5C6784] transition-colors hover:border-[#FECACA] hover:bg-[#FEF2F2] hover:text-[#991B1B]"
                     >
-                      <Trash2 className="h-4 w-4" strokeWidth={1.75} />
+                      <Trash2 className="h-4 w-4" strokeWidth={1.5} />
                     </button>
                   </div>
                 </div>

@@ -1,13 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import {
-  AlertTriangle,
-  ArrowRight,
-  CalendarRange,
-  CheckCircle2,
-  MapPin,
-  Split,
-  TrendingUp,
-} from 'lucide-react'
+import { AlertTriangle } from 'lucide-react'
 import type { PriceForecastOut, SearchResponse } from '../types'
 import { formatMoney, parseLocalDate } from '../utils/format'
 
@@ -139,24 +131,16 @@ export function OptimizationAngles({ result, onSearchDateShift }: OptimizationAn
   }
 
   return (
-    <section className="overflow-hidden rounded-[20px] border border-[#A9CDF3] bg-white">
-      {/* Unified Pill Tab Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#CBE9FD] bg-[#EEF6FE] px-4 py-2.5">
+    <section className="overflow-hidden rounded-[16px] border border-[#03195B]/10 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+      {/* Quiet Segmented Tab Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#03195B]/8 px-4 py-3 sm:px-5">
         <div
           role="tablist"
           aria-label="Deal optimization insights"
-          className="no-scrollbar flex w-full flex-nowrap items-center gap-1.5 overflow-x-auto sm:w-auto sm:flex-wrap"
+          className="no-scrollbar inline-flex w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-[10px] bg-[#F3EFEA] p-1 sm:w-auto"
         >
           {availableTabs.map((t) => {
             const active = activeTab === t.id
-            const Icon =
-              t.id === 'dates'
-                ? CalendarRange
-                : t.id === 'forecast'
-                  ? TrendingUp
-                  : t.id === 'airports'
-                    ? MapPin
-                    : Split
             return (
               <button
                 key={t.id}
@@ -164,14 +148,13 @@ export function OptimizationAngles({ result, onSearchDateShift }: OptimizationAn
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveTab(t.id)}
-                className={`inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-medium transition-colors sm:min-h-[44px] ${
+                className={`inline-flex min-h-[36px] shrink-0 cursor-pointer items-center whitespace-nowrap rounded-[8px] px-3 text-xs font-medium transition-colors ${
                   active
-                    ? 'bg-[#03195B] text-white'
-                    : 'border border-[#03195B]/12 bg-white text-[#52679B] hover:border-[#1951FC] hover:text-[#03195B]'
+                    ? 'bg-white text-[#03195B] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                    : 'text-[#4B5E8C] hover:text-[#03195B]'
                 }`}
               >
-                <Icon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
-                <span>{t.label}</span>
+                {t.label}
               </button>
             )
           })}
@@ -179,7 +162,7 @@ export function OptimizationAngles({ result, onSearchDateShift }: OptimizationAn
 
         {tabHint && (
           <span
-            className={`font-mono text-xs font-medium text-[#52679B] tabular-nums ${
+            className={`font-mono text-xs text-[#5C6784] tabular-nums ${
               activeTab === 'dates' && dateSavingsVsExact > 0 ? 'hidden sm:inline' : ''
             }`}
           >
@@ -190,9 +173,9 @@ export function OptimizationAngles({ result, onSearchDateShift }: OptimizationAn
 
       {/* Tab Body */}
       <div className="p-4 sm:p-5">
-        {/* Soarly 7-Day Bottom-Aligned Fare Strip (height proportional to fare, selected in #1951FC, others #CBE9FD) */}
+        {/* 7-Day Bottom-Aligned Fare Strip — neutral bars, cobalt only on selected date */}
         {activeTab === 'dates' && (
-          <div className="space-y-3">
+          <div className="space-y-4">
             <div className="no-scrollbar -mx-1 overflow-x-auto px-1 pb-1">
               <div className="grid min-w-[546px] snap-x snap-mandatory grid-cols-7 items-end gap-2 tabular-nums sm:min-w-[480px]">
                 {result.date_shifts.map((pt) => {
@@ -213,20 +196,26 @@ export function OptimizationAngles({ result, onSearchDateShift }: OptimizationAn
                       onClick={() => onSearchDateShift(pt.departure_date, pt.return_date)}
                       title={`Search ${pt.departure_date}${pt.return_date ? ` → ${pt.return_date}` : ''}`}
                       style={{ height: `${barHeight}px`, minHeight: '76px' }}
-                      className={`flex snap-start cursor-pointer flex-col items-center justify-end rounded-[14px] px-1.5 py-2.5 text-center transition-opacity hover:opacity-90 sm:px-2 ${
+                      className={`flex snap-start cursor-pointer flex-col items-center justify-end rounded-[10px] border px-2 py-2.5 text-center transition-colors ${
                         pt.is_exact_date
-                          ? 'bg-[#1951FC] text-white'
-                          : 'bg-[#CBE9FD] text-[#03195B]'
+                          ? 'border-[#F59347] bg-[#FFA45C] text-[#03195B]'
+                          : isCheapest
+                            ? 'border-[#FFA45C] bg-[#FFF8F2] text-[#03195B] hover:border-[#F59347]'
+                            : 'border-[#03195B]/8 bg-[#F3EFEA] text-[#03195B] hover:bg-[#EAE3DA]'
                       }`}
                     >
-                      <span className="whitespace-nowrap text-[11px] font-medium leading-tight opacity-90">
+                      <span
+                        className={`whitespace-nowrap text-xs font-normal leading-tight ${
+                          pt.is_exact_date ? 'text-[#03195B]/80' : 'text-[#4B5E8C]'
+                        }`}
+                      >
                         {pt.day_of_week} {pt.departure_date.slice(8)}
                       </span>
-                      <span className="mt-0.5 whitespace-nowrap font-mono text-xs font-semibold leading-tight sm:text-sm">
+                      <span className="mt-1 whitespace-nowrap font-mono text-xs font-semibold leading-tight sm:text-sm">
                         {pt.base_fare !== null ? formatMoney(pt.base_fare, curr) : '—'}
                       </span>
                       {isCheapest && !pt.is_exact_date && (
-                        <span className="mt-0.5 text-[10px] font-semibold leading-none text-[#1951FC]">
+                        <span className="mt-0.5 text-xs font-medium leading-none text-[#C2570A]">
                           Low
                         </span>
                       )}
@@ -237,27 +226,28 @@ export function OptimizationAngles({ result, onSearchDateShift }: OptimizationAn
             </div>
 
             {dateSavingsVsExact > 0 && cheapestDateObj ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-[#A9CDF3] bg-[#EEF6FE] px-4 py-2.5 text-xs">
-                <span className="font-medium text-[#03195B]">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[#03195B]/8 bg-[#FBF9F6] px-4 py-3 text-xs">
+                <span className="text-[#4B5E8C]">
                   {formatMonthDay(cheapestDateObj.departure_date)} saves{' '}
-                  <strong>{formatMoney(dateSavingsVsExact, curr)}</strong> vs your selected date.
+                  <span className="font-mono font-medium text-[#03195B]">
+                    {formatMoney(dateSavingsVsExact, curr)}
+                  </span>{' '}
+                  vs selected date
                 </span>
                 <button
                   type="button"
                   onClick={() =>
                     onSearchDateShift(cheapestDateObj.departure_date, cheapestDateObj.return_date)
                   }
-                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-1 rounded-[14px] bg-[#1951FC] px-4 font-semibold text-white hover:bg-[#123FD0]"
+                  className="inline-flex min-h-[36px] cursor-pointer items-center rounded-[8px] bg-[#FFA45C] px-3.5 text-xs font-semibold text-[#03195B] transition-colors hover:bg-[#F59347]"
                 >
-                  <span>Switch date</span>
-                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  Switch date
                 </button>
               </div>
             ) : (
-              <div className="flex items-center gap-2 text-xs text-[#52679B]">
-                <CheckCircle2 className="h-4 w-4 text-[#1951FC]" strokeWidth={1.5} />
-                <span>Click any date bar above to re-run live fares for that day.</span>
-              </div>
+              <p className="text-xs text-[#5C6784]">
+                Select any date bar above to re-run live fares for that day
+              </p>
             )}
           </div>
         )}
@@ -304,33 +294,33 @@ export function OptimizationAngles({ result, onSearchDateShift }: OptimizationAn
               return (
                 <div
                   key={n.airport_code}
-                  className={`flex items-center justify-between gap-3 rounded-[16px] border p-4 ${
+                  className={`flex items-center justify-between gap-3 rounded-[12px] border p-4 ${
                     isBestAir
-                      ? 'border-[#1951FC] bg-[#EEF6FE]'
-                      : 'border-[#A9CDF3] bg-[#F8FBFF]'
+                      ? 'border-[#FFA45C] bg-[#FFF8F2]'
+                      : 'border-[#03195B]/8 bg-white'
                   }`}
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-sm font-semibold text-[#03195B] tabular-nums">
+                      <span className="font-mono text-sm font-medium text-[#03195B] tabular-nums">
                         {n.airport_code}
                       </span>
-                      <span className="text-xs text-[#52679B]">
+                      <span className="text-xs text-[#5C6784]">
                         {n.transfer_minutes_each_way > 0
                           ? `+${n.transfer_minutes_each_way}m transfer`
                           : 'Selected origin'}
                       </span>
                     </div>
-                    <div className="mt-1 text-xs text-[#52679B] tabular-nums">
+                    <div className="mt-1 text-xs text-[#4B5E8C] tabular-nums">
                       {mathParts.length > 0 ? mathParts.join(' + ') : n.status}
                     </div>
                   </div>
 
                   <div className="shrink-0 text-right tabular-nums">
-                    <div className="font-mono text-base font-semibold text-[#03195B]">
+                    <div className="font-mono text-base font-medium text-[#03195B]">
                       {formatMoney(n.est_true_total, curr)}
                     </div>
-                    <div className="text-xs font-medium text-[#1951FC]">
+                    <div className={`text-xs font-medium ${isBestAir ? 'text-[#C2570A]' : 'text-[#5C6784]'}`}>
                       {isBestAir
                         ? `${n.nonstop_count} nonstop · Best`
                         : diff > 0
@@ -348,40 +338,40 @@ export function OptimizationAngles({ result, onSearchDateShift }: OptimizationAn
         {activeTab === 'split' && split && split.available && (
           <div className="space-y-3 text-xs">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="flex items-center justify-between rounded-[16px] border border-[#A9CDF3] bg-[#F8FBFF] p-4">
+              <div className="flex items-center justify-between rounded-[12px] border border-[#03195B]/8 bg-[#FBF9F6] p-4">
                 <div>
-                  <div className="font-semibold text-[#03195B]">
+                  <div className="font-medium text-[#03195B]">
                     {result.request.trip_type === 'multi-city'
                       ? 'Single multi-city ticket'
                       : 'Single round-trip ticket'}
                   </div>
-                  <div className="text-[#52679B]">All segments protected on one booking</div>
+                  <div className="text-[#4B5E8C]">All segments protected on one booking</div>
                 </div>
-                <div className="font-mono text-base font-semibold text-[#03195B] tabular-nums">
+                <div className="font-mono text-base font-medium text-[#03195B] tabular-nums">
                   {formatMoney(split.best_roundtrip_total, curr)}
                 </div>
               </div>
 
-              <div className="flex items-center justify-between rounded-[16px] border border-[#A9CDF3] bg-[#EEF6FE] p-4">
+              <div className="flex items-center justify-between rounded-[12px] border border-[#03195B]/8 bg-white p-4">
                 <div>
-                  <div className="font-semibold text-[#03195B]">
+                  <div className="font-medium text-[#03195B]">
                     {result.request.trip_type === 'multi-city'
                       ? 'Separate one-way tickets'
                       : '2 separate one-way tickets'}
                   </div>
-                  <div className="text-[#52679B]">
+                  <div className="text-[#4B5E8C]">
                     {[split.outbound_airline, split.return_airline].filter(Boolean).join(' + ')}
                   </div>
                 </div>
-                <div className="font-mono text-base font-bold text-[#03195B] tabular-nums">
+                <div className="font-mono text-base font-semibold text-[#03195B] tabular-nums">
                   {formatMoney(split.best_split_total, curr)}
                 </div>
               </div>
             </div>
 
             {split.is_mixed_carrier && (
-              <div className="flex items-start gap-2 rounded-[14px] border border-[#A9CDF3] bg-[#CBE9FD] p-3 text-xs text-[#03195B]">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#1951FC]" strokeWidth={1.5} />
+              <div className="flex items-start gap-2 rounded-[10px] border border-red-200 bg-red-50/70 p-3 text-xs text-red-900">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" strokeWidth={1.5} />
                 <span>{split.warning}</span>
               </div>
             )}
@@ -412,8 +402,8 @@ function PriceForecastPanel({
     forecast.signal === 'buy_now'
       ? 'bg-emerald-600'
       : forecast.signal === 'wait'
-        ? 'bg-[#1951FC]'
-        : 'bg-[#03195B]'
+        ? 'bg-[#FFA45C]'
+        : 'bg-[#5C6784]'
 
   const curve = forecast.forward_curve
   const width = 660
@@ -444,56 +434,52 @@ function PriceForecastPanel({
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-      <div className="flex flex-col justify-between gap-4 rounded-[16px] border border-[#A9CDF3] bg-[#EEF6FE] p-4 lg:col-span-5">
+      <div className="flex flex-col justify-between gap-4 rounded-[12px] border border-[#03195B]/8 bg-[#FBF9F6] p-4 lg:col-span-5">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-2 text-sm font-semibold text-[#03195B]">
-              <span className={`h-2.5 w-2.5 rounded-full ${dotCls}`} aria-hidden="true" />
+            <span className="inline-flex items-center gap-2 text-sm font-medium text-[#03195B]">
+              <span className={`h-2 w-2 rounded-full ${dotCls}`} aria-hidden="true" />
               <span>{signalLabel}</span>
             </span>
-            <span className="rounded-full border border-[#A9CDF3] bg-white px-2.5 py-0.5 font-mono text-xs capitalize text-[#52679B]">
+            <span className="font-mono text-xs capitalize text-[#5C6784]">
               {forecast.confidence} confidence
             </span>
           </div>
 
-          <div className="text-sm font-semibold text-[#03195B]">{forecast.headline}</div>
-          <p className="text-xs leading-relaxed text-[#52679B]">{forecast.rationale}</p>
+          <div className="text-sm font-medium text-[#03195B]">{forecast.headline}</div>
+          <p className="text-xs leading-relaxed text-[#4B5E8C]">{forecast.rationale}</p>
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5 text-xs tabular-nums">
-          <div className="rounded-[14px] border border-[#A9CDF3] bg-white p-3">
-            <div className="text-[#52679B]">30-day range</div>
-            <div className="mt-1 font-mono font-semibold text-[#03195B]">
+        <div className="grid grid-cols-2 gap-3 text-xs tabular-nums">
+          <div className="rounded-[8px] border border-[#03195B]/8 bg-white p-3">
+            <div className="text-[#5C6784]">30-day range</div>
+            <div className="mt-1 font-mono font-medium text-[#03195B]">
               {forecast.window_min !== null && forecast.window_max !== null
                 ? `${formatMoney(forecast.window_min, curr)} – ${formatMoney(forecast.window_max, curr)}`
                 : '—'}
             </div>
           </div>
-          <div className="rounded-[14px] border border-[#A9CDF3] bg-white p-3">
-            <div className="text-[#52679B]">Best weekday</div>
-            <div className="mt-1 font-mono font-semibold text-[#03195B]">
+          <div className="rounded-[8px] border border-[#03195B]/8 bg-white p-3">
+            <div className="text-[#5C6784]">Best weekday</div>
+            <div className="mt-1 font-mono font-medium text-[#03195B]">
               {forecast.cheapest_day_of_week || '—'} · {forecast.observed_snapshot_count} saved
             </div>
           </div>
         </div>
       </div>
 
-      <div className="flex flex-col justify-between gap-2.5 rounded-[16px] border border-[#A9CDF3] bg-white p-4 lg:col-span-7">
+      <div className="flex flex-col justify-between gap-3 rounded-[12px] border border-[#03195B]/8 bg-white p-4 lg:col-span-7">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="text-sm font-semibold text-[#03195B]">
+          <span className="text-sm font-medium text-[#03195B]">
             Live 30-day forward base fare
           </span>
           {forecast.cheapest_forward_date && forecast.window_min !== null && (
             <button
               type="button"
               onClick={() => onSearchDateShift(forecast.cheapest_forward_date!)}
-              className="inline-flex min-h-[36px] cursor-pointer items-center gap-1 rounded-full bg-[#CBE9FD] px-3 text-xs font-semibold text-[#03195B] hover:bg-[#A9CDF3]"
+              className="inline-flex min-h-[32px] cursor-pointer items-center rounded-[8px] border border-[#03195B]/10 bg-[#F3EFEA] px-3 font-mono text-xs font-medium text-[#03195B] transition-colors hover:border-[#FFA45C] hover:bg-[#FFF8F2]"
             >
-              <span>
-                Window low: {formatMonthDay(forecast.cheapest_forward_date)} (
-                {formatMoney(forecast.window_min, curr)})
-              </span>
-              <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+              Low: {formatMonthDay(forecast.cheapest_forward_date)} ({formatMoney(forecast.window_min, curr)})
             </button>
           )}
         </div>
@@ -506,9 +492,9 @@ function PriceForecastPanel({
               role="img"
               aria-label="Live 30-day flight fare trend chart"
             >
-              <line x1={padX} y1={padY} x2={width - padX} y2={padY} stroke="#CBE9FD" strokeWidth={1} />
-              <line x1={padX} y1={height / 2} x2={width - padX} y2={height / 2} stroke="#CBE9FD" strokeWidth={1} />
-              <line x1={padX} y1={height - padY} x2={width - padX} y2={height - padY} stroke="#A9CDF3" strokeWidth={1} />
+              <line x1={padX} y1={padY} x2={width - padX} y2={padY} stroke="#E5E7EB" strokeWidth={1} />
+              <line x1={padX} y1={height / 2} x2={width - padX} y2={height / 2} stroke="#E5E7EB" strokeWidth={1} />
+              <line x1={padX} y1={height - padY} x2={width - padX} y2={height - padY} stroke="#D1D5DB" strokeWidth={1} />
 
               {p25Y !== null && (
                 <>
@@ -517,18 +503,18 @@ function PriceForecastPanel({
                     y={p25Y}
                     width={width - padX * 2}
                     height={Math.max(0, height - padY - p25Y)}
-                    fill="#CBE9FD"
-                    fillOpacity={0.45}
-                    rx={6}
+                    fill="#F3EFEA"
+                    fillOpacity={0.6}
+                    rx={4}
                   />
                   <line
                     x1={padX}
                     y1={p25Y}
                     x2={width - padX}
                     y2={p25Y}
-                    stroke="#3781FC"
+                    stroke="#9CA3AF"
                     strokeDasharray="4 4"
-                    strokeWidth={1.2}
+                    strokeWidth={1}
                   />
                 </>
               )}
@@ -536,8 +522,8 @@ function PriceForecastPanel({
               <path
                 d={pathD}
                 fill="none"
-                stroke="#1951FC"
-                strokeWidth={2.5}
+                stroke="#03195B"
+                strokeWidth={2}
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
@@ -549,8 +535,8 @@ function PriceForecastPanel({
                     <circle
                       cx={pt.x}
                       cy={pt.y}
-                      r={pt.is_target_date ? 5.5 : isMin ? 4.5 : 2.5}
-                      fill={pt.is_target_date ? '#1951FC' : isMin ? '#046C4E' : '#3781FC'}
+                      r={pt.is_target_date ? 5 : isMin ? 4 : 2.5}
+                      fill={pt.is_target_date ? '#FFA45C' : isMin ? '#16A34A' : '#5C6784'}
                       stroke="#FFFFFF"
                       strokeWidth={1.5}
                     >
@@ -562,14 +548,14 @@ function PriceForecastPanel({
                 )
               })}
             </svg>
-            <div className="mt-1 flex items-center justify-between gap-3 font-mono text-xs text-[#52679B] tabular-nums">
+            <div className="mt-1 flex items-center justify-between gap-3 font-mono text-xs text-[#5C6784] tabular-nums">
               <span className="shrink-0 whitespace-nowrap">{formatMonthDay(coords[0].departure_date)}</span>
               <span className="truncate text-center">{forecast.data_basis_note}</span>
               <span className="shrink-0 whitespace-nowrap">{formatMonthDay(coords[coords.length - 1].departure_date)}</span>
             </div>
           </div>
         ) : (
-          <div className="rounded-[14px] border border-dashed border-[#A9CDF3] bg-[#F8FBFF] p-4 text-center text-xs text-[#52679B]">
+          <div className="rounded-[10px] border border-dashed border-[#03195B]/15 bg-[#FBF9F6] p-4 text-center text-xs text-[#5C6784]">
             Live forward curve returned {coords.length} date point(s). Recorded snapshots plot as alert checks run.
           </div>
         )}

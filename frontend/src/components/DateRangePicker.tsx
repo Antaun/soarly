@@ -200,10 +200,10 @@ export function DateRangePicker({
         left: `${left}px`,
         width: `${popoverWidth}px`,
       }}
-      className="z-50 max-h-[calc(100vh-24px)] overflow-y-auto rounded-[20px] border border-[#A9CDF3] bg-white p-5 shadow-xl"
+      className="z-50 max-h-[calc(100vh-24px)] overflow-y-auto rounded-[20px] border border-[#03195B]/12 bg-white p-5 shadow-xl"
     >
       {/* Top Status & Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#CBE9FD] pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#03195B]/10 pb-3">
         <div className="flex items-center gap-2 text-xs">
           <Calendar className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.5} />
           <span className="font-semibold text-[var(--ink-primary)]">
@@ -239,7 +239,7 @@ export function DateRangePicker({
       {/* Round-trip Active Field Switcher + Quick Trip Length Chips */}
       {tripType === 'round-trip' && (
         <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex rounded-full border border-[var(--border-subtle)] bg-[var(--bg-rail)] p-1 text-[11px]">
+          <div className="inline-flex rounded-full border border-[var(--border-subtle)] bg-[var(--bg-rail)] p-1 text-xs">
             <button
               type="button"
               onClick={() => onSelectField('departure')}
@@ -265,7 +265,7 @@ export function DateRangePicker({
           </div>
 
           <div className="flex flex-wrap items-center gap-1">
-            <span className="mr-1 text-[11px] text-[var(--ink-muted)]">Trip:</span>
+            <span className="mr-1 text-xs text-[var(--ink-muted)]">Trip:</span>
             {QUICK_DAYS.map((d) => {
               const active = tripDays === d
               return (
@@ -273,7 +273,7 @@ export function DateRangePicker({
                   key={d}
                   type="button"
                   onClick={() => handleQuickDuration(d)}
-                  className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold tabular-nums transition ${
+                  className={`rounded-full border px-2 py-0.5 text-xs font-medium tabular-nums transition ${
                     active
                       ? 'border-[var(--accent-primary)] bg-[var(--accent-tint)] text-[var(--accent-primary)]'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-rail)]/60 text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]'
@@ -379,12 +379,12 @@ export function DateRangePicker({
                         isPast
                           ? 'cursor-not-allowed text-slate-300'
                           : isEndpoint
-                            ? 'rounded-full bg-[#1951FC] font-semibold text-white'
+                            ? 'rounded-full bg-[#FFA45C] font-semibold text-[#03195B]'
                             : isPreviewEnd
-                              ? 'rounded-full border border-[#1951FC] bg-[#EEF6FE] font-semibold text-[#03195B]'
+                              ? 'rounded-full border border-[#FFA45C] bg-[#FBF9F6] font-semibold text-[#03195B]'
                               : inRange
-                                ? 'rounded-full bg-[#EEF6FE] text-[#03195B]'
-                                : 'rounded-full text-[#03195B] hover:bg-[#F8FBFF]'
+                                ? 'rounded-full bg-[#FBF9F6] text-[#03195B]'
+                                : 'rounded-full text-[#03195B] hover:bg-[#FBF9F6]'
                       }`}
                     >
                       {day}
@@ -401,7 +401,7 @@ export function DateRangePicker({
       </div>
 
       {/* Footer */}
-      <div className="mt-3 flex items-center justify-between border-t border-[var(--border-subtle)] pt-2.5 text-[11px]">
+      <div className="mt-3 flex items-center justify-between border-t border-[var(--border-subtle)] pt-2.5 text-xs">
         <span className="text-[var(--ink-secondary)] tabular-nums">
           {departureDate ? formatDateShort(departureDate) : 'Pick departure'}
           {tripType === 'round-trip' && ` → ${returnDate ? formatDateShort(returnDate) : 'Pick return'}`}

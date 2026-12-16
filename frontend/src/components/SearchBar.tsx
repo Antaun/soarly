@@ -3,9 +3,9 @@ import {
   AlertCircle,
   ArrowLeftRight,
   Calendar,
+  Loader2,
   Luggage,
   Plus,
-  Search,
   SlidersHorizontal,
   Trash2,
   X,
@@ -160,7 +160,7 @@ export function SearchBar({
 
   const isHome = variant === 'home'
   const cardCls = isHome
-    ? 'space-y-2.5 rounded-t-[28px] bg-[#EEF6FE] p-4 text-[#03195B] sm:p-6 min-[900px]:space-y-3 min-[900px]:rounded-[32px]'
+    ? 'space-y-2.5 rounded-t-[28px] bg-[#FBF9F6] p-4 text-[#03195B] sm:p-6 min-[900px]:space-y-3 min-[900px]:rounded-[32px]'
     : 'space-y-3 rounded-[20px] border border-[#03195B]/12 bg-white p-4 text-[#03195B] sm:p-5'
 
   return (
@@ -177,7 +177,7 @@ export function SearchBar({
           <div
             role="radiogroup"
             aria-label="Trip type"
-            className="inline-flex rounded-full border border-[#A9CDF3] bg-white p-1"
+            className="inline-flex rounded-full border border-[#03195B]/12 bg-white p-1"
           >
             {(
               [
@@ -235,8 +235,8 @@ export function SearchBar({
                   }}
                   className={`min-h-[44px] cursor-pointer rounded-full px-4 text-xs font-medium transition-colors sm:text-sm ${
                     active
-                      ? 'bg-[#03195B] text-white'
-                      : 'text-[#52679B] hover:text-[#03195B]'
+                      ? 'bg-[#FFA45C] text-[#03195B]'
+                      : 'text-[#4B5E8C] hover:text-[#03195B]'
                   }`}
                 >
                   {mode.label}
@@ -256,8 +256,8 @@ export function SearchBar({
               aria-expanded={showTravellersDrawer}
               className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium transition-colors ${
                 showTravellersDrawer
-                  ? 'border-[#1951FC] bg-white text-[#1951FC]'
-                  : 'border-[#A9CDF3] bg-white text-[#52679B] hover:border-[#3781FC] hover:text-[#03195B]'
+                  ? 'border-[#FFA45C] bg-white text-[#C2570A]'
+                  : 'border-[#03195B]/12 bg-white text-[#4B5E8C] hover:border-[#03195B]/30 hover:text-[#03195B]'
               }`}
             >
               <SlidersHorizontal className="h-4 w-4" strokeWidth={1.5} />
@@ -272,7 +272,7 @@ export function SearchBar({
             {legs.map((leg, idx) => (
               <div
                 key={`mc-leg-${idx}`}
-                className="grid grid-cols-1 gap-2.5 rounded-[20px] border border-[#A9CDF3] bg-white p-3.5 sm:grid-cols-12 sm:items-end"
+                className="grid grid-cols-1 gap-2.5 rounded-[20px] border border-[#03195B]/12 bg-white p-3.5 sm:grid-cols-12 sm:items-end"
               >
                 <div className="sm:col-span-4">
                   <AirportInput
@@ -295,7 +295,7 @@ export function SearchBar({
                 <div className={legs.length > 2 ? 'sm:col-span-3' : 'sm:col-span-4'}>
                   <label
                     htmlFor={`mc-date-${variant}-${idx}`}
-                    className="mb-1 block text-xs font-medium text-[#52679B]"
+                    className="mb-1 block text-xs font-medium text-[#4B5E8C]"
                   >
                     Departure
                   </label>
@@ -307,11 +307,11 @@ export function SearchBar({
                     aria-expanded={datePickerField === idx}
                     className={`flex min-h-[44px] w-full cursor-pointer items-center gap-2 rounded-[14px] border px-3 text-left text-sm font-medium tabular-nums transition-colors ${
                       datePickerField === idx
-                        ? 'border-[#1951FC] bg-[#EEF6FE] text-[#03195B]'
-                        : 'border-[#A9CDF3] bg-white text-[#03195B] hover:border-[#3781FC]'
+                        ? 'border-[#FFA45C] bg-[#FBF9F6] text-[#03195B]'
+                        : 'border-[#03195B]/12 bg-white text-[#03195B] hover:border-[#03195B]/30'
                     }`}
                   >
-                    <Calendar className="h-4 w-4 shrink-0 text-[#52679B]" strokeWidth={1.5} />
+                    <Calendar className="h-4 w-4 shrink-0 text-[#4B5E8C]" strokeWidth={1.5} />
                     <span className="truncate">
                       {leg.departure_date ? formatDateShort(leg.departure_date) : 'Pick date'}
                     </span>
@@ -323,7 +323,7 @@ export function SearchBar({
                       type="button"
                       aria-label={`Remove flight ${idx + 1}`}
                       onClick={() => removeMultiLeg(idx)}
-                      className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-[14px] border border-[#A9CDF3] bg-white text-[#52679B] hover:border-rose-400 hover:bg-rose-50 hover:text-rose-700"
+                      className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-[14px] border border-[#03195B]/12 bg-white text-[#4B5E8C] hover:border-rose-400 hover:bg-rose-50 hover:text-rose-700"
                     >
                       <Trash2 className="h-4 w-4" strokeWidth={1.5} />
                     </button>
@@ -337,15 +337,15 @@ export function SearchBar({
                 <button
                   type="button"
                   onClick={addMultiLeg}
-                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-[#A9CDF3] bg-white px-4 text-xs font-medium text-[#03195B] hover:border-[#1951FC]"
+                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-[#03195B]/12 bg-white px-4 text-xs font-medium text-[#03195B] hover:border-[#03195B]/30"
                 >
-                  <Plus className="h-4 w-4 text-[#1951FC]" strokeWidth={1.5} />
+                  <Plus className="h-4 w-4 text-[#C2570A]" strokeWidth={1.5} />
                   <span>Add flight ({legs.length}/5)</span>
                 </button>
               ) : (
-                <span className="text-xs text-[#52679B]">Maximum 5 multi-city legs</span>
+                <span className="text-xs text-[#4B5E8C]">Maximum 5 multi-city legs</span>
               )}
-              <span className="text-xs text-[#52679B]">
+              <span className="text-xs text-[#4B5E8C]">
                 Compares single multi-city vs. stitched tickets (20kg bag audit)
               </span>
             </div>
@@ -363,7 +363,7 @@ export function SearchBar({
                 onChange={(code) => onChange({ ...request, origin: code })}
               />
 
-              <div className="my-1 h-px w-full bg-[#CBE9FD]" />
+              <div className="my-1 h-px w-full bg-[#F3EFEA]" />
 
               <AirportInput
                 id={`dest-input-${variant}`}
@@ -378,7 +378,7 @@ export function SearchBar({
                 type="button"
                 onClick={handleSwap}
                 aria-label="Swap origin and destination"
-                className="absolute right-3 top-1/2 flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-[#03195B] text-white transition-opacity hover:opacity-90"
+                className="absolute right-3 top-1/2 flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-[#FFA45C] text-[#03195B] transition-colors hover:bg-[#F59347]"
               >
                 <ArrowLeftRight className="h-4 w-4 rotate-90" strokeWidth={1.5} />
               </button>
@@ -389,7 +389,7 @@ export function SearchBar({
               <div className={request.trip_type === 'one-way' ? 'col-span-2 min-[900px]:col-span-2' : 'col-span-1'}>
                 <label
                   htmlFor={`dep-date-${variant}`}
-                  className="mb-1 block text-xs font-medium text-[#52679B]"
+                  className="mb-1 block text-xs font-medium text-[#4B5E8C]"
                 >
                   Departure
                 </label>
@@ -402,14 +402,14 @@ export function SearchBar({
                   aria-expanded={datePickerField === 'departure'}
                   className={`flex min-h-[52px] w-full cursor-pointer items-center justify-between rounded-[14px] border px-3.5 text-left text-sm font-medium tabular-nums transition-colors ${
                     datePickerField === 'departure'
-                      ? 'border-[#1951FC] bg-white text-[#1951FC]'
-                      : 'border-[#A9CDF3] bg-white text-[#03195B] hover:border-[#3781FC]'
+                      ? 'border-[#FFA45C] bg-white text-[#C2570A]'
+                      : 'border-[#03195B]/12 bg-white text-[#03195B] hover:border-[#03195B]/30'
                   }`}
                 >
                   <span className="truncate">
                     {request.departure_date ? formatDateShort(request.departure_date) : 'Pick date'}
                   </span>
-                  <Calendar className="h-4 w-4 shrink-0 text-[#52679B]" strokeWidth={1.5} />
+                  <Calendar className="h-4 w-4 shrink-0 text-[#4B5E8C]" strokeWidth={1.5} />
                 </button>
               </div>
 
@@ -417,7 +417,7 @@ export function SearchBar({
                 <div className="col-span-1">
                   <label
                     htmlFor={`ret-date-${variant}`}
-                    className="mb-1 block text-xs font-medium text-[#52679B]"
+                    className="mb-1 block text-xs font-medium text-[#4B5E8C]"
                   >
                     Return
                   </label>
@@ -430,14 +430,14 @@ export function SearchBar({
                     aria-expanded={datePickerField === 'return'}
                     className={`flex min-h-[52px] w-full cursor-pointer items-center justify-between rounded-[14px] border px-3.5 text-left text-sm font-medium tabular-nums transition-colors ${
                       datePickerField === 'return'
-                        ? 'border-[#1951FC] bg-white text-[#1951FC]'
-                        : 'border-[#A9CDF3] bg-white text-[#03195B] hover:border-[#3781FC]'
+                        ? 'border-[#FFA45C] bg-white text-[#C2570A]'
+                        : 'border-[#03195B]/12 bg-white text-[#03195B] hover:border-[#03195B]/30'
                     }`}
                   >
-                    <span className={`truncate ${!request.return_date ? 'text-[#52679B]' : ''}`}>
+                    <span className={`truncate ${!request.return_date ? 'text-[#4B5E8C]' : ''}`}>
                       {request.return_date ? formatDateShort(request.return_date) : 'Pick return'}
                     </span>
-                    <Calendar className="h-4 w-4 shrink-0 text-[#52679B]" strokeWidth={1.5} />
+                    <Calendar className="h-4 w-4 shrink-0 text-[#4B5E8C]" strokeWidth={1.5} />
                   </button>
                 </div>
               )}
@@ -445,7 +445,7 @@ export function SearchBar({
               <div className="col-span-2 min-[900px]:col-span-1">
                 <label
                   htmlFor={`travellers-trigger-${variant}`}
-                  className="mb-1 block text-xs font-medium text-[#52679B]"
+                  className="mb-1 block text-xs font-medium text-[#4B5E8C]"
                 >
                   Travellers
                 </label>
@@ -456,8 +456,8 @@ export function SearchBar({
                   aria-expanded={showTravellersDrawer}
                   className={`flex min-h-[52px] w-full cursor-pointer items-center justify-between rounded-[14px] border px-3.5 text-left text-sm font-medium tabular-nums transition-colors ${
                     showTravellersDrawer
-                      ? 'border-[#1951FC] bg-white text-[#1951FC]'
-                      : 'border-[#A9CDF3] bg-white text-[#03195B] hover:border-[#3781FC]'
+                      ? 'border-[#FFA45C] bg-white text-[#C2570A]'
+                      : 'border-[#03195B]/12 bg-white text-[#03195B] hover:border-[#03195B]/30'
                   }`}
                 >
                   <span className="truncate">
@@ -472,12 +472,12 @@ export function SearchBar({
 
         {/* Collapsible Travellers, Bag & Optimization Controls Drawer */}
         {showTravellersDrawer && (
-          <div className="space-y-3 rounded-[20px] border border-[#A9CDF3] bg-white p-4 text-xs">
+          <div className="space-y-3 rounded-[20px] border border-[#03195B]/12 bg-white p-4 text-xs">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div>
                 <label
                   htmlFor={`adults-select-${variant}`}
-                  className="mb-1 block font-medium text-[#52679B]"
+                  className="mb-1 block font-medium text-[#4B5E8C]"
                 >
                   Adults
                 </label>
@@ -485,7 +485,7 @@ export function SearchBar({
                   id={`adults-select-${variant}`}
                   value={request.adults}
                   onChange={(e) => onChange({ ...request, adults: Number(e.target.value) })}
-                  className="min-h-[44px] w-full rounded-[14px] border border-[#A9CDF3] bg-[#F8FBFF] px-3 font-medium text-[#03195B] tabular-nums"
+                  className="min-h-[44px] w-full rounded-[14px] border border-[#03195B]/12 bg-[#FBF9F6] px-3 font-medium text-[#03195B] tabular-nums"
                 >
                   {[1, 2, 3, 4, 5, 6].map((n) => (
                     <option key={n} value={n}>
@@ -498,7 +498,7 @@ export function SearchBar({
               <div>
                 <label
                   htmlFor={`cabin-select-${variant}`}
-                  className="mb-1 block font-medium text-[#52679B]"
+                  className="mb-1 block font-medium text-[#4B5E8C]"
                 >
                   Cabin class
                 </label>
@@ -511,7 +511,7 @@ export function SearchBar({
                       cabin: e.target.value as SearchRequest['cabin'],
                     })
                   }
-                  className="min-h-[44px] w-full rounded-[14px] border border-[#A9CDF3] bg-[#F8FBFF] px-3 font-medium text-[#03195B]"
+                  className="min-h-[44px] w-full rounded-[14px] border border-[#03195B]/12 bg-[#FBF9F6] px-3 font-medium text-[#03195B]"
                 >
                   <option value="economy">Economy</option>
                   <option value="premium_economy">Premium Economy</option>
@@ -523,16 +523,16 @@ export function SearchBar({
               <div>
                 <label
                   htmlFor={`bag-select-${variant}`}
-                  className="mb-1 flex items-center gap-1.5 font-medium text-[#52679B]"
+                  className="mb-1 flex items-center gap-1.5 font-medium text-[#4B5E8C]"
                 >
-                  <Luggage className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  <Luggage className="h-4 w-4" strokeWidth={1.5} />
                   <span>Required baggage</span>
                 </label>
                 <select
                   id={`bag-select-${variant}`}
                   value={request.baggage_kg}
                   onChange={(e) => onChange({ ...request, baggage_kg: Number(e.target.value) })}
-                  className="min-h-[44px] w-full rounded-[14px] border border-[#A9CDF3] bg-[#F8FBFF] px-3 font-medium text-[#03195B] tabular-nums"
+                  className="min-h-[44px] w-full rounded-[14px] border border-[#03195B]/12 bg-[#FBF9F6] px-3 font-medium text-[#03195B] tabular-nums"
                 >
                   <option value={20}>20kg carry-on / checked</option>
                   <option value={30}>30kg checked bag</option>
@@ -546,7 +546,7 @@ export function SearchBar({
               <div className="flex flex-wrap items-center gap-3">
                 <label
                   htmlFor={`days-input-${variant}`}
-                  className="font-medium text-[#52679B]"
+                  className="font-medium text-[#4B5E8C]"
                 >
                   Trip length (days)
                 </label>
@@ -557,12 +557,12 @@ export function SearchBar({
                   max={90}
                   value={tripLength}
                   onChange={(e) => handleTripLengthChange(Number(e.target.value))}
-                  className="min-h-[44px] w-20 rounded-[14px] border border-[#A9CDF3] bg-[#F8FBFF] px-3 text-center font-mono font-medium text-[#03195B] tabular-nums"
+                  className="min-h-[44px] w-20 rounded-[14px] border border-[#03195B]/12 bg-[#FBF9F6] px-3 text-center font-mono font-medium text-[#03195B] tabular-nums"
                 />
               </div>
             )}
 
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-[#CBE9FD] pt-3 text-xs">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-[#03195B]/10 pt-3 text-xs">
               {request.trip_type !== 'multi-city' && (
                 <>
                   <label className="inline-flex min-h-[36px] cursor-pointer items-center gap-2 text-[#03195B]">
@@ -572,7 +572,7 @@ export function SearchBar({
                       onChange={(e) =>
                         onChange({ ...request, scan_date_shifts: e.target.checked })
                       }
-                      className="h-4 w-4 accent-[#1951FC]"
+                      className="h-4 w-4 accent-[#C2570A]"
                     />
                     <span>±3-day midweek shift</span>
                   </label>
@@ -584,7 +584,7 @@ export function SearchBar({
                       onChange={(e) =>
                         onChange({ ...request, scan_nearby_airports: e.target.checked })
                       }
-                      className="h-4 w-4 accent-[#1951FC]"
+                      className="h-4 w-4 accent-[#C2570A]"
                     />
                     <span>Nearby airports</span>
                   </label>
@@ -599,7 +599,7 @@ export function SearchBar({
                     onChange={(e) =>
                       onChange({ ...request, scan_split_oneways: e.target.checked })
                     }
-                    className="h-4 w-4 accent-[#1951FC]"
+                    className="h-4 w-4 accent-[#C2570A]"
                   />
                   <span>
                     {request.trip_type === 'multi-city'
@@ -616,7 +616,7 @@ export function SearchBar({
                   onChange={(e) =>
                     onChange({ ...request, include_layovers: e.target.checked })
                   }
-                  className="h-4 w-4 accent-[#1951FC]"
+                  className="h-4 w-4 accent-[#C2570A]"
                 />
                 <span>Include 1-stop layovers (&le;5h unless &gt;30% cheaper)</span>
               </label>
@@ -626,7 +626,7 @@ export function SearchBar({
               request.trip_type !== 'multi-city' &&
               nearbyOptions.length > 0 && (
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-medium text-[#52679B]">Alternate origins:</span>
+                  <span className="text-xs font-medium text-[#4B5E8C]">Alternate origins:</span>
                   {nearbyOptions.map((alt) => {
                     const active = selectedNearby.includes(alt.code.toUpperCase())
                     return (
@@ -636,8 +636,8 @@ export function SearchBar({
                         onClick={() => toggleNearbyCode(alt.code)}
                         className={`min-h-[36px] cursor-pointer rounded-full border px-3 text-xs font-medium tabular-nums transition-colors ${
                           active
-                            ? 'border-[#1951FC] bg-[#EEF6FE] text-[#03195B]'
-                            : 'border-[#A9CDF3] bg-white text-[#52679B]'
+                            ? 'border-[#FFA45C] bg-[#FBF9F6] text-[#03195B]'
+                            : 'border-[#03195B]/12 bg-white text-[#4B5E8C]'
                         }`}
                       >
                         {alt.code} (+{alt.ground_transfer_rt_aed} AED)
@@ -649,7 +649,7 @@ export function SearchBar({
 
             {request.airlines.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-xs font-medium text-[#52679B]">Filtered airlines:</span>
+                <span className="text-xs font-medium text-[#4B5E8C]">Filtered airlines:</span>
                 {request.airlines.map((code) => (
                   <button
                     key={code}
@@ -660,10 +660,10 @@ export function SearchBar({
                         airlines: request.airlines.filter((c) => c !== code),
                       })
                     }
-                    className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-[#1951FC] bg-[#EEF6FE] px-2.5 text-xs font-semibold text-[#03195B] tabular-nums"
+                    className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-[#FFA45C] bg-[#FBF9F6] px-2.5 text-xs font-semibold text-[#03195B] tabular-nums"
                   >
                     <span>{code}</span>
-                    <X className="h-3.5 w-3.5" />
+                    <X className="h-4 w-4" strokeWidth={1.5} />
                   </button>
                 ))}
               </div>
@@ -695,8 +695,8 @@ export function SearchBar({
               : 'soar-apricot-btn min-h-[48px] rounded-[14px] text-sm'
           } flex w-full cursor-pointer items-center justify-center gap-2 font-semibold text-[#03195B] disabled:cursor-not-allowed disabled:opacity-60`}
         >
-          <Search className="h-4 w-4" strokeWidth={1.75} />
-          <span>{loading ? 'Scanning live flights…' : isHome ? 'Search flights' : 'Update flights'}</span>
+          {loading && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />}
+          <span>{loading ? 'Searching live flights' : isHome ? 'Search flights' : 'Update flights'}</span>
         </button>
       </form>
 
