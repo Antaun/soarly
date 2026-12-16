@@ -10,6 +10,7 @@ import httpx
 
 from backend.baggage import AED_TO_CURRENCY
 from backend.models import FlightOption
+from backend.risk import enrich_true_cost_confidence
 
 logger = logging.getLogger(__name__)
 
@@ -409,6 +410,12 @@ def match_and_apply_duffel_baggage(
                 f"{best_quote.included_checked_bags} checked bag included."
             )
             tc.estimated_true_total = round(tc.base_fare + tc.ground_transfer_cost, 2)
+            opt.true_cost = enrich_true_cost_confidence(
+                tc,
+                required_bag_kg=required_kg,
+                extras=opt.extras,
+                origin_airport=opt.origin_airport,
+            )
             matched_count += 1
         elif best_quote.addon_fee_amount is not None:
             tc.estimated_bag_fee = best_quote.addon_fee_amount
@@ -421,6 +428,12 @@ def match_and_apply_duffel_baggage(
             )
             tc.estimated_true_total = round(
                 tc.base_fare + tc.estimated_bag_fee + tc.ground_transfer_cost, 2
+            )
+            opt.true_cost = enrich_true_cost_confidence(
+                tc,
+                required_bag_kg=required_kg,
+                extras=opt.extras,
+                origin_airport=opt.origin_airport,
             )
             matched_count += 1
 

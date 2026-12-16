@@ -39,6 +39,7 @@ from backend.models import (
     SplitTicketSummary,
     TrueCostBreakdown,
 )
+from backend.risk import assess_transfer_risk, enrich_true_cost_confidence
 from backend.storage import append_history, append_price_snapshot, make_route_key
 
 ProgressCallback = Callable[[str, str], Awaitable[None]]
@@ -199,12 +200,26 @@ def _build_option_from_raw(
     if has_long_layover:
         caveats.append(f"Includes layover >{max_layover_hours:g}h or overnight airport wait.")
 
+    transfer_risk = assess_transfer_risk(
+        outbound_legs=out_legs,
+        return_legs=ret_legs,
+        segment_legs=segment_legs,
+        is_self_transfer=is_self_transfer,
+        angle_tag=angle_tag,
+        required_bag_kg=request.baggage_kg,
+        max_layover_hours=max_layover_hours,
+    )
+
     # Scoring: lower is better
     score = true_total
     if raw["total_stops"] > 0 and settings.defaults.prioritize_nonstop:
         score += 120.0 * raw["total_stops"]
     if is_self_transfer:
         score += 220.0
+    if transfer_risk.requires_airport_change:
+        score += 320.0
+    if transfer_risk.has_tight_connection:
+        score += 150.0
     if has_long_layover:
         score += 350.0
     if raw["total_duration"] > 0:
@@ -234,6 +249,32 @@ def _build_option_from_raw(
             if request.trip_type == "one-way"
             else f"{origin_airport} ↔ {destination_airport}"
         )
+    )
+
+    extras = get_carrier_extras(airline_codes)
+    custom_codes = {k.strip().upper() for k in (settings.custom_bag_fees_aed or {}).keys()}
+    has_custom_override = any(c.strip().upper() in custom_codes for c in airline_codes)
+    raw_tc = TrueCostBreakdown(
+        base_fare=base_fare,
+        base_fare_currency=base_curr,
+        base_fare_verified_live=True,
+        estimated_bag_fee=est_bag,
+        bag_fee_note=bag_audit["bag_fee_note"],
+        bag_included_carryon_kg=bag_audit["included_carryon_kg"],
+        bag_included_checked_kg=bag_audit["included_checked_kg"],
+        is_underseat_only=bag_audit["is_underseat_only"],
+        estimated_seat_fee=0.0,
+        ground_transfer_cost=ground_cost,
+        ground_transfer_minutes_each_way=ground_transfer_min,
+        estimated_true_total=true_total,
+    )
+    enriched_tc = enrich_true_cost_confidence(
+        raw_tc,
+        required_bag_kg=request.baggage_kg,
+        extras=extras,
+        origin_airport=origin_airport,
+        requested_origin=request.origin,
+        has_custom_bag_override=has_custom_override,
     )
 
     return FlightOption(
@@ -272,21 +313,9 @@ def _build_option_from_raw(
         co2_emissions_g=total_co2,
         co2_emissions_delta_pct=raw.get("co2_emissions_delta_pct") or out_data.get("co2_emissions_delta_pct"),
         emissions_tag=raw.get("emissions_tag") or out_data.get("emissions_tag"),
-        extras=get_carrier_extras(airline_codes),
-        true_cost=TrueCostBreakdown(
-            base_fare=base_fare,
-            base_fare_currency=base_curr,
-            base_fare_verified_live=True,
-            estimated_bag_fee=est_bag,
-            bag_fee_note=bag_audit["bag_fee_note"],
-            bag_included_carryon_kg=bag_audit["included_carryon_kg"],
-            bag_included_checked_kg=bag_audit["included_checked_kg"],
-            is_underseat_only=bag_audit["is_underseat_only"],
-            estimated_seat_fee=0.0,
-            ground_transfer_cost=ground_cost,
-            ground_transfer_minutes_each_way=ground_transfer_min,
-            estimated_true_total=true_total,
-        ),
+        extras=extras,
+        true_cost=enriched_tc,
+        transfer_risk=transfer_risk,
         caveats=caveats,
         badges=badges,
         score=round(score, 2),
@@ -374,7 +403,16 @@ def deduplicate_and_select_finalists(
             break
         _add(o)
 
-    finalists.sort(key=lambda o: (o.score, o.true_cost.estimated_true_total))
+    # Guardrail: never crown a high-risk (unprotected/airport-change) itinerary #1 Best pick
+    # when a protected lower-risk finalist is available.
+    has_safer = any(o.transfer_risk.level != "high" for o in finalists)
+    finalists.sort(
+        key=lambda o: (
+            1 if (has_safer and o.transfer_risk.level == "high") else 0,
+            o.score,
+            o.true_cost.estimated_true_total,
+        )
+    )
     for idx, opt in enumerate(finalists, start=1):
         opt.rank = idx
     for idx, opt in enumerate(all_sorted, start=1):
@@ -459,13 +497,27 @@ async def _enrich_options_with_platform_prices(
                 + opt.true_cost.ground_transfer_cost,
                 2,
             )
+            opt.true_cost = enrich_true_cost_confidence(
+                opt.true_cost,
+                required_bag_kg=request.baggage_kg,
+                extras=opt.extras,
+                origin_airport=opt.origin_airport,
+                requested_origin=request.origin,
+            )
             opt.score = round(opt.score - fare_savings, 2)
             channel = "Airline Direct" if cheapest.is_airline_direct else "Online Platform"
             opt.booking_source = f"{cheapest.vendor_name} ({channel} · Live)"
         elif len(prices) > 1:
             opt.booking_source = f"{cheapest.vendor_name} + {len(prices) - 1} platforms (Live)"
 
-    top_options.sort(key=lambda o: (o.score, o.true_cost.estimated_true_total))
+    has_safer = any(o.transfer_risk.level != "high" for o in top_options)
+    top_options.sort(
+        key=lambda o: (
+            1 if (has_safer and o.transfer_risk.level == "high") else 0,
+            o.score,
+            o.true_cost.estimated_true_total,
+        )
+    )
     all_sorted.sort(key=lambda o: (o.score, o.true_cost.estimated_true_total))
     for idx, opt in enumerate(top_options, start=1):
         opt.rank = idx

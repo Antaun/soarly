@@ -138,6 +138,37 @@ export interface FlightLegOut {
   co2_emissions_g?: number | null
 }
 
+export type CostConfidence = 'verified' | 'estimated' | 'unknown'
+export type RiskSeverity = 'low' | 'moderate' | 'high'
+
+export interface CostLineItem {
+  key: string
+  label: string
+  amount: number | null
+  currency: string
+  status: CostConfidence
+  note: string
+}
+
+export interface TransferRiskItem {
+  code: string
+  severity: RiskSeverity
+  title: string
+  detail: string
+}
+
+export interface TransferRiskAssessment {
+  level: RiskSeverity
+  is_unprotected: boolean
+  requires_airport_change: boolean
+  requires_bag_recheck: boolean
+  requires_immigration_check: boolean
+  has_overnight_layover: boolean
+  has_tight_connection: boolean
+  summary: string
+  items: TransferRiskItem[]
+}
+
 export interface TrueCostBreakdown {
   base_fare: number
   base_fare_currency: string
@@ -155,6 +186,12 @@ export interface TrueCostBreakdown {
   ground_transfer_cost: number
   ground_transfer_minutes_each_way: number
   estimated_true_total: number
+  verified_subtotal?: number
+  estimated_additions?: number
+  cost_completeness_pct?: number
+  cost_confidence_label?: string
+  cost_items?: CostLineItem[]
+  not_included?: string[]
   fx_note: string | null
 }
 
@@ -190,6 +227,7 @@ export interface FlightOption {
   platform_prices_loaded?: boolean
   cheapest_platform?: string | null
   true_cost: TrueCostBreakdown
+  transfer_risk?: TransferRiskAssessment
   caveats: string[]
   badges: string[]
   score: number

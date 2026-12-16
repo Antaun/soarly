@@ -12,6 +12,8 @@ import {
   Plane,
   Plug,
   Receipt,
+  ShieldAlert,
+  ShieldCheck,
   Sun,
   Tv,
   Utensils,
@@ -620,6 +622,22 @@ export function ComparisonTable({
                           : 'Live fare · bag extra'
 
             const showGroundInput = ground > 0 || opt.origin_airport !== result.request.origin
+            const transferRisk = opt.transfer_risk
+            const riskLevel = transferRisk?.level ?? (opt.is_self_transfer ? 'high' : 'low')
+            const riskItems = transferRisk?.items ?? []
+            const completenessPct = opt.true_cost.cost_completeness_pct ?? (isLiveBag ? 100 : 70)
+            const confidenceLabel =
+              opt.true_cost.cost_confidence_label ??
+              (completenessPct === 100 ? '100% verified' : `${completenessPct}% verified`)
+            const bagItemStatus =
+              opt.true_cost.cost_items?.find((c) => c.key === 'checked_baggage')?.status ??
+              (isLiveBag ? 'verified' : bag > 0 ? 'estimated' : 'unknown')
+            const effectiveBagStatus =
+              bag !== opt.true_cost.estimated_bag_fee ? 'estimated' : bagItemStatus
+            const verifiedSubtotal =
+              opt.true_cost.verified_subtotal ??
+              (opt.true_cost.base_fare + (effectiveBagStatus === 'verified' ? bag : 0))
+            const notIncludedList = opt.true_cost.not_included ?? []
             const criticalWarnings = opt.caveats.filter(
               (c) =>
                 c.includes('self-transfer') ||
@@ -662,9 +680,46 @@ export function ComparisonTable({
                               Best pick
                             </span>
                           )}
+                          {riskLevel === 'high' && (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-800">
+                              <ShieldAlert className="h-3 w-3" strokeWidth={1.75} />
+                              {transferRisk?.is_unprotected
+                                ? 'Unprotected split'
+                                : transferRisk?.requires_airport_change
+                                  ? 'Airport change'
+                                  : 'Transfer risk'}
+                            </span>
+                          )}
+                          {riskLevel === 'moderate' && (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-900">
+                              <AlertTriangle className="h-3 w-3" strokeWidth={1.75} />
+                              {transferRisk?.has_overnight_layover
+                                ? 'Overnight wait'
+                                : transferRisk?.has_tight_connection
+                                  ? 'Tight transfer'
+                                  : 'Layover note'}
+                            </span>
+                          )}
                         </div>
-                        <div className="truncate font-mono text-xs text-[#52679B]">
-                          {flightNums || formatDateShort(opt.departure_date)}
+                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-[#52679B]">
+                          <span className="truncate font-mono">
+                            {flightNums || formatDateShort(opt.departure_date)}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+                              completenessPct === 100
+                                ? 'bg-emerald-50 text-emerald-800'
+                                : completenessPct >= 80
+                                  ? 'bg-[#EEF6FE] text-[#03195B]'
+                                  : 'bg-amber-50 text-amber-900'
+                            }`}
+                          >
+                            {completenessPct === 100 && (
+                              <ShieldCheck className="h-3 w-3" strokeWidth={1.75} />
+                            )}
+                            {confidenceLabel}
+                          </span>
                         </div>
                       </div>
                     </div>
@@ -809,50 +864,133 @@ export function ComparisonTable({
                             </div>
                           )}
 
-                          {criticalWarnings.length > 0 && (
-                            <div className="rounded-[16px] border border-amber-300 bg-amber-50 p-3.5 text-[#03195B]">
-                              <div className="mb-1 flex items-center gap-1.5 font-semibold text-amber-900">
-                                <AlertTriangle className="h-4 w-4" strokeWidth={1.5} />
-                                <span>Important travel note</span>
+                          {(riskItems.length > 0 || criticalWarnings.length > 0) && (
+                            <div
+                              className={`rounded-[16px] border p-4 text-[#03195B] ${
+                                riskLevel === 'high'
+                                  ? 'border-rose-300 bg-rose-50/90'
+                                  : 'border-amber-300 bg-amber-50'
+                              }`}
+                            >
+                              <div
+                                className={`mb-2 flex flex-wrap items-center justify-between gap-2 font-semibold ${
+                                  riskLevel === 'high' ? 'text-rose-900' : 'text-amber-900'
+                                }`}
+                              >
+                                <span className="inline-flex items-center gap-1.5">
+                                  {riskLevel === 'high' ? (
+                                    <ShieldAlert className="h-4 w-4" strokeWidth={1.75} />
+                                  ) : (
+                                    <AlertTriangle className="h-4 w-4" strokeWidth={1.75} />
+                                  )}
+                                  <span>
+                                    {riskLevel === 'high'
+                                      ? 'High transfer & arrival risk'
+                                      : 'Transfer & arrival note'}
+                                  </span>
+                                </span>
+                                {transferRisk?.is_unprotected && (
+                                  <span className="rounded-full bg-rose-200/80 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-rose-950">
+                                    Unprotected ticket
+                                  </span>
+                                )}
                               </div>
-                              <ul className="list-disc space-y-1 pl-4">
-                                {criticalWarnings.map((w, i) => (
-                                  <li key={i}>{w}</li>
-                                ))}
-                              </ul>
+                              {transferRisk?.summary && (
+                                <p className="mb-2.5 text-xs font-medium text-[#03195B]">
+                                  {transferRisk.summary}
+                                </p>
+                              )}
+                              {riskItems.length > 0 ? (
+                                <ul className="space-y-2">
+                                  {riskItems.map((item) => (
+                                    <li
+                                      key={item.code}
+                                      className="rounded-[12px] border border-black/5 bg-white/75 px-3 py-2"
+                                    >
+                                      <div className="font-semibold text-[#03195B]">
+                                        {item.title}
+                                      </div>
+                                      <div className="mt-0.5 text-[11px] leading-snug text-[#52679B]">
+                                        {item.detail}
+                                      </div>
+                                    </li>
+                                  ))}
+                                </ul>
+                              ) : (
+                                <ul className="list-disc space-y-1 pl-4">
+                                  {criticalWarnings.map((w, i) => (
+                                    <li key={i}>{w}</li>
+                                  ))}
+                                </ul>
+                              )}
                             </div>
                           )}
                         </div>
 
-                        {/* Interactive True-Cost Ledger */}
+                        {/* Confidence-Based Interactive True-Cost Ledger */}
                         <div className="flex flex-col justify-between rounded-[16px] border border-[#A9CDF3] bg-white p-4 lg:col-span-5">
                           <div className="space-y-3">
-                            <div className="flex items-center justify-between">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
                               <span className="inline-flex items-center gap-2 font-semibold text-[#03195B]">
                                 <Receipt className="h-4 w-4 text-[#1951FC]" strokeWidth={1.5} />
                                 <span>Door-to-door true cost</span>
                               </span>
-                              <span className="font-mono text-xs text-[#52679B]">{rowCurr}</span>
+                              <span
+                                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                                  completenessPct === 100
+                                    ? 'bg-emerald-50 text-emerald-800'
+                                    : completenessPct >= 80
+                                      ? 'bg-[#EEF6FE] text-[#03195B]'
+                                      : 'bg-amber-50 text-amber-900'
+                                }`}
+                              >
+                                {completenessPct === 100 && (
+                                  <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.75} />
+                                )}
+                                {completenessPct}% verified
+                              </span>
                             </div>
 
-                            <div className="space-y-2 tabular-nums">
-                              <div className="flex items-center justify-between">
-                                <span className="text-[#52679B]">
-                                  Live fare ({result.request.adults}{' '}
-                                  {result.request.adults === 1 ? 'adult' : 'adults'})
-                                </span>
-                                <span className="font-semibold text-[#03195B]">
+                            <div className="space-y-2.5 tabular-nums">
+                              {/* Base airfare */}
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="flex flex-wrap items-center gap-1.5 text-[#52679B]">
+                                  <span>
+                                    Base airfare ({result.request.adults}{' '}
+                                    {result.request.adults === 1 ? 'adult' : 'adults'})
+                                  </span>
+                                  <span className="rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800">
+                                    Verified
+                                  </span>
+                                </div>
+                                <span className="font-mono font-semibold text-[#03195B]">
                                   {formatMoney(opt.true_cost.base_fare, rowCurr)}
                                 </span>
                               </div>
 
+                              {/* Checked baggage */}
                               <div className="flex items-center justify-between gap-2">
                                 <label
                                   htmlFor={`bag-${opt.id}`}
-                                  className="flex items-center gap-1.5 text-[#52679B]"
+                                  className="flex flex-wrap items-center gap-1.5 text-[#52679B]"
                                 >
                                   <Luggage className="h-3.5 w-3.5" strokeWidth={1.5} />
-                                  <span>Est. {requiredKg}kg bag</span>
+                                  <span>{requiredKg}kg checked bag</span>
+                                  <span
+                                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+                                      effectiveBagStatus === 'verified'
+                                        ? 'bg-emerald-50 text-emerald-800'
+                                        : effectiveBagStatus === 'estimated'
+                                          ? 'bg-[#EEF6FE] text-[#1951FC]'
+                                          : 'bg-amber-50 text-amber-900'
+                                    }`}
+                                  >
+                                    {effectiveBagStatus === 'verified'
+                                      ? 'Verified'
+                                      : effectiveBagStatus === 'estimated'
+                                        ? 'Estimated'
+                                        : 'Unknown'}
+                                  </span>
                                 </label>
                                 <input
                                   id={`bag-${opt.id}`}
@@ -874,13 +1012,17 @@ export function ComparisonTable({
                                 />
                               </div>
 
+                              {/* Airport transfer */}
                               {showGroundInput && (
                                 <div className="flex items-center justify-between gap-2">
                                   <label
                                     htmlFor={`ground-${opt.id}`}
-                                    className="text-[#52679B]"
+                                    className="flex flex-wrap items-center gap-1.5 text-[#52679B]"
                                   >
-                                    Airport transfer ({opt.origin_airport})
+                                    <span>Airport transfer ({opt.origin_airport})</span>
+                                    <span className="rounded-full bg-[#EEF6FE] px-1.5 py-0.5 text-[10px] font-semibold text-[#1951FC]">
+                                      Estimated
+                                    </span>
                                   </label>
                                   <input
                                     id={`ground-${opt.id}`}
@@ -903,17 +1045,41 @@ export function ComparisonTable({
                                 </div>
                               )}
 
-                              <div className="flex items-center justify-between border-t border-[#CBE9FD] pt-3 text-sm font-bold text-[#03195B]">
-                                <span>Estimated total</span>
-                                <span className="font-mono text-base text-[#1951FC]">
-                                  {formatMoney(total, rowCurr)}
-                                </span>
+                              {/* Verified subtotal vs Estimated total */}
+                              <div className="space-y-1.5 border-t border-[#CBE9FD] pt-3">
+                                <div className="flex items-center justify-between text-xs text-[#52679B]">
+                                  <span>Verified subtotal</span>
+                                  <span className="font-mono font-semibold text-[#03195B]">
+                                    {formatMoney(verifiedSubtotal, rowCurr)}
+                                  </span>
+                                </div>
+                                <div className="flex items-center justify-between text-sm font-bold text-[#03195B]">
+                                  <span>
+                                    {total > verifiedSubtotal
+                                      ? 'Total with estimates'
+                                      : 'Verified total'}
+                                  </span>
+                                  <span className="font-mono text-base text-[#1951FC]">
+                                    {formatMoney(total, rowCurr)}
+                                  </span>
+                                </div>
                               </div>
                             </div>
 
+                            {notIncludedList.length > 0 && (
+                              <div className="rounded-[12px] border border-amber-200/80 bg-amber-50/70 p-3 text-[11px] leading-relaxed text-amber-950">
+                                <div className="font-semibold">Not included / verify at checkout</div>
+                                <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                                  {notIncludedList.map((item, idx) => (
+                                    <li key={idx}>{item}</li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
+
                             <p className="rounded-[12px] bg-[#EEF6FE] p-3 text-xs leading-relaxed text-[#52679B]">
                               {isLiteBuffer
-                                ? `Cheapest fare may be cabin-only (${opt.true_cost.bag_included_carryon_kg ?? 7}kg). Check ${requiredKg}kg bag inclusion on the airline site, or set bag fee to 0 if included.`
+                                ? `Cheapest fare may be cabin-only (${opt.true_cost.bag_included_carryon_kg ?? 7}kg). Check ${requiredKg}kg bag inclusion on the airline site, or enter the exact bag fee above.`
                                 : opt.true_cost.bag_fee_note}
                             </p>
                           </div>

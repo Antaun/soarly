@@ -168,6 +168,38 @@ class BookingOptionsRequest(BaseModel):
     segment_legs: list[list[FlightLegOut]] = Field(default_factory=list)
 
 
+CostConfidence = Literal["verified", "estimated", "unknown"]
+RiskSeverity = Literal["low", "moderate", "high"]
+
+
+class CostLineItem(BaseModel):
+    key: str
+    label: str
+    amount: float | None = None
+    currency: str
+    status: CostConfidence
+    note: str = ""
+
+
+class TransferRiskItem(BaseModel):
+    code: str
+    severity: RiskSeverity
+    title: str
+    detail: str
+
+
+class TransferRiskAssessment(BaseModel):
+    level: RiskSeverity = "low"
+    is_unprotected: bool = False
+    requires_airport_change: bool = False
+    requires_bag_recheck: bool = False
+    requires_immigration_check: bool = False
+    has_overnight_layover: bool = False
+    has_tight_connection: bool = False
+    summary: str = "Protected single-ticket itinerary."
+    items: list[TransferRiskItem] = Field(default_factory=list)
+
+
 class TrueCostBreakdown(BaseModel):
     base_fare: float
     base_fare_currency: str
@@ -185,6 +217,12 @@ class TrueCostBreakdown(BaseModel):
     ground_transfer_cost: float = 0.0
     ground_transfer_minutes_each_way: int = 0
     estimated_true_total: float
+    verified_subtotal: float = 0.0
+    estimated_additions: float = 0.0
+    cost_completeness_pct: int = 100
+    cost_confidence_label: str = "100% verified"
+    cost_items: list[CostLineItem] = Field(default_factory=list)
+    not_included: list[str] = Field(default_factory=list)
     fx_note: str | None = None
 
 
@@ -220,6 +258,7 @@ class FlightOption(BaseModel):
     platform_prices_loaded: bool = False
     cheapest_platform: str | None = None
     true_cost: TrueCostBreakdown
+    transfer_risk: TransferRiskAssessment = Field(default_factory=TransferRiskAssessment)
     caveats: list[str] = Field(default_factory=list)
     badges: list[str] = Field(default_factory=list)
     score: float = 0.0
