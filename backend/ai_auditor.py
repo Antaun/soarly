@@ -185,6 +185,10 @@ async def generate_ai_recommendations(
             "required_baggage_kg": request.baggage_kg,
             "include_layovers": request.include_layovers,
         },
+        "deterministic_winners": {
+            "best_overall_option_id": fallback.best_overall_option_id,
+            "cheapest_viable_option_id": fallback.cheapest_viable_option_id,
+        },
         "verified_finalists": compact_options,
         "date_shifts": [d.model_dump() for d in date_shifts if d.base_fare is not None],
         "nearby_airports": [n.model_dump() for n in nearby_comparison],
@@ -192,15 +196,14 @@ async def generate_ai_recommendations(
     }
 
     prompt = (
-        "You are a Flight-Booking & Deal-Optimization Agent.\n"
+        "You are an explanation layer for a deterministic flight optimizer.\n"
         "STRICT GUARDRAILS:\n"
+        "- The winning option IDs are ALREADY locked in deterministic_winners — DO NOT choose different flights or override safety guardrails.\n"
         "- ONLY use numbers, prices, airlines, routes, and dates present in the JSON below.\n"
-        "- NEVER invent, extrapolate, or modify any price, flight number, or schedule.\n"
-        "- Keep each summary concise (1–2 crisp sentences) citing exact option IDs and true totals.\n\n"
-        "Return ONLY valid JSON with these exact 5 keys:\n"
-        '{"best_overall_option_id": "...", "best_overall_summary": "...", '
-        '"cheapest_viable_option_id": "...", "cheapest_viable_summary": "...", '
-        '"what_to_watch": "..."}\n\n'
+        "- NEVER invent, extrapolate, or modify any price, baggage fee, flight number, or schedule.\n"
+        "- Write 1–2 crisp plain-English sentences per field explaining why the locked winner stands out and what to watch.\n\n"
+        "Return ONLY valid JSON with these exact 3 keys:\n"
+        '{"best_overall_summary": "...", "cheapest_viable_summary": "...", "what_to_watch": "..."}\n\n'
         f"DATA:\n{json.dumps(payload, indent=2)}"
     )
 
@@ -238,17 +241,12 @@ async def generate_ai_recommendations(
         if not match:
             return fallback
         parsed = json.loads(match.group(0))
-        valid_ids = {o.id for o in top_options}
-        best_id = parsed.get("best_overall_option_id")
-        cheap_id = parsed.get("cheapest_viable_option_id")
-        if best_id not in valid_ids:
-            best_id = fallback.best_overall_option_id
-        if cheap_id not in valid_ids:
-            cheap_id = fallback.cheapest_viable_option_id
+        # Deterministic optimizer strictly owns option selection & safety guardrails;
+        # Gemini only provides plain-English explanations of the locked winners.
         return Recommendations(
-            best_overall_option_id=best_id,
+            best_overall_option_id=fallback.best_overall_option_id,
             best_overall_summary=str(parsed.get("best_overall_summary") or fallback.best_overall_summary),
-            cheapest_viable_option_id=cheap_id,
+            cheapest_viable_option_id=fallback.cheapest_viable_option_id,
             cheapest_viable_summary=str(parsed.get("cheapest_viable_summary") or fallback.cheapest_viable_summary),
             what_to_watch=str(parsed.get("what_to_watch") or fallback.what_to_watch),
             generated_by=used_model,

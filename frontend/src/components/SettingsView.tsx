@@ -452,6 +452,62 @@ export function SettingsView({
               Layovers longer than <strong className="font-semibold text-[#03195B]">{draft.defaults.max_layover_hours}h</strong> or overnight waits are automatically hidden unless they save at least{' '}
               <strong className="font-semibold text-[#03195B]">{draft.defaults.overnight_savings_threshold_pct}%</strong> vs the cheapest compliant fare. Unprotected mixed-carrier self-transfers are always flagged.
             </p>
+
+            {/* Deterministic Scoring Weights */}
+            <div className="space-y-2.5 border-t border-[#03195B]/8 pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-medium text-[#03195B]">Ranking weights</span>
+                <span className="font-mono text-xs text-[#5C6784] tabular-nums">
+                  Price {Math.round((draft.defaults.scoring_weights?.price ?? 0.45) * 100)}% · Time{' '}
+                  {Math.round((draft.defaults.scoring_weights?.time ?? 0.25) * 100)}% · Bag{' '}
+                  {Math.round((draft.defaults.scoring_weights?.baggage ?? 0.15) * 100)}% · Risk{' '}
+                  {Math.round((draft.defaults.scoring_weights?.risk ?? 0.15) * 100)}%
+                </span>
+              </div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                {[
+                  {
+                    id: 'balanced',
+                    label: 'Balanced',
+                    weights: { price: 0.45, time: 0.25, baggage: 0.15, risk: 0.15 },
+                  },
+                  {
+                    id: 'price',
+                    label: 'Price first',
+                    weights: { price: 0.65, time: 0.15, baggage: 0.1, risk: 0.1 },
+                  },
+                  {
+                    id: 'comfort',
+                    label: 'Fastest & lowest risk',
+                    weights: { price: 0.25, time: 0.35, baggage: 0.15, risk: 0.25 },
+                  },
+                ].map((preset) => {
+                  const cur = draft.defaults.scoring_weights ?? {
+                    price: 0.45,
+                    time: 0.25,
+                    baggage: 0.15,
+                    risk: 0.15,
+                  }
+                  const active =
+                    Math.abs(cur.price - preset.weights.price) < 0.02 &&
+                    Math.abs(cur.time - preset.weights.time) < 0.02
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => updateDefaults({ scoring_weights: preset.weights })}
+                      className={`min-h-[36px] cursor-pointer rounded-[8px] border px-3 text-xs font-medium transition-colors ${
+                        active
+                          ? 'border-[#FFA45C] bg-[#FFF6EE] text-[#03195B]'
+                          : 'border-[#03195B]/10 bg-[#FBF9F6] text-[#4B5E8C] hover:border-[#03195B]/30 hover:text-[#03195B]'
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
           </div>
 
           {/* 3. Nearby Origin Ground Transfers */}

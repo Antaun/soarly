@@ -47,6 +47,23 @@ def default_uae_nearby_airports() -> list[NearbyAirportConfig]:
     ]
 
 
+class ScoringWeights(BaseModel):
+    price: float = Field(default=0.45, ge=0.0, le=1.0)
+    time: float = Field(default=0.25, ge=0.0, le=1.0)
+    baggage: float = Field(default=0.15, ge=0.0, le=1.0)
+    risk: float = Field(default=0.15, ge=0.0, le=1.0)
+
+
+class ScoreBreakdown(BaseModel):
+    price_norm: float = 0.0
+    time_norm: float = 0.0
+    baggage_penalty: float = 0.0
+    risk_penalty: float = 0.0
+    weights: ScoringWeights = Field(default_factory=ScoringWeights)
+    weighted_score: float = 0.0
+    explanation: str = ""
+
+
 class StandingDefaults(BaseModel):
     origin: str = "SHJ"
     currency: str = "AED"
@@ -59,6 +76,7 @@ class StandingDefaults(BaseModel):
     overnight_savings_threshold_pct: float = 30.0
     include_estimated_bag_fees: bool = False
     conservative_basic_bag_buffer: bool = True
+    scoring_weights: ScoringWeights = Field(default_factory=ScoringWeights)
     nearby_origin_airports: list[NearbyAirportConfig] = Field(
         default_factory=default_uae_nearby_airports
     )
@@ -262,6 +280,7 @@ class FlightOption(BaseModel):
     caveats: list[str] = Field(default_factory=list)
     badges: list[str] = Field(default_factory=list)
     score: float = 0.0
+    score_breakdown: ScoreBreakdown | None = None
 
 
 class DateShiftPoint(BaseModel):

@@ -6,6 +6,23 @@ export interface NearbyAirportConfig {
   enabled_by_default: boolean
 }
 
+export interface ScoringWeights {
+  price: number
+  time: number
+  baggage: number
+  risk: number
+}
+
+export interface ScoreBreakdown {
+  price_norm: number
+  time_norm: number
+  baggage_penalty: number
+  risk_penalty: number
+  weights: ScoringWeights
+  weighted_score: number
+  explanation: string
+}
+
 export interface StandingDefaults {
   origin: string
   currency: string
@@ -18,6 +35,7 @@ export interface StandingDefaults {
   overnight_savings_threshold_pct: number
   include_estimated_bag_fees: boolean
   conservative_basic_bag_buffer: boolean
+  scoring_weights?: ScoringWeights
   nearby_origin_airports: NearbyAirportConfig[]
 }
 
@@ -231,6 +249,7 @@ export interface FlightOption {
   caveats: string[]
   badges: string[]
   score: number
+  score_breakdown?: ScoreBreakdown | null
 }
 
 export interface DateShiftPoint {
