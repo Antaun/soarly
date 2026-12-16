@@ -27,7 +27,6 @@ export function TopBar({
   activePage,
   currency,
   settings,
-  historyCount,
   alertsCount,
   triggeredAlertsCount,
   routeBackTitle,
@@ -48,13 +47,13 @@ export function TopBar({
     badgeAlert?: boolean
   }> = [
     { id: 'search', label: 'Flights' },
+    { id: 'history', label: 'My trips' },
     {
       id: 'alerts',
       label: 'Alerts',
       badge: triggeredAlertsCount > 0 ? triggeredAlertsCount : alertsCount,
       badgeAlert: triggeredAlertsCount > 0,
     },
-    { id: 'history', label: 'My trips', badge: historyCount },
     { id: 'baggage', label: 'Baggage' },
     { id: 'settings', label: 'Settings' },
   ]
