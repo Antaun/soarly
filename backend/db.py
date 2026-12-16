@@ -187,6 +187,10 @@ def pg_save_settings(settings: AppSettings) -> AppSettings:
             "duffel_token_configured": False,
             "duffel_token_hint": None,
             "duffel_token_from_env": False,
+            "serpapi_api_key": None,
+            "serpapi_key_configured": False,
+            "serpapi_key_hint": None,
+            "serpapi_key_from_env": False,
         }
     )
     pool = _get_pool()

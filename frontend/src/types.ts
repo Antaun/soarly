@@ -64,6 +64,11 @@ export interface AppSettings {
   duffel_token_hint?: string | null
   duffel_token_from_env?: boolean
   enable_duffel_baggage: boolean
+  serpapi_api_key?: string | null
+  serpapi_key_configured?: boolean
+  serpapi_key_hint?: string | null
+  serpapi_key_from_env?: boolean
+  enable_serpapi_insights?: boolean
   custom_bag_fees_aed: Record<string, number>
 }
 
@@ -313,8 +318,9 @@ export interface HistoricalPricePoint {
 }
 
 export interface PriceForecastOut {
-  signal: 'buy_now' | 'watch' | 'wait'
+  signal: 'buy_now' | 'watch' | 'wait' | 'insufficient_data'
   confidence: 'high' | 'medium' | 'low'
+  position_label?: string
   headline: string
   rationale: string
   currency: string
@@ -332,6 +338,11 @@ export interface PriceForecastOut {
   observed_snapshot_count: number
   historical_avg_true_total: number | null
   historical_delta_pct: number | null
+  insights_source?: 'serpapi_google_flights' | 'live_window_and_snapshots'
+  google_price_level?: 'low' | 'typical' | 'high' | null
+  typical_price_low?: number | null
+  typical_price_high?: number | null
+  google_price_history?: HistoricalPricePoint[]
   data_basis_note: string
   forward_curve: ForecastCurvePoint[]
   historical_points: HistoricalPricePoint[]

@@ -6,7 +6,7 @@ import {
   Loader2,
   XCircle,
 } from 'lucide-react'
-import { saveSettings, testDuffelToken, testGeminiKey } from '../api'
+import { saveSettings, testDuffelToken, testGeminiKey, testSerpApiKey } from '../api'
 import type { AppSettings, NearbyAirportConfig, StandingDefaults } from '../types'
 
 interface SelectOption<T extends string | number> {
@@ -116,6 +116,8 @@ export function SettingsView({
   const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null)
   const [testingDuffel, setTestingDuffel] = useState(false)
   const [duffelTestResult, setDuffelTestResult] = useState<{ ok: boolean; message: string } | null>(null)
+  const [testingSerpApi, setTestingSerpApi] = useState(false)
+  const [serpApiTestResult, setSerpApiTestResult] = useState<{ ok: boolean; message: string } | null>(null)
   const [saveNotice, setSaveNotice] = useState<string | null>(null)
 
   useEffect(() => {
@@ -186,6 +188,25 @@ export function SettingsView({
       })
     } finally {
       setTestingDuffel(false)
+    }
+  }
+
+  async function handleTestSerpApi() {
+    if (!draft) return
+    const keyToTest = (draft.serpapi_api_key ?? '').trim()
+    if (!keyToTest && !draft.serpapi_key_configured) return
+    setTestingSerpApi(true)
+    setSerpApiTestResult(null)
+    try {
+      const res = await testSerpApiKey(keyToTest)
+      setSerpApiTestResult(res)
+    } catch (err) {
+      setSerpApiTestResult({
+        ok: false,
+        message: err instanceof Error ? err.message : 'Test failed',
+      })
+    } finally {
+      setTestingSerpApi(false)
     }
   }
 
@@ -764,6 +785,106 @@ export function SettingsView({
                   <XCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
                 )}
                 <span>{duffelTestResult.message}</span>
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-3.5 rounded-[16px] border border-[#03195B]/10 bg-white p-5 text-xs shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:p-6">
+            <h2 className="flex items-center gap-2 text-base font-semibold text-[#03195B]">
+              <span
+                className={`h-2.5 w-2.5 rounded-full ${
+                  (draft.enable_serpapi_insights || draft.serpapi_key_from_env) &&
+                  (draft.serpapi_key_configured || draft.serpapi_api_key)
+                    ? 'bg-emerald-600'
+                    : 'bg-[#5C6784]/40'
+                }`}
+                aria-hidden="true"
+              />
+              <span>Google Flights Price Insights (SerpApi)</span>
+            </h2>
+            <p className="leading-relaxed text-[#4B5E8C]">
+              Optionally fetches Google Flights&apos; real 60-day historical price range and low/typical/high rating (cached 6h per route; free tier includes 250 searches/month at{' '}
+              <a
+                href="https://serpapi.com"
+                target="_blank"
+                rel="noreferrer"
+                className="font-medium text-[#C2570A] underline-offset-2 hover:underline"
+              >
+                serpapi.com
+              </a>
+              ). Falls back to Soarly&apos;s 30-day window and tracked snapshots when disabled.
+            </p>
+
+            <label className="flex min-h-[44px] cursor-pointer items-center gap-2 font-medium text-[#03195B]">
+              <input
+                type="checkbox"
+                checked={Boolean(draft.enable_serpapi_insights)}
+                onChange={(e) => {
+                  setSaveNotice(null)
+                  setDraft({ ...draft, enable_serpapi_insights: e.target.checked })
+                }}
+                className="h-4 w-4 accent-[#C2570A]"
+              />
+              <span>Enable Google Flights 60-day Price Insights</span>
+            </label>
+
+            <div>
+              <div className="mb-1 flex items-center justify-between gap-2">
+                <label htmlFor="serpapi-api-key" className="block font-medium text-[#4B5E8C]">
+                  SerpApi API Key
+                </label>
+                {draft.serpapi_key_configured && (
+                  <span className="font-mono text-xs font-medium text-emerald-700">
+                    {draft.serpapi_key_from_env ? 'Env var' : 'Saved'} ({draft.serpapi_key_hint || 'configured'})
+                  </span>
+                )}
+              </div>
+              <div className="flex gap-2">
+                <input
+                  id="serpapi-api-key"
+                  type="password"
+                  disabled={Boolean(draft.serpapi_key_from_env)}
+                  placeholder={
+                    draft.serpapi_key_from_env
+                      ? 'Managed via Cloud Run env var'
+                      : draft.serpapi_key_configured
+                        ? 'Key saved — paste to replace'
+                        : 'Paste SerpApi key'
+                  }
+                  value={draft.serpapi_api_key ?? ''}
+                  onChange={(e) => {
+                    setSaveNotice(null)
+                    setSerpApiTestResult(null)
+                    setDraft({ ...draft, serpapi_api_key: e.target.value })
+                  }}
+                  className="min-h-[44px] flex-1 rounded-[12px] border border-[#03195B]/12 bg-[#FBF9F6] px-3.5 text-xs text-[#03195B] focus:border-[#03195B] focus:outline-none disabled:opacity-60"
+                />
+                <button
+                  type="button"
+                  disabled={testingSerpApi || (!draft.serpapi_api_key && !draft.serpapi_key_configured)}
+                  onClick={handleTestSerpApi}
+                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-[12px] border border-[#03195B]/12 bg-[#FBF9F6] px-4 text-xs font-medium text-[#03195B] hover:border-[#03195B]/30 hover:bg-[#F3EFEA] disabled:opacity-50"
+                >
+                  {testingSerpApi && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />}
+                  <span>Test Key</span>
+                </button>
+              </div>
+            </div>
+
+            {serpApiTestResult && (
+              <div
+                className={`flex items-start gap-2 rounded-[10px] border p-3 text-xs ${
+                  serpApiTestResult.ok
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                    : 'border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]'
+                }`}
+              >
+                {serpApiTestResult.ok ? (
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
+                ) : (
+                  <XCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
+                )}
+                <span>{serpApiTestResult.message}</span>
               </div>
             )}
           </div>

@@ -1291,13 +1291,19 @@ async def run_optimization(
 
     best_opt = top_options[0] if top_options else None
 
-    # --- Step 4c: Live + Historical Price Trend Forecast ---
+    # --- Step 4c: Live Price Context & Optional SerpApi 60-Day Insights ---
     if request.trip_type != "multi-city" and request.scan_date_shifts and best_opt is not None:
+        serpapi_key = (
+            settings.serpapi_api_key
+            if (settings.enable_serpapi_insights or settings.serpapi_key_from_env) and settings.serpapi_api_key
+            else None
+        )
         price_forecast = await build_live_price_forecast(
             client=client,
             request=request,
             best_option=best_opt,
             existing_date_shifts=date_shifts,
+            serpapi_api_key=serpapi_key,
             emit=emit,
         )
 

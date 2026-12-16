@@ -89,6 +89,13 @@ export async function testDuffelToken(apiToken: string): Promise<{ ok: boolean; 
   })
 }
 
+export async function testSerpApiKey(apiKey: string): Promise<{ ok: boolean; message: string }> {
+  return jsonFetch<{ ok: boolean; message: string }>('/api/settings/test-serpapi', {
+    method: 'POST',
+    body: JSON.stringify({ api_key: apiKey }),
+  })
+}
+
 export async function fetchHistory(): Promise<SearchHistoryEntry[]> {
   const data = await jsonFetch<{ items: SearchHistoryEntry[] }>('/api/history')
   return data.items

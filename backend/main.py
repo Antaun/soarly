@@ -20,6 +20,7 @@ from pydantic import BaseModel
 from backend.ai_auditor import test_gemini_key
 from backend.airports import search_airports
 from backend.duffel_client import test_duffel_token
+from backend.serpapi_client import test_serpapi_key
 from backend.alerts import (
     alert_scheduler_loop,
     build_alert_route_label,
@@ -115,6 +116,10 @@ class GeminiTestPayload(BaseModel):
 
 class DuffelTestPayload(BaseModel):
     api_token: str = ""
+
+
+class SerpApiTestPayload(BaseModel):
+    api_key: str = ""
 
 
 class UnlockPayload(BaseModel):
@@ -263,6 +268,13 @@ async def test_gemini(payload: GeminiTestPayload) -> dict:
 async def test_duffel(payload: DuffelTestPayload) -> dict:
     token_to_test = (payload.api_token or "").strip() or (load_settings().duffel_api_token or "")
     ok, message = await test_duffel_token(token_to_test)
+    return {"ok": ok, "message": message}
+
+
+@app.post("/api/settings/test-serpapi")
+async def test_serpapi(payload: SerpApiTestPayload) -> dict:
+    key_to_test = (payload.api_key or "").strip() or (load_settings().serpapi_api_key or "")
+    ok, message = await test_serpapi_key(key_to_test)
     return {"ok": ok, "message": message}
 
 

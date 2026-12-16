@@ -96,6 +96,7 @@ def _mask_secret(secret: str | None) -> str | None:
 def _apply_env_secrets(settings: AppSettings) -> AppSettings:
     env_gemini = (os.getenv("GEMINI_API_KEY") or "").strip()
     env_duffel = (os.getenv("DUFFEL_API_TOKEN") or "").strip()
+    env_serpapi = (os.getenv("SERPAPI_API_KEY") or "").strip()
     updates: dict = {}
     if env_gemini and not settings.gemini_api_key:
         updates["gemini_api_key"] = env_gemini
@@ -103,6 +104,9 @@ def _apply_env_secrets(settings: AppSettings) -> AppSettings:
     if env_duffel and not settings.duffel_api_token:
         updates["duffel_api_token"] = env_duffel
         updates["duffel_token_from_env"] = True
+    if env_serpapi and not settings.serpapi_api_key:
+        updates["serpapi_api_key"] = env_serpapi
+        updates["serpapi_key_from_env"] = True
     return settings.model_copy(update=updates) if updates else settings
 
 
@@ -110,6 +114,7 @@ def redact_settings_for_client(settings: AppSettings) -> AppSettings:
     """Return a client-safe copy of AppSettings with raw secrets stripped."""
     env_gemini = bool((os.getenv("GEMINI_API_KEY") or "").strip())
     env_duffel = bool((os.getenv("DUFFEL_API_TOKEN") or "").strip())
+    env_serpapi = bool((os.getenv("SERPAPI_API_KEY") or "").strip())
     return settings.model_copy(
         update={
             "gemini_api_key": None,
@@ -120,6 +125,10 @@ def redact_settings_for_client(settings: AppSettings) -> AppSettings:
             "duffel_token_configured": bool((settings.duffel_api_token or "").strip()),
             "duffel_token_hint": _mask_secret(settings.duffel_api_token),
             "duffel_token_from_env": env_duffel,
+            "serpapi_api_key": None,
+            "serpapi_key_configured": bool((settings.serpapi_api_key or "").strip()),
+            "serpapi_key_hint": _mask_secret(settings.serpapi_api_key),
+            "serpapi_key_from_env": env_serpapi,
         }
     )
 
@@ -129,6 +138,7 @@ def merge_and_save_settings(incoming: AppSettings) -> AppSettings:
     existing = load_settings()
     env_gemini = (os.getenv("GEMINI_API_KEY") or "").strip()
     env_duffel = (os.getenv("DUFFEL_API_TOKEN") or "").strip()
+    env_serpapi = (os.getenv("SERPAPI_API_KEY") or "").strip()
     use_pg = is_postgres_enabled()
 
     next_gemini = (incoming.gemini_api_key or "").strip() or None
@@ -144,6 +154,12 @@ def merge_and_save_settings(incoming: AppSettings) -> AppSettings:
     elif next_duffel is None and existing.duffel_api_token:
         next_duffel = existing.duffel_api_token
 
+    next_serpapi = (incoming.serpapi_api_key or "").strip() or None
+    if env_serpapi or use_pg:
+        next_serpapi = None
+    elif next_serpapi is None and existing.serpapi_api_key:
+        next_serpapi = existing.serpapi_api_key
+
     to_store = incoming.model_copy(
         update={
             "gemini_api_key": next_gemini,
@@ -154,6 +170,10 @@ def merge_and_save_settings(incoming: AppSettings) -> AppSettings:
             "duffel_token_configured": False,
             "duffel_token_hint": None,
             "duffel_token_from_env": False,
+            "serpapi_api_key": next_serpapi,
+            "serpapi_key_configured": False,
+            "serpapi_key_hint": None,
+            "serpapi_key_from_env": False,
         }
     )
     save_settings(to_store)

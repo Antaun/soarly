@@ -30,7 +30,7 @@ export function OptimizationAngles({ result, onSearchDateShift }: OptimizationAn
   const availableTabs = useMemo<Array<{ id: InsightTab; label: string }>>(() => {
     const tabs: Array<{ id: InsightTab; label: string }> = []
     if (hasDates) tabs.push({ id: 'dates', label: '7-day fare strip' })
-    if (hasForecast) tabs.push({ id: 'forecast', label: 'Price forecast' })
+    if (hasForecast) tabs.push({ id: 'forecast', label: 'Price context' })
     if (hasNearby) tabs.push({ id: 'airports', label: 'Nearby airports' })
     if (hasSplit) {
       tabs.push({
@@ -108,9 +108,13 @@ export function OptimizationAngles({ result, onSearchDateShift }: OptimizationAn
     }
   } else if (activeTab === 'forecast' && forecast) {
     tabHint =
-      forecast.percentile_rank !== null
-        ? `${forecast.percentile_rank}th percentile of 30-day curve · ${forecast.confidence} confidence`
-        : `${forecast.confidence} confidence signal`
+      forecast.insights_source === 'serpapi_google_flights' &&
+      forecast.typical_price_low !== null &&
+      forecast.typical_price_high !== null
+        ? `Google typical: ${formatMoney(forecast.typical_price_low, curr)} – ${formatMoney(forecast.typical_price_high, curr)}`
+        : forecast.percentile_rank !== null
+          ? `${forecast.percentile_rank}th percentile of 30-day window · ${forecast.observed_snapshot_count} tracked`
+          : forecast.position_label || '30-day price context'
   } else if (activeTab === 'airports') {
     if (bestAirport && minOtherAirport && airportDiff > 0) {
       tabHint = `${bestAirport.airport_code} saves ${formatMoney(airportDiff, curr)} door-to-door`
@@ -392,11 +396,14 @@ function PriceForecastPanel({
   onSearchDateShift: (dep: string) => void
 }) {
   const signalLabel =
-    forecast.signal === 'buy_now'
-      ? 'Buy now'
+    forecast.position_label ||
+    (forecast.signal === 'buy_now'
+      ? 'Below 30-day window'
       : forecast.signal === 'wait'
-        ? 'Wait & track'
-        : 'Watch closely'
+        ? 'Above 30-day window'
+        : forecast.signal === 'insufficient_data'
+          ? 'Insufficient data'
+          : 'Near 30-day typical')
 
   const dotCls =
     forecast.signal === 'buy_now'
@@ -404,6 +411,11 @@ function PriceForecastPanel({
       : forecast.signal === 'wait'
         ? 'bg-[#FFA45C]'
         : 'bg-[#5C6784]'
+
+  const basisBadge =
+    forecast.insights_source === 'serpapi_google_flights'
+      ? 'Google 60d history'
+      : `${forecast.forward_curve.length}d window · ${forecast.observed_snapshot_count} tracked`
 
   const curve = forecast.forward_curve
   const width = 660
@@ -441,8 +453,8 @@ function PriceForecastPanel({
               <span className={`h-2 w-2 rounded-full ${dotCls}`} aria-hidden="true" />
               <span>{signalLabel}</span>
             </span>
-            <span className="font-mono text-xs capitalize text-[#5C6784]">
-              {forecast.confidence} confidence
+            <span className="font-mono text-xs text-[#5C6784]">
+              {basisBadge}
             </span>
           </div>
 
@@ -452,17 +464,29 @@ function PriceForecastPanel({
 
         <div className="grid grid-cols-2 gap-3 text-xs tabular-nums">
           <div className="rounded-[8px] border border-[#03195B]/8 bg-white p-3">
-            <div className="text-[#5C6784]">30-day range</div>
+            <div className="text-[#5C6784]">
+              {forecast.typical_price_low !== null && forecast.typical_price_high !== null
+                ? 'Google typical range'
+                : '30-day window range'}
+            </div>
             <div className="mt-1 font-mono font-medium text-[#03195B]">
-              {forecast.window_min !== null && forecast.window_max !== null
-                ? `${formatMoney(forecast.window_min, curr)} – ${formatMoney(forecast.window_max, curr)}`
-                : '—'}
+              {forecast.typical_price_low !== null && forecast.typical_price_high !== null
+                ? `${formatMoney(forecast.typical_price_low, curr)} – ${formatMoney(forecast.typical_price_high, curr)}`
+                : forecast.window_min !== null && forecast.window_max !== null
+                  ? `${formatMoney(forecast.window_min, curr)} – ${formatMoney(forecast.window_max, curr)}`
+                  : '—'}
             </div>
           </div>
           <div className="rounded-[8px] border border-[#03195B]/8 bg-white p-3">
-            <div className="text-[#5C6784]">Best weekday</div>
+            <div className="text-[#5C6784]">
+              {forecast.google_price_history && forecast.google_price_history.length > 0
+                ? 'Historical samples'
+                : 'Best weekday'}
+            </div>
             <div className="mt-1 font-mono font-medium text-[#03195B]">
-              {forecast.cheapest_day_of_week || '—'} · {forecast.observed_snapshot_count} saved
+              {forecast.google_price_history && forecast.google_price_history.length > 0
+                ? `${forecast.google_price_history.length} pts · ${forecast.observed_snapshot_count} saved`
+                : `${forecast.cheapest_day_of_week || '—'} · ${forecast.observed_snapshot_count} saved`}
             </div>
           </div>
         </div>
