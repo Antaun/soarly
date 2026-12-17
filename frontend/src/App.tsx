@@ -615,15 +615,14 @@ export default function App() {
                 )}
 
                 {/* Phone Hero (< 900px) */}
-                <div className="space-y-2 min-[900px]:hidden">
-                  <AircraftWindow variant="phone" />
-                  <div className="px-2 text-center">
-                    <h1 className="text-[24px] font-semibold leading-[1.05] tracking-[-0.025em] text-white">
+                <div className="space-y-3.5 min-[900px]:hidden">
+                  <div className="px-2 pt-2 text-center">
+                    <h1 className="text-[26px] font-semibold leading-[1.08] tracking-[-0.025em] text-white">
                       Up and away,
                       <br />
                       minus the hassle
                     </h1>
-                    <p className="mt-1 text-xs leading-relaxed text-[#CBE9FD]">
+                    <p className="mt-1.5 text-xs leading-relaxed text-[#CBE9FD]">
                       Live flights ranked by total cost — baggage rules &amp; transfers flagged
                     </p>
                   </div>
@@ -669,7 +668,7 @@ export default function App() {
                   </div>
 
                   <div className="min-[900px]:col-span-5 flex justify-end">
-                    <AircraftWindow variant="web" />
+                    <AircraftWindow />
                   </div>
                 </div>
               </div>

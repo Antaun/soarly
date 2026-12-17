@@ -26,11 +26,7 @@ function getLocalWindowTime(): WindowTime {
   return 'night'
 }
 
-interface AircraftWindowProps {
-  variant: 'web' | 'phone'
-}
-
-export function AircraftWindow({ variant }: AircraftWindowProps) {
+export function AircraftWindow() {
   const [activeTime, setActiveTime] = useState<WindowTime>(() => getLocalWindowTime())
   const [locked, setLocked] = useState(false)
 
@@ -77,29 +73,6 @@ export function AircraftWindow({ variant }: AircraftWindowProps) {
       })}
     </div>
   )
-
-  if (variant === 'phone') {
-    return (
-      <div
-        className="mx-auto w-full max-w-[280px] overflow-hidden rounded-full border-[4px] border-[#CBE9FD] bg-[#0B2CB1] shadow-lg"
-        style={{ height: '88px' }}
-      >
-        <div className="relative h-full w-full">
-          {ORDER.map((tod) => (
-            <img
-              key={tod}
-              src={PHOTOS[tod].src}
-              alt={PHOTOS[tod].alt}
-              style={{ objectPosition: '50% 49%' }}
-              className={`soar-window-img absolute inset-0 h-full w-full object-cover ${
-                activeTime === tod ? 'opacity-100' : 'opacity-0'
-              }`}
-            />
-          ))}
-        </div>
-      </div>
-    )
-  }
 
   // Desktop tall pill (520 x 720 max) with exact 3 nested rings: #0B1F66 (20px), #CBE9FD (14px), #6F8FC9 (10px)
   return (
