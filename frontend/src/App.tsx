@@ -24,7 +24,7 @@ import { SearchBar } from './components/SearchBar'
 import { SearchProgress } from './components/SearchProgress'
 import { SettingsView } from './components/SettingsView'
 import { type AppPage, MobileBottomTabBar, TopBar } from './components/TopBar'
-import { TripSummaryPanel } from './components/TripSummaryPanel'
+import { MobileTripSummaryBar, TripSummaryPanel } from './components/TripSummaryPanel'
 import type {
   AppSettings,
   FareAlert,
@@ -771,7 +771,7 @@ export default function App() {
                       </div>
                     )}
 
-                    <div className="grid grid-cols-1 gap-6 min-[900px]:grid-cols-12 min-[900px]:items-start">
+                    <div className="grid grid-cols-1 gap-6 pb-24 min-[900px]:grid-cols-12 min-[900px]:items-start min-[900px]:pb-0">
                       <div className="min-w-0 space-y-6 min-[900px]:col-span-8">
                         <OptimizationAngles
                           result={result}
@@ -793,7 +793,7 @@ export default function App() {
                         />
                       </div>
 
-                      <div className="min-w-0 min-[900px]:col-span-4 min-[900px]:sticky min-[900px]:top-4">
+                      <div className="hidden min-w-0 min-[900px]:col-span-4 min-[900px]:sticky min-[900px]:top-4 min-[900px]:block">
                         <TripSummaryPanel
                           result={result}
                           selectedOptionId={selectedOptionId}
@@ -801,6 +801,12 @@ export default function App() {
                         />
                       </div>
                     </div>
+
+                    <MobileTripSummaryBar
+                      result={result}
+                      selectedOptionId={selectedOptionId}
+                      onCreateAlert={handleCreateAlertFromResult}
+                    />
                   </div>
                 )}
               </>
