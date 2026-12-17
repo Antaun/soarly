@@ -113,7 +113,7 @@ export function AirlineFilter({ selected, onChange }: AirlineFilterProps) {
             left: `${left}px`,
             width: `${popW}px`,
           }}
-          className="z-50 flex max-h-[380px] flex-col rounded-[20px] border border-[#03195B]/12 bg-white p-4 shadow-xl"
+          className="z-50 flex max-h-[380px] flex-col rounded-[20px] border border-[#03195B]/12 bg-white p-4 shadow-[0_12px_32px_rgba(3,25,91,0.12)]"
         >
           <div className="flex items-center justify-between gap-2 pb-2">
             <span className="text-xs font-medium text-[var(--ink-primary)]">

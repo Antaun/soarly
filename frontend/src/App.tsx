@@ -638,7 +638,7 @@ export default function App() {
                       minus the hassle
                     </h1>
                     <p className="mt-4 max-w-lg text-base leading-relaxed text-[#CBE9FD]">
-                      Live fares ranked by real {request.baggage_kg}kg door-to-door cost — bags, airport transfers, and fare forecasts included
+                      Live fares ranked by real {request.baggage_kg}kg door-to-door cost — bags, airport transfers, and price insights included
                     </p>
                     <div className="mt-8">
                       <SearchBar
