@@ -1,11 +1,13 @@
 // Minimal PWA service worker — network-first for navigation, never caches /api/*
-const CACHE_NAME = 'soarly-shell-v2'
+const CACHE_NAME = 'soarly-shell-v3'
 const SHELL_ASSETS = [
   '/',
-  '/manifest.webmanifest',
-  '/icons/icon.svg',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
+  '/manifest.webmanifest?v=2',
+  '/icons/icon.svg?v=2',
+  '/icons/icon-192.png?v=2',
+  '/icons/icon-512.png?v=2',
+  '/icons/icon-192-maskable.png?v=2',
+  '/icons/icon-512-maskable.png?v=2',
   '/icons/soarly-wordmark-on-dark.svg',
   '/icons/soarly-wordmark-on-light.svg',
 ]
