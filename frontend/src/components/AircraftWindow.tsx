@@ -26,11 +26,7 @@ function getLocalWindowTime(): WindowTime {
   return 'night'
 }
 
-interface AircraftWindowProps {
-  variant: 'web' | 'phone'
-}
-
-export function AircraftWindow({ variant }: AircraftWindowProps) {
+export function AircraftWindow() {
   const [activeTime, setActiveTime] = useState<WindowTime>(() => getLocalWindowTime())
   const [locked, setLocked] = useState(false)
 
@@ -77,39 +73,6 @@ export function AircraftWindow({ variant }: AircraftWindowProps) {
       })}
     </div>
   )
-
-  if (variant === 'phone') {
-    return (
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[290px] overflow-hidden min-[900px]:hidden"
-        style={{
-          maskImage:
-            'linear-gradient(180deg, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.62) 48%, rgba(0,0,0,0) 100%)',
-          WebkitMaskImage:
-            'linear-gradient(180deg, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.62) 48%, rgba(0,0,0,0) 100%)',
-        }}
-      >
-        {ORDER.map((tod) => (
-          <img
-            key={tod}
-            src={PHOTOS[tod].src}
-            alt=""
-            className={`soar-window-img absolute inset-0 h-full w-full object-cover object-[50%_42%] saturate-[1.12] ${
-              activeTime === tod ? 'opacity-[0.38]' : 'opacity-0'
-            }`}
-          />
-        ))}
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              'linear-gradient(180deg, rgba(2,15,58,0.48) 0%, rgba(6,30,115,0.22) 50%, rgba(11,44,177,0) 100%)',
-          }}
-        />
-      </div>
-    )
-  }
 
   // Desktop tall pill (520 x 720 max) with exact 3 nested rings: #0B1F66 (20px), #CBE9FD (14px), #6F8FC9 (10px)
   return (
