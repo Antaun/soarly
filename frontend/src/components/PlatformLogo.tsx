@@ -85,13 +85,13 @@ export function PlatformLogo({
         code={airlineCode}
         name={name}
         size={size === 'sm' ? 'sm' : 'md'}
-        className={size === 'md' ? `!h-8 !w-8 !rounded-xl ${className}` : className}
+        className={size === 'md' ? `!h-8 !w-8 !rounded-[12px] ${className}` : className}
       />
     )
   }
 
   const boxSize =
-    size === 'sm' ? 'h-5 w-5 rounded-lg p-0.5' : 'h-8 w-8 rounded-xl p-1'
+    size === 'sm' ? 'h-5 w-5 rounded-[8px] p-0.5' : 'h-8 w-8 rounded-[12px] p-1'
   const textSize = 'text-[11px]'
   const paletteIdx =
     Array.from(name).reduce((sum, ch) => sum + ch.charCodeAt(0), 0) %
@@ -110,16 +110,16 @@ export function PlatformLogo({
 
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center overflow-hidden border border-[var(--border-subtle)] bg-white shadow-2xs ${boxSize} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center overflow-hidden border border-[#E4DFD8] bg-white shadow-2xs ${boxSize} ${className}`}
       title={name}
     >
       <img
         src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(resolvedDomain)}&sz=64`}
         alt={`${name} logo`}
-        loading="lazy"
+        decoding="async"
         referrerPolicy="no-referrer"
         onError={() => setFailed(true)}
-        className="h-full w-full rounded-sm object-contain"
+        className="h-full w-full object-contain"
       />
     </span>
   )

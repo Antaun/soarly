@@ -134,7 +134,7 @@ export function BaggageView({ settings, onSaved }: BaggageViewProps) {
                       },
                     })
                   }}
-                  className="h-4 w-4 rounded accent-[#C2570A]"
+                  className="h-4 w-4 rounded-[8px] accent-[#C2570A]"
                 />
                 <span>Warn on cabin-only basic fares</span>
               </label>
@@ -158,7 +158,7 @@ export function BaggageView({ settings, onSaved }: BaggageViewProps) {
                 key={cat.id}
                 type="button"
                 onClick={() => setCategory(cat.id)}
-                className={`min-h-[40px] shrink-0 cursor-pointer whitespace-nowrap rounded-[10px] border px-3 py-1.5 text-xs font-medium transition-colors ${
+                className={`min-h-[40px] shrink-0 cursor-pointer whitespace-nowrap rounded-[12px] border px-3 py-1.5 text-xs font-medium transition-colors ${
                   category === cat.id
                     ? 'border-[#FFA45C] bg-[#FFF6EE] text-[#03195B]'
                     : 'border-[#03195B]/10 bg-white text-[#4B5E8C] hover:border-[#03195B]/30 hover:text-[#03195B]'
@@ -232,7 +232,7 @@ export function BaggageView({ settings, onSaved }: BaggageViewProps) {
                     <tr key={p.code} className="align-middle hover:bg-[#FBF9F6]/50">
                       <td className="px-4 py-3.5">
                         <div className="flex items-center gap-2.5">
-                          <span className="rounded-[6px] border border-[#03195B]/10 bg-[#F3EFEA] px-2 py-0.5 font-mono font-medium text-[#03195B] tabular-nums">
+                          <span className="rounded-[8px] border border-[#03195B]/10 bg-[#F3EFEA] px-2 py-0.5 font-mono font-medium text-[#03195B] tabular-nums">
                             {p.code}
                           </span>
                           <span className="font-medium text-[#03195B]">{p.name}</span>
@@ -240,7 +240,7 @@ export function BaggageView({ settings, onSaved }: BaggageViewProps) {
                       </td>
                       <td className="px-4 py-3.5 tabular-nums">
                         {p.is_underseat_only_basic ? (
-                          <span className="rounded-[6px] bg-[#FEF2F2] px-2 py-0.5 text-xs font-medium text-[#991B1B]">
+                          <span className="rounded-[8px] bg-[#FEF2F2] px-2 py-0.5 text-xs font-medium text-[#991B1B]">
                             Under-seat only
                           </span>
                         ) : (

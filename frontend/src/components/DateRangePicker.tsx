@@ -205,16 +205,16 @@ export function DateRangePicker({
       {/* Top Status & Controls */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#03195B]/10 pb-3">
         <div className="flex items-center gap-2 text-xs">
-          <Calendar className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.5} />
-          <span className="font-semibold text-[var(--ink-primary)]">
+          <Calendar className="h-4 w-4 text-[#03195B]" strokeWidth={1.5} />
+          <span className="font-semibold text-[#03195B]">
             {tripType === 'one-way'
               ? 'Select departure date'
               : activeField === 'departure'
                 ? 'Select departure date'
                 : 'Select return date'}
           </span>
-          <span className="hidden text-[var(--ink-muted)] sm:inline">·</span>
-          <span className="hidden text-[var(--ink-secondary)] tabular-nums sm:inline">
+          <span className="hidden text-[#5C6784] sm:inline">·</span>
+          <span className="hidden text-[#4B5E8C] tabular-nums sm:inline">
             {departureDate ? formatDateShort(departureDate) : '—'}
             {tripType === 'round-trip' && (
               <>
@@ -230,7 +230,7 @@ export function DateRangePicker({
           type="button"
           onClick={onClose}
           aria-label="Close calendar"
-          className="rounded-full p-1 text-[var(--ink-secondary)] hover:bg-[var(--bg-rail)] hover:text-[var(--ink-primary)]"
+          className="rounded-full p-1 text-[#4B5E8C] hover:bg-[#F3EFEA] hover:text-[#03195B]"
         >
           <X className="h-4 w-4" />
         </button>
@@ -239,14 +239,14 @@ export function DateRangePicker({
       {/* Round-trip Active Field Switcher + Quick Trip Length Chips */}
       {tripType === 'round-trip' && (
         <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex rounded-full border border-[var(--border-subtle)] bg-[var(--bg-rail)] p-1 text-xs">
+          <div className="inline-flex rounded-full border border-[#E4DFD8] bg-[#F3EFEA] p-1 text-xs">
             <button
               type="button"
               onClick={() => onSelectField('departure')}
               className={`rounded-full px-3 py-1 font-semibold transition ${
                 activeField === 'departure'
-                  ? 'bg-[var(--bg-surface)] text-[var(--accent-primary)] shadow-xs'
-                  : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+                  ? 'bg-white text-[#03195B] shadow-xs'
+                  : 'text-[#4B5E8C] hover:text-[#03195B]'
               }`}
             >
               Departure
@@ -256,8 +256,8 @@ export function DateRangePicker({
               onClick={() => onSelectField('return')}
               className={`rounded-full px-3 py-1 font-semibold transition ${
                 activeField === 'return'
-                  ? 'bg-[var(--bg-surface)] text-[var(--accent-primary)] shadow-xs'
-                  : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+                  ? 'bg-white text-[#03195B] shadow-xs'
+                  : 'text-[#4B5E8C] hover:text-[#03195B]'
               }`}
             >
               Return
@@ -265,7 +265,7 @@ export function DateRangePicker({
           </div>
 
           <div className="flex flex-wrap items-center gap-1">
-            <span className="mr-1 text-xs text-[var(--ink-muted)]">Trip:</span>
+            <span className="mr-1 text-xs text-[#5C6784]">Trip:</span>
             {QUICK_DAYS.map((d) => {
               const active = tripDays === d
               return (
@@ -275,8 +275,8 @@ export function DateRangePicker({
                   onClick={() => handleQuickDuration(d)}
                   className={`rounded-full border px-2 py-0.5 text-xs font-medium tabular-nums transition ${
                     active
-                      ? 'border-[var(--accent-primary)] bg-[var(--accent-tint)] text-[var(--accent-primary)]'
-                      : 'border-[var(--border-subtle)] bg-[var(--bg-rail)]/60 text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]'
+                      ? 'border-[#FFA45C] bg-[#FFF6EE] text-[#03195B]'
+                      : 'border-[#E4DFD8] bg-[#FBF9F6] text-[#4B5E8C] hover:border-[#03195B]/25 hover:text-[#03195B]'
                   }`}
                 >
                   {d}d
@@ -305,7 +305,7 @@ export function DateRangePicker({
                     disabled={!canGoPrev}
                     onClick={() => setViewMonth((m) => addMonths(m, -1))}
                     aria-label="Previous month"
-                    className="flex h-7 w-7 items-center justify-center rounded-full border border-[var(--border-subtle)] text-[var(--ink-secondary)] transition hover:bg-[var(--bg-rail)] disabled:cursor-not-allowed disabled:opacity-35"
+                    className="flex h-7 w-7 items-center justify-center rounded-full border border-[#E4DFD8] text-[#4B5E8C] transition hover:bg-[#F3EFEA] disabled:cursor-not-allowed disabled:opacity-35"
                   >
                     <ChevronLeft className="h-4 w-4" />
                   </button>
@@ -313,14 +313,14 @@ export function DateRangePicker({
                   <span className="w-7" />
                 )}
 
-                <span className="text-xs font-semibold text-[var(--ink-primary)]">{monthLabel}</span>
+                <span className="text-xs font-semibold text-[#03195B]">{monthLabel}</span>
 
                 {mIdx === monthsToShow.length - 1 ? (
                   <button
                     type="button"
                     onClick={() => setViewMonth((m) => addMonths(m, 1))}
                     aria-label="Next month"
-                    className="flex h-7 w-7 items-center justify-center rounded-full border border-[var(--border-subtle)] text-[var(--ink-secondary)] transition hover:bg-[var(--bg-rail)]"
+                    className="flex h-7 w-7 items-center justify-center rounded-full border border-[#E4DFD8] text-[#4B5E8C] transition hover:bg-[#F3EFEA]"
                   >
                     <ChevronRight className="h-4 w-4" />
                   </button>
@@ -333,7 +333,7 @@ export function DateRangePicker({
                 {WEEKDAYS.map((wd) => (
                   <div
                     key={wd}
-                    className="py-1 text-xs font-medium text-[var(--ink-muted)]"
+                    className="py-1 text-xs font-medium text-[#5C6784]"
                   >
                     {wd}
                   </div>
@@ -389,7 +389,7 @@ export function DateRangePicker({
                     >
                       {day}
                       {iso === todayISO && !isEndpoint && (
-                        <span className="absolute bottom-1 h-1 w-1 rounded-full bg-[var(--accent-primary)]" />
+                        <span className="absolute bottom-1 h-1 w-1 rounded-full bg-[#03195B]" />
                       )}
                     </button>
                   )
@@ -401,15 +401,15 @@ export function DateRangePicker({
       </div>
 
       {/* Footer */}
-      <div className="mt-3 flex items-center justify-between border-t border-[var(--border-subtle)] pt-2.5 text-xs">
-        <span className="text-[var(--ink-secondary)] tabular-nums">
+      <div className="mt-3 flex items-center justify-between border-t border-[#E4DFD8] pt-2.5 text-xs">
+        <span className="text-[#4B5E8C] tabular-nums">
           {departureDate ? formatDateShort(departureDate) : 'Pick departure'}
           {tripType === 'round-trip' && ` → ${returnDate ? formatDateShort(returnDate) : 'Pick return'}`}
         </span>
         <button
           type="button"
           onClick={onClose}
-          className="rounded-full bg-[var(--ink-primary)] px-4 py-1.5 font-semibold text-white hover:opacity-90"
+          className="rounded-full bg-[#03195B] px-4 py-1.5 font-semibold text-white hover:opacity-90"
         >
           Done
         </button>

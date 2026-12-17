@@ -405,7 +405,7 @@ export default function App() {
   const summaryBarNode =
     activePage === 'search' && (result || loading) ? (
       <div>
-        <div className="flex items-center justify-between gap-2.5 rounded-[18px] border border-[#03195B]/12 bg-white px-3.5 py-2.5 shadow-[0_4px_14px_rgba(15,23,42,0.04)] min-[900px]:rounded-[20px] min-[900px]:px-4 min-[900px]:py-3">
+        <div className="flex items-center justify-between gap-2.5 rounded-[20px] border border-[#03195B]/12 bg-white px-3.5 py-2.5 shadow-[0_4px_14px_rgba(15,23,42,0.04)] min-[900px]:px-4 min-[900px]:py-3">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-[#03195B]">
               <span className="hidden font-mono font-medium min-[900px]:inline">
@@ -473,13 +473,13 @@ export default function App() {
       <div className="soar-home-page-gradient flex min-h-screen items-center justify-center px-4 py-12 text-[#03195B]">
         <form
           onSubmit={handleUnlockSubmit}
-          className="w-full max-w-sm space-y-5 rounded-[24px] bg-white p-7 shadow-[0_18px_50px_rgba(2,15,58,0.18)]"
+          className="w-full max-w-sm space-y-5 rounded-[20px] bg-white p-7 shadow-[0_18px_50px_rgba(2,15,58,0.18)]"
         >
           <div className="space-y-2 text-center">
             <img
               src="/icons/icon-192.png"
               alt="Soarly"
-              className="mx-auto h-14 w-14 rounded-[14px] shadow-sm"
+              className="mx-auto h-14 w-14 rounded-[12px] shadow-sm"
             />
             <img
               src="/icons/soarly-wordmark-on-light.svg"
@@ -518,7 +518,7 @@ export default function App() {
           <button
             type="submit"
             disabled={unlocking || !passcodeInput.trim()}
-            className="soar-apricot-btn inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center rounded-[14px] px-5 text-sm font-semibold text-[#03195B] disabled:opacity-50"
+            className="soar-apricot-btn inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center rounded-[12px] px-5 text-sm font-semibold text-[#03195B] disabled:opacity-50"
           >
             {unlocking ? 'Unlocking' : 'Unlock Soarly'}
           </button>

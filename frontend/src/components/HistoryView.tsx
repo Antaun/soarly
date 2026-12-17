@@ -92,7 +92,7 @@ export function HistoryView({
                     <span className="font-mono text-sm font-semibold text-[#03195B] tabular-nums">
                       {item.origin} → {item.destination}
                     </span>
-                    <span className="rounded-[6px] border border-[#03195B]/10 bg-[#F3EFEA] px-2 py-0.5 text-xs font-medium capitalize text-[#03195B]">
+                    <span className="rounded-[8px] border border-[#03195B]/10 bg-[#F3EFEA] px-2 py-0.5 text-xs font-medium capitalize text-[#03195B]">
                       {item.trip_type}
                     </span>
                     {item.best_airline && (

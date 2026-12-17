@@ -381,7 +381,7 @@ export function HomeFlightStory({
   }, [svgState])
 
   const cardBaseCls =
-    'soar-story-card w-full max-w-[420px] rounded-[22px] bg-white p-6 text-[#03195B] shadow-[0_18px_50px_#020F3A26] sm:p-7'
+    'soar-story-card w-full max-w-[420px] rounded-[20px] bg-white p-6 text-[#03195B] shadow-[0_18px_50px_#020F3A26] sm:p-7'
 
   return (
     <div ref={pageRef} className="soar-home-page-gradient relative overflow-x-clip">
@@ -569,7 +569,7 @@ export function HomeFlightStory({
           <button
             type="button"
             onClick={onScrollToSearch}
-            className="soar-apricot-btn mt-5 inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-[14px] px-6 text-sm font-semibold text-[#03195B]"
+            className="soar-apricot-btn mt-5 inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-[12px] px-6 text-sm font-semibold text-[#03195B]"
           >
             <Search className="h-4 w-4" strokeWidth={1.5} />
             <span>Search flights</span>

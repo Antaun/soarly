@@ -160,7 +160,7 @@ export function SearchBar({
 
   const isHome = variant === 'home'
   const cardCls = isHome
-    ? 'space-y-2 rounded-[24px] bg-[#FBF9F6] p-3.5 text-[#03195B] shadow-[0_18px_50px_rgba(2,15,58,0.16)] sm:p-6 min-[900px]:space-y-3 min-[900px]:rounded-[32px]'
+    ? 'space-y-2 rounded-[20px] bg-[#FBF9F6] p-3.5 text-[#03195B] shadow-[0_18px_50px_rgba(2,15,58,0.16)] sm:p-6 min-[900px]:space-y-3'
     : 'space-y-3 rounded-[20px] border border-[#03195B]/12 bg-white p-4 text-[#03195B] sm:p-5'
 
   return (
@@ -305,7 +305,7 @@ export function SearchBar({
                     data-date-trigger="true"
                     onClick={(e) => openMultiLegPicker(idx, e.currentTarget)}
                     aria-expanded={datePickerField === idx}
-                    className={`flex min-h-[44px] w-full cursor-pointer items-center gap-2 rounded-[14px] border px-3 text-left text-sm font-medium tabular-nums transition-colors ${
+                    className={`flex min-h-[44px] w-full cursor-pointer items-center gap-2 rounded-[12px] border px-3 text-left text-sm font-medium tabular-nums transition-colors ${
                       datePickerField === idx
                         ? 'border-[#FFA45C] bg-[#FBF9F6] text-[#03195B]'
                         : 'border-[#03195B]/12 bg-white text-[#03195B] hover:border-[#03195B]/30'
@@ -323,7 +323,7 @@ export function SearchBar({
                       type="button"
                       aria-label={`Remove flight ${idx + 1}`}
                       onClick={() => removeMultiLeg(idx)}
-                      className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-[14px] border border-[#03195B]/12 bg-white text-[#4B5E8C] hover:border-rose-400 hover:bg-rose-50 hover:text-rose-700"
+                      className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-[12px] border border-[#03195B]/12 bg-white text-[#4B5E8C] hover:border-rose-400 hover:bg-rose-50 hover:text-rose-700"
                     >
                       <Trash2 className="h-4 w-4" strokeWidth={1.5} />
                     </button>
@@ -400,7 +400,7 @@ export function SearchBar({
                   data-date-trigger="true"
                   onClick={() => openDatePicker('departure')}
                   aria-expanded={datePickerField === 'departure'}
-                  className={`flex min-h-[52px] w-full cursor-pointer items-center justify-between rounded-[14px] border px-3.5 text-left text-sm font-medium tabular-nums transition-colors ${
+                  className={`flex min-h-[52px] w-full cursor-pointer items-center justify-between rounded-[12px] border px-3.5 text-left text-sm font-medium tabular-nums transition-colors ${
                     datePickerField === 'departure'
                       ? 'border-[#FFA45C] bg-white text-[#C2570A]'
                       : 'border-[#03195B]/12 bg-white text-[#03195B] hover:border-[#03195B]/30'
@@ -428,7 +428,7 @@ export function SearchBar({
                     data-date-trigger="true"
                     onClick={() => openDatePicker('return')}
                     aria-expanded={datePickerField === 'return'}
-                    className={`flex min-h-[52px] w-full cursor-pointer items-center justify-between rounded-[14px] border px-3.5 text-left text-sm font-medium tabular-nums transition-colors ${
+                    className={`flex min-h-[52px] w-full cursor-pointer items-center justify-between rounded-[12px] border px-3.5 text-left text-sm font-medium tabular-nums transition-colors ${
                       datePickerField === 'return'
                         ? 'border-[#FFA45C] bg-white text-[#C2570A]'
                         : 'border-[#03195B]/12 bg-white text-[#03195B] hover:border-[#03195B]/30'
@@ -454,7 +454,7 @@ export function SearchBar({
                   type="button"
                   onClick={() => setShowTravellersDrawer((v) => !v)}
                   aria-expanded={showTravellersDrawer}
-                  className={`flex min-h-[52px] w-full cursor-pointer items-center justify-between rounded-[14px] border px-3.5 text-left text-sm font-medium tabular-nums transition-colors ${
+                  className={`flex min-h-[52px] w-full cursor-pointer items-center justify-between rounded-[12px] border px-3.5 text-left text-sm font-medium tabular-nums transition-colors ${
                     showTravellersDrawer
                       ? 'border-[#FFA45C] bg-white text-[#C2570A]'
                       : 'border-[#03195B]/12 bg-white text-[#03195B] hover:border-[#03195B]/30'
@@ -485,7 +485,7 @@ export function SearchBar({
                   id={`adults-select-${variant}`}
                   value={request.adults}
                   onChange={(e) => onChange({ ...request, adults: Number(e.target.value) })}
-                  className="min-h-[44px] w-full rounded-[14px] border border-[#03195B]/12 bg-[#FBF9F6] px-3 font-medium text-[#03195B] tabular-nums"
+                  className="min-h-[44px] w-full rounded-[12px] border border-[#03195B]/12 bg-[#FBF9F6] px-3 font-medium text-[#03195B] tabular-nums"
                 >
                   {[1, 2, 3, 4, 5, 6].map((n) => (
                     <option key={n} value={n}>
@@ -511,7 +511,7 @@ export function SearchBar({
                       cabin: e.target.value as SearchRequest['cabin'],
                     })
                   }
-                  className="min-h-[44px] w-full rounded-[14px] border border-[#03195B]/12 bg-[#FBF9F6] px-3 font-medium text-[#03195B]"
+                  className="min-h-[44px] w-full rounded-[12px] border border-[#03195B]/12 bg-[#FBF9F6] px-3 font-medium text-[#03195B]"
                 >
                   <option value="economy">Economy</option>
                   <option value="premium_economy">Premium Economy</option>
@@ -532,7 +532,7 @@ export function SearchBar({
                   id={`bag-select-${variant}`}
                   value={request.baggage_kg}
                   onChange={(e) => onChange({ ...request, baggage_kg: Number(e.target.value) })}
-                  className="min-h-[44px] w-full rounded-[14px] border border-[#03195B]/12 bg-[#FBF9F6] px-3 font-medium text-[#03195B] tabular-nums"
+                  className="min-h-[44px] w-full rounded-[12px] border border-[#03195B]/12 bg-[#FBF9F6] px-3 font-medium text-[#03195B] tabular-nums"
                 >
                   <option value={20}>20kg carry-on / checked</option>
                   <option value={30}>30kg checked bag</option>
@@ -557,7 +557,7 @@ export function SearchBar({
                   max={90}
                   value={tripLength}
                   onChange={(e) => handleTripLengthChange(Number(e.target.value))}
-                  className="min-h-[44px] w-20 rounded-[14px] border border-[#03195B]/12 bg-[#FBF9F6] px-3 text-center font-mono font-medium text-[#03195B] tabular-nums"
+                  className="min-h-[44px] w-20 rounded-[12px] border border-[#03195B]/12 bg-[#FBF9F6] px-3 text-center font-mono font-medium text-[#03195B] tabular-nums"
                 />
               </div>
             )}
@@ -675,7 +675,7 @@ export function SearchBar({
         {validationError && (
           <div
             role="alert"
-            className="flex items-start gap-2.5 rounded-[14px] border border-rose-300 bg-rose-50 px-4 py-3 text-xs text-rose-900"
+            className="flex items-start gap-2.5 rounded-[12px] border border-rose-300 bg-rose-50 px-4 py-3 text-xs text-rose-900"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
             <div>
@@ -692,7 +692,7 @@ export function SearchBar({
           className={`${
             isHome
               ? 'soar-apricot-home-btn h-16 rounded-[20px] text-base'
-              : 'soar-apricot-btn min-h-[48px] rounded-[14px] text-sm'
+              : 'soar-apricot-btn min-h-[48px] rounded-[12px] text-sm'
           } flex w-full cursor-pointer items-center justify-center gap-2 font-semibold text-[#03195B] disabled:cursor-not-allowed disabled:opacity-60`}
         >
           {loading && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />}

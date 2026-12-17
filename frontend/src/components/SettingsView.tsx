@@ -273,7 +273,7 @@ export function SettingsView({
                   maxLength={3}
                   value={draft.defaults.origin}
                   onChange={(e) => updateDefaults({ origin: e.target.value.toUpperCase() })}
-                  className="min-h-[44px] w-full rounded-[10px] border border-[#03195B]/12 bg-[#FBF9F6] px-3.5 font-mono font-semibold uppercase text-[#03195B] tabular-nums focus:border-[#03195B] focus:outline-none"
+                  className="min-h-[44px] w-full rounded-[12px] border border-[#03195B]/12 bg-[#FBF9F6] px-3.5 font-mono font-semibold uppercase text-[#03195B] tabular-nums focus:border-[#03195B] focus:outline-none"
                 />
               </div>
 
@@ -322,19 +322,19 @@ export function SettingsView({
                   onChange={(e) =>
                     updateDefaults({ baggage_kg: Math.max(0, Math.min(40, Number(e.target.value) || 0)) })
                   }
-                  className="min-h-[44px] w-full rounded-[10px] border border-[#03195B]/12 bg-[#FBF9F6] px-3.5 font-semibold text-[#03195B] tabular-nums focus:border-[#03195B] focus:outline-none"
+                  className="min-h-[44px] w-full rounded-[12px] border border-[#03195B]/12 bg-[#FBF9F6] px-3.5 font-semibold text-[#03195B] tabular-nums focus:border-[#03195B] focus:outline-none"
                 />
               </div>
             </div>
 
-            <label className="flex min-h-[44px] cursor-pointer items-start gap-2.5 rounded-[10px] border border-[#03195B]/12 bg-[#FBF9F6] p-3.5">
+            <label className="flex min-h-[44px] cursor-pointer items-start gap-2.5 rounded-[12px] border border-[#03195B]/12 bg-[#FBF9F6] p-3.5">
               <input
                 type="checkbox"
                 checked={draft.defaults.include_estimated_bag_fees}
                 onChange={(e) =>
                   updateDefaults({ include_estimated_bag_fees: e.target.checked })
                 }
-                className="mt-0.5 h-4 w-4 rounded accent-[#C2570A]"
+                className="mt-0.5 h-4 w-4 rounded-[8px] accent-[#C2570A]"
               />
               <div>
                 <div className="font-semibold text-[#03195B]">
@@ -346,14 +346,14 @@ export function SettingsView({
               </div>
             </label>
 
-            <label className="flex min-h-[44px] cursor-pointer items-start gap-2.5 rounded-[10px] border border-[#03195B]/12 bg-[#FBF9F6] p-3.5">
+            <label className="flex min-h-[44px] cursor-pointer items-start gap-2.5 rounded-[12px] border border-[#03195B]/12 bg-[#FBF9F6] p-3.5">
               <input
                 type="checkbox"
                 checked={draft.defaults.conservative_basic_bag_buffer}
                 onChange={(e) =>
                   updateDefaults({ conservative_basic_bag_buffer: e.target.checked })
                 }
-                className="mt-0.5 h-4 w-4 rounded accent-[#C2570A]"
+                className="mt-0.5 h-4 w-4 rounded-[8px] accent-[#C2570A]"
               />
               <div>
                 <div className="font-semibold text-[#03195B]">
@@ -373,12 +373,12 @@ export function SettingsView({
             </h2>
 
             <div className="space-y-2.5">
-              <label className="flex min-h-[44px] cursor-pointer items-start gap-2.5 rounded-[10px] border border-[#03195B]/8 bg-[#FBF9F6] p-3.5">
+              <label className="flex min-h-[44px] cursor-pointer items-start gap-2.5 rounded-[12px] border border-[#03195B]/8 bg-[#FBF9F6] p-3.5">
                 <input
                   type="checkbox"
                   checked={draft.defaults.prioritize_nonstop}
                   onChange={(e) => updateDefaults({ prioritize_nonstop: e.target.checked })}
-                  className="mt-0.5 h-4 w-4 rounded accent-[#C2570A]"
+                  className="mt-0.5 h-4 w-4 rounded-[8px] accent-[#C2570A]"
                 />
                 <div>
                   <div className="font-semibold text-[#03195B]">
@@ -390,12 +390,12 @@ export function SettingsView({
                 </div>
               </label>
 
-              <label className="flex min-h-[44px] cursor-pointer items-start gap-2.5 rounded-[10px] border border-[#03195B]/8 bg-[#FBF9F6] p-3.5">
+              <label className="flex min-h-[44px] cursor-pointer items-start gap-2.5 rounded-[12px] border border-[#03195B]/8 bg-[#FBF9F6] p-3.5">
                 <input
                   type="checkbox"
                   checked={draft.defaults.include_layovers}
                   onChange={(e) => updateDefaults({ include_layovers: e.target.checked })}
-                  className="mt-0.5 h-4 w-4 rounded accent-[#C2570A]"
+                  className="mt-0.5 h-4 w-4 rounded-[8px] accent-[#C2570A]"
                 />
                 <div>
                   <div className="font-semibold text-[#03195B]">
@@ -442,7 +442,7 @@ export function SettingsView({
                       max_layover_hours: Math.max(1, Math.min(24, Number(e.target.value) || 5)),
                     })
                   }
-                  className="min-h-[44px] w-full rounded-[10px] border border-[#03195B]/12 bg-[#FBF9F6] px-3.5 font-semibold text-[#03195B] tabular-nums focus:border-[#03195B] focus:outline-none"
+                  className="min-h-[44px] w-full rounded-[12px] border border-[#03195B]/12 bg-[#FBF9F6] px-3.5 font-semibold text-[#03195B] tabular-nums focus:border-[#03195B] focus:outline-none"
                 />
               </div>
 
@@ -464,7 +464,7 @@ export function SettingsView({
                       ),
                     })
                   }
-                  className="min-h-[44px] w-full rounded-[10px] border border-[#03195B]/12 bg-[#FBF9F6] px-3.5 font-semibold text-[#03195B] tabular-nums focus:border-[#03195B] focus:outline-none"
+                  className="min-h-[44px] w-full rounded-[12px] border border-[#03195B]/12 bg-[#FBF9F6] px-3.5 font-semibold text-[#03195B] tabular-nums focus:border-[#03195B] focus:outline-none"
                 />
               </div>
             </div>
@@ -540,7 +540,7 @@ export function SettingsView({
               {draft.defaults.nearby_origin_airports.map((item, idx) => (
                 <div
                   key={item.code}
-                  className="grid grid-cols-12 items-center gap-2 rounded-[10px] border border-[#03195B]/8 bg-[#FBF9F6] p-3"
+                  className="grid grid-cols-12 items-center gap-2 rounded-[12px] border border-[#03195B]/8 bg-[#FBF9F6] p-3"
                 >
                   <label className="col-span-4 flex min-h-[44px] cursor-pointer items-center gap-2 font-mono font-semibold text-[#03195B]">
                     <input
@@ -674,7 +674,7 @@ export function SettingsView({
 
             {testResult && (
               <div
-                className={`flex items-start gap-2 rounded-[10px] border p-3 text-xs ${
+                className={`flex items-start gap-2 rounded-[12px] border p-3 text-xs ${
                   testResult.ok
                     ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
                     : 'border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]'
@@ -773,7 +773,7 @@ export function SettingsView({
 
             {duffelTestResult && (
               <div
-                className={`flex items-start gap-2 rounded-[10px] border p-3 text-xs ${
+                className={`flex items-start gap-2 rounded-[12px] border p-3 text-xs ${
                   duffelTestResult.ok
                     ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
                     : 'border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]'
@@ -873,7 +873,7 @@ export function SettingsView({
 
             {serpApiTestResult && (
               <div
-                className={`flex items-start gap-2 rounded-[10px] border p-3 text-xs ${
+                className={`flex items-start gap-2 rounded-[12px] border p-3 text-xs ${
                   serpApiTestResult.ok
                     ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
                     : 'border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]'
