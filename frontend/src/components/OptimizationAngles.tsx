@@ -415,7 +415,7 @@ function PriceForecastPanel({
   const basisBadge =
     forecast.insights_source === 'serpapi_google_flights'
       ? 'Google 60d history'
-      : `${forecast.forward_curve.length}d window · ${forecast.observed_snapshot_count} tracked`
+      : `${forecast.forward_curve.length}-day window · ${forecast.observed_snapshot_count} saved`
 
   const curve = forecast.forward_curve
   const width = 660
@@ -580,7 +580,7 @@ function PriceForecastPanel({
           </div>
         ) : (
           <div className="rounded-[10px] border border-dashed border-[#03195B]/15 bg-[#FBF9F6] p-4 text-center text-xs text-[#5C6784]">
-            Live forward curve returned {coords.length} date point(s). Recorded snapshots plot as alert checks run.
+            Showing prices across {coords.length} upcoming dates. Tracked prices appear here as alerts run.
           </div>
         )}
       </div>

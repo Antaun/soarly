@@ -147,7 +147,7 @@ export function AirlineFilter({ selected, onChange }: AirlineFilterProps) {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Airline or IATA code"
+              placeholder="Airline name or code"
               className="min-h-[44px] w-full rounded-[14px] border border-[#03195B]/12 bg-[#FBF9F6] pl-9 pr-3 text-xs text-[#03195B] placeholder:text-[#4B5E8C] focus:border-[#03195B] focus:outline-none"
             />
           </div>

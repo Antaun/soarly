@@ -8,16 +8,16 @@ interface SearchProgressProps {
 }
 
 const STEP_COPY: Record<string, { message: string; pct: number }> = {
-  exact: { message: 'Checking live nonstop fares', pct: 20 },
-  dates: { message: 'Scanning ±3 nearby dates for cheaper fares', pct: 38 },
+  exact: { message: 'Checking direct flights', pct: 20 },
+  dates: { message: 'Checking nearby dates for lower prices', pct: 38 },
   nearby: { message: 'Comparing nearby airports & transfers', pct: 56 },
-  split: { message: 'Testing round-trip vs two one-way tickets', pct: 70 },
-  audit: { message: 'Auditing door-to-door totals & 20kg bag rules', pct: 78 },
-  duffel: { message: 'Fetching live checked-bag prices via Duffel', pct: 84 },
-  platforms: { message: 'Comparing live prices across booking platforms', pct: 89 },
-  forecast: { message: 'Analyzing 30-day price curve & historical snapshots', pct: 92 },
-  recommend: { message: 'Ranking top picks', pct: 96 },
-  ai: { message: 'Finalizing travel tip', pct: 98 },
+  split: { message: 'Comparing return vs two one-way tickets', pct: 70 },
+  audit: { message: 'Adding baggage and transfer costs', pct: 78 },
+  duffel: { message: 'Checking airline baggage prices', pct: 84 },
+  platforms: { message: 'Comparing booking sites', pct: 89 },
+  forecast: { message: 'Comparing against recent prices', pct: 92 },
+  recommend: { message: 'Ranking best flights', pct: 96 },
+  ai: { message: 'Writing trip summary', pct: 98 },
 }
 
 export function SearchProgress({ steps, origin, destination }: SearchProgressProps) {

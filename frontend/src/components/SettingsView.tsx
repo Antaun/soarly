@@ -217,7 +217,7 @@ export function SettingsView({
     try {
       const saved = await saveSettings(draft)
       onSaved(saved)
-      setSaveNotice('Saved standing defaults')
+      setSaveNotice('Preferences saved')
     } catch (err) {
       setSaveNotice(err instanceof Error ? err.message : 'Save failed')
     } finally {
@@ -232,7 +232,7 @@ export function SettingsView({
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-[16px] border border-[#03195B]/10 bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:p-6">
         <div>
           <h1 className="hidden text-[26px] font-medium tracking-[-0.02em] text-[#03195B] min-[900px]:block min-[900px]:text-[32px]">
-            Standing defaults &amp; guardrails
+            Search preferences
           </h1>
           <p className="text-xs text-[#4B5E8C] min-[900px]:mt-1">
             Applied automatically to every search
@@ -249,7 +249,7 @@ export function SettingsView({
             onClick={handleSave}
             className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-[12px] bg-[#FFA45C] px-5 text-xs font-medium text-[#03195B] transition-colors hover:bg-[#F59347] disabled:opacity-60"
           >
-            <span>{saving ? 'Saving' : 'Save defaults'}</span>
+            <span>{saving ? 'Saving' : 'Save'}</span>
           </button>
         </div>
       </div>
@@ -265,7 +265,7 @@ export function SettingsView({
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               <div>
                 <label htmlFor="default-origin" className="mb-1 block font-semibold text-[#4B5E8C]">
-                  Default origin (IATA)
+                  Home airport
                 </label>
                 <input
                   id="default-origin"
@@ -357,10 +357,10 @@ export function SettingsView({
               />
               <div>
                 <div className="font-semibold text-[#03195B]">
-                  Conservative Basic / Lite baggage flag &amp; buffer
+                  Warn on cabin-only basic fares
                 </div>
                 <p className="mt-0.5 text-xs leading-relaxed text-[#4B5E8C]">
-                  Flags carriers whose lowest live fare may be cabin-only (IX Xpress Lite, 6E Light, EY Basic, TK EcoFly) — and adds a buffer when estimated bag fees are enabled.
+                  Flags airlines whose cheapest fare may exclude checked bags (like Air India Express Lite or IndiGo Light).
                 </p>
               </div>
             </label>
@@ -369,7 +369,7 @@ export function SettingsView({
           {/* 2. Layover & Ranking Guardrails */}
           <div className="space-y-4 rounded-[16px] border border-[#03195B]/10 bg-white p-4 text-xs shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:p-6">
             <h2 className="text-base font-semibold text-[#03195B]">
-              Layover &amp; ranking guardrails
+              Layovers &amp; ranking
             </h2>
 
             <div className="space-y-2.5">
@@ -611,10 +611,10 @@ export function SettingsView({
                 }`}
                 aria-hidden="true"
               />
-              <span>Optional Gemini 3.8 Flash audit</span>
+              <span>AI trip summaries (Gemini)</span>
             </h2>
             <p className="leading-relaxed text-[#4B5E8C]">
-              When enabled, Gemini 3.8 Flash synthesizes your 3 recommendation picks strictly from verified live results (never inventing prices or schedules).
+              Writes a short plain-English summary of your top flights using only live results.
             </p>
 
             <label className="flex min-h-[44px] cursor-pointer items-center gap-2 font-semibold text-[#03195B]">
@@ -627,7 +627,7 @@ export function SettingsView({
                 }}
                 className="h-4 w-4 accent-[#C2570A]"
               />
-              <span>Enable Gemini 3.8 Flash recommendation refinement</span>
+              <span>Enable AI trip summaries</span>
             </label>
 
             <div>
@@ -637,7 +637,7 @@ export function SettingsView({
                 </label>
                 {draft.gemini_key_configured && (
                   <span className="font-mono text-xs font-medium text-emerald-700">
-                    {draft.gemini_key_from_env ? 'Env var' : 'Saved'} ({draft.gemini_key_hint || 'configured'})
+                    {draft.gemini_key_from_env ? 'Server' : 'Saved'} ({draft.gemini_key_hint || 'configured'})
                   </span>
                 )}
               </div>
@@ -648,7 +648,7 @@ export function SettingsView({
                   disabled={Boolean(draft.gemini_key_from_env)}
                   placeholder={
                     draft.gemini_key_from_env
-                      ? 'Managed via Cloud Run env var'
+                      ? 'Configured on server'
                       : draft.gemini_key_configured
                         ? 'Key saved — paste to replace'
                         : 'Paste Gemini API key (AIza...)'
@@ -700,10 +700,10 @@ export function SettingsView({
                 }`}
                 aria-hidden="true"
               />
-              <span>Duffel live baggage &amp; fare families</span>
+              <span>Live airline bag prices (Duffel)</span>
             </h2>
             <p className="leading-relaxed text-[#4B5E8C]">
-              Fetches live checked-bag add-on prices and fare-family inclusions directly from airlines via Duffel API v2. Free sandbox tokens (<code>duffel_test_</code>) or live tokens (<code>duffel_live_</code>) are available at{' '}
+              Checks live checked-bag prices directly from airlines. Get a free key at{' '}
               <a
                 href="https://duffel.com"
                 target="_blank"
@@ -725,7 +725,7 @@ export function SettingsView({
                 }}
                 className="h-4 w-4 accent-[#C2570A]"
               />
-              <span>Enable live checked-bag pricing via Duffel</span>
+              <span>Enable live airline bag prices</span>
             </label>
 
             <div>
@@ -735,7 +735,7 @@ export function SettingsView({
                 </label>
                 {draft.duffel_token_configured && (
                   <span className="font-mono text-xs font-medium text-emerald-700">
-                    {draft.duffel_token_from_env ? 'Env var' : 'Saved'} ({draft.duffel_token_hint || 'configured'})
+                    {draft.duffel_token_from_env ? 'Server' : 'Saved'} ({draft.duffel_token_hint || 'configured'})
                   </span>
                 )}
               </div>
@@ -746,7 +746,7 @@ export function SettingsView({
                   disabled={Boolean(draft.duffel_token_from_env)}
                   placeholder={
                     draft.duffel_token_from_env
-                      ? 'Managed via Cloud Run env var'
+                      ? 'Configured on server'
                       : draft.duffel_token_configured
                         ? 'Token saved — paste to replace'
                         : 'duffel_live_... or duffel_test_...'
@@ -800,10 +800,10 @@ export function SettingsView({
                 }`}
                 aria-hidden="true"
               />
-              <span>Google Flights Price Insights (SerpApi)</span>
+              <span>60-day price history (SerpApi)</span>
             </h2>
             <p className="leading-relaxed text-[#4B5E8C]">
-              Optionally fetches Google Flights&apos; real 60-day historical price range and low/typical/high rating (cached 6h per route; free tier includes 250 searches/month at{' '}
+              Shows Google Flights&apos; 60-day typical price range (250 free searches/month at{' '}
               <a
                 href="https://serpapi.com"
                 target="_blank"
@@ -812,7 +812,7 @@ export function SettingsView({
               >
                 serpapi.com
               </a>
-              ). Falls back to Soarly&apos;s 30-day window and tracked snapshots when disabled.
+              ).
             </p>
 
             <label className="flex min-h-[44px] cursor-pointer items-center gap-2 font-medium text-[#03195B]">
@@ -825,7 +825,7 @@ export function SettingsView({
                 }}
                 className="h-4 w-4 accent-[#C2570A]"
               />
-              <span>Enable Google Flights 60-day Price Insights</span>
+              <span>Enable 60-day price history</span>
             </label>
 
             <div>
@@ -835,7 +835,7 @@ export function SettingsView({
                 </label>
                 {draft.serpapi_key_configured && (
                   <span className="font-mono text-xs font-medium text-emerald-700">
-                    {draft.serpapi_key_from_env ? 'Env var' : 'Saved'} ({draft.serpapi_key_hint || 'configured'})
+                    {draft.serpapi_key_from_env ? 'Server' : 'Saved'} ({draft.serpapi_key_hint || 'configured'})
                   </span>
                 )}
               </div>
@@ -846,7 +846,7 @@ export function SettingsView({
                   disabled={Boolean(draft.serpapi_key_from_env)}
                   placeholder={
                     draft.serpapi_key_from_env
-                      ? 'Managed via Cloud Run env var'
+                      ? 'Configured on server'
                       : draft.serpapi_key_configured
                         ? 'Key saved — paste to replace'
                         : 'Paste SerpApi key'
