@@ -22,7 +22,7 @@ from pydantic import BaseModel
 from backend.ai_auditor import test_gemini_key
 from backend.airports import search_airports
 from backend.duffel_client import test_duffel_token
-from backend.serpapi_client import test_serpapi_key
+from backend.serpapi_client import fetch_serpapi_booking_options, test_serpapi_key
 from backend.alerts import (
     alert_scheduler_loop,
     build_alert_route_label,
@@ -342,19 +342,39 @@ async def test_serpapi(payload: SerpApiTestPayload) -> dict:
 
 @app.post("/api/flight/booking-options")
 async def flight_booking_options(payload: BookingOptionsRequest) -> dict:
-    opts = await _client.fetch_booking_options(
-        origin_airport=payload.origin_airport,
-        destination_airport=payload.destination_airport,
-        departure_date=payload.departure_date,
-        return_date=payload.return_date,
-        adults=payload.adults,
-        cabin=payload.cabin,
-        currency=payload.currency,
-        outbound_legs=payload.outbound_legs,
-        return_legs=payload.return_legs,
-    )
+    settings = load_settings()
+    serpapi_key = (settings.serpapi_api_key or "").strip()
+    source = "google_flights"
+    opts = []
+    if serpapi_key:
+        opts = await fetch_serpapi_booking_options(
+            api_key=serpapi_key,
+            origin_airport=payload.origin_airport,
+            destination_airport=payload.destination_airport,
+            departure_date=payload.departure_date,
+            return_date=payload.return_date,
+            adults=payload.adults,
+            cabin=payload.cabin,
+            currency=payload.currency,
+            outbound_legs=payload.outbound_legs,
+            return_legs=payload.return_legs,
+        )
+        source = "serpapi"
+    if not opts:
+        opts = await _client.fetch_booking_options(
+            origin_airport=payload.origin_airport,
+            destination_airport=payload.destination_airport,
+            departure_date=payload.departure_date,
+            return_date=payload.return_date,
+            adults=payload.adults,
+            cabin=payload.cabin,
+            currency=payload.currency,
+            outbound_legs=payload.outbound_legs,
+            return_legs=payload.return_legs,
+        )
     return {
         "options": [o.model_dump(mode="json") for o in opts],
+        "source": source,
         "fetched_at": utc_now_iso(),
     }
 

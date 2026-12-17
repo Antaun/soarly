@@ -793,6 +793,9 @@ export default function App() {
                           result={result}
                           selectedOptionId={selectedOptionId}
                           onSelectOption={setSelectedOptionId}
+                          serpApiEnabled={Boolean(
+                            settings?.serpapi_key_configured || settings?.serpapi_api_key,
+                          )}
                         />
                       </div>
 
