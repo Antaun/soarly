@@ -54,9 +54,9 @@ Every flight card separates costs into three explicit states instead of hiding a
 
 - **Confidence-Based Cost Breakdown:** Every itinerary displays its verified subtotal, cost-completeness score, and explicit **Not included** disclosures (such as seat selection or unverified bag charges).
 - **Transfer & Arrival Risk Detection:** Flags unprotected split tickets, checked-bag recheck requirements, immigration/visa exposure, airport changes, overnight layovers, and tight connections—automatically demoting high-risk itineraries from the **Best** pick.
-- **Deterministic Multi-Factor Ranking:** Ranks flights using currency-independent normalized weights across price, travel time, baggage, and itinerary risk, with presets in Settings (**Balanced**, **Lowest Price**, **Fastest & Direct**, **Safest & Protected**). Optional Gemini AI is strictly limited to plain-English explanations and can never invent prices or override ranked winners.
-- **Multi-Angle Live Search:** Checks exact dates, ±3-day midweek shifts, nearby origin airports (`SHJ` / `DXB` / `DWC` / `AUH`), round-trip vs. 2× one-way splits, and 2–5 leg multi-city routes in parallel.
-- **Honest Price Context & Optional Google Flights Insights:** When configured with a free SerpApi key, Soarly displays Google Flights' `Low` / `Typical` / `High` range and ~60-day history (cached 6 hours per route/date). Without SerpApi, Soarly shows honest **Price context** (`Below 30-day window`, `Near 30-day typical`, `Above 30-day window`, or `Insufficient data`) rather than speculative buy/wait predictions.
+- **Deterministic Multi-Factor Ranking:** Ranks flights using currency-independent normalized weights across price, travel time, baggage, and itinerary risk, with presets in Settings (**Balanced**, **Lowest Price**, **Fastest & Direct**, **Safest & Protected**). When bag fees are unknown, ranking internally adds documented carrier bag estimates (scaled by passenger count) and labels those cards **"Ranked with est. bag fee"** while keeping displayed fares uninflated. Optional Gemini AI is strictly limited to plain-English explanations and can never invent prices or override ranked winners.
+- **Multi-Angle Live Search:** Checks exact dates, ±3-day midweek shifts, nearby origin airports (`SHJ` / `DXB` / `DWC` / `AUH`), round-trip vs. 2× one-way splits, and 2–5 leg multi-city routes in parallel, deduplicating repetitive same-airline/same-price rows from top picks.
+- **Honest Price Context & On-Demand Partner Quotes:** When configured with a free SerpApi key, Soarly can display Google Flights' `Low` / `Typical` / `High` range, ~60-day history (when enabled in Settings), and on-demand live airline + OTA partner prices via the **"Check partner prices"** button (6-hour cache per itinerary). Without SerpApi, Soarly shows honest **Price context** scoped by departure date, cabin, trip type, and passenger count.
 - **Automated Fare-Drop Alerts:** Track any route's door-to-door total with scheduled background checks, in-app banners, and desktop notifications.
 - **Installable Mobile PWA:** Responsive mobile layout with an expanding rounded-full bottom dock, floating trip summary bar, slide-up boarding-pass sheet, and Add-to-Home-Screen support on iOS and Android.
 
@@ -112,9 +112,9 @@ flowchart LR
     AL --> STORE
 ```
 
-- **Stateless Web Tier & Persistence:** When `DATABASE_URL` is configured (e.g., Neon or Supabase PostgreSQL), shared state (`fare_alerts`, `price_snapshots`, `search_history`, and non-secret `app_settings`) persists in PostgreSQL via a pooled `psycopg` v3 repository ([backend/db.py](backend/db.py)). Local development without `DATABASE_URL` falls back automatically to atomic JSON files (`os.replace`). Per-device display/form preferences stay in `localStorage`.
+- **Stateless Web Tier & Neon PostgreSQL Persistence:** Soarly runs on **Neon Serverless PostgreSQL** via a pooled `psycopg` v3 repository ([backend/db.py](backend/db.py)) using Neon's `-pooler` `DATABASE_URL` (auto-creating `app_settings`, `search_history`, `price_snapshots`, and `fare_alerts` on startup). Local development automatically loads `DATABASE_URL` from `.env.local` (pulled via `neon deploy`), falling back to atomic JSON (`os.replace`) when no database is configured. Per-device display/form preferences stay in `localStorage`.
 - **Decoupled, Idempotent Alert Checks:** The in-process scheduler auto-disables on Cloud Run (`K_SERVICE` or `SOARLY_DISABLE_SCHEDULER=1`). Production alert checks run via Google Cloud Scheduler calling `POST /api/alerts/check-due` (`X-Soarly-Cron-Secret`), claiming due alerts atomically via `SELECT ... FOR UPDATE SKIP LOCKED` with a 5-minute lock TTL.
-- **Security & Secret Redaction:** Optional `SOARLY_ACCESS_CODE` gates all `/api/*` routes with an HMAC-SHA256 `HttpOnly` cookie and per-IP sliding-window brute-force rate limiting (`5` failed attempts / `15 min` → `429`). API keys (`GEMINI_API_KEY`, `DUFFEL_API_TOKEN`, `SERPAPI_API_KEY`) are environment-managed, never written to Postgres, and redacted from all HTTP responses.
+- **Security & Container Hardening:** `SOARLY_ACCESS_CODE` gates all `/api/*` routes with an HMAC-SHA256 `HttpOnly` cookie and per-IP sliding-window brute-force rate limiting (`5` failed attempts / `15 min` → `429`) on both `/api/auth/unlock` and the `x-soarly-code` header, using the rightmost proxy-appended `X-Forwarded-For` IP. API keys (`GEMINI_API_KEY`, `DUFFEL_API_TOKEN`, `SERPAPI_API_KEY`) are environment-managed, never written to Postgres, and fully stripped (zero partial key hints) from all responses. Production disables `/docs` and `/openapi.json`, sends `Content-Security-Policy` and HTTPS `Strict-Transport-Security` headers, and runs the Docker container as non-root `appuser` from pinned `uv.lock` dependencies.
 - **Structured Observability:** [backend/observability.py](backend/observability.py) emits single-line JSON metrics (`search_completed`, `search_failed`, `alert_check_batch`, `auth_unlock_rate_limited`) with latency, offer counts, verified-baggage %, and error types—automatically parsed into structured fields by Google Cloud Logging.
 
 ---
@@ -143,10 +143,10 @@ flowchart LR
 1. In **Google Cloud Console → Cloud Run → Create Service**, select **Continuously deploy from a repository (GitHub)** with **Build Type: Dockerfile** (`/Dockerfile`).
 2. Choose a Tier 1 free-tier region (e.g., `europe-west1`), **Request-based billing**, **Min instances: `0`**, **Max instances: `2`**, **Container port: `8080`**, **Request timeout: `300s`**, and **Allow unauthenticated invocations**.
 3. Under **Containers → Variables & Secrets**, configure:
-   - `DATABASE_URL` — PostgreSQL connection string (tables auto-create on startup)
+   - `DATABASE_URL` — Neon pooled PostgreSQL connection string (`-pooler`, tables auto-create on startup)
    - `SOARLY_CRON_SECRET` — shared secret for Cloud Scheduler calling `POST /api/alerts/check-due`
-   - `SOARLY_ACCESS_CODE` — optional shared family passcode
-   - `SERPAPI_API_KEY` — optional SerpApi key for Google Flights `price_insights`
+   - `SOARLY_ACCESS_CODE` — shared family passcode (required to protect settings, history, alerts, and API quotas)
+   - `SERPAPI_API_KEY` — optional SerpApi key for 60-day Google Flights price insights & on-demand partner quotes
    - `GEMINI_API_KEY` — optional Gemini 3.8 Flash explanation-only narrative
    - `DUFFEL_API_TOKEN` — optional Duffel API v2 live checked-bag pricing
 4. *(Optional)* In **Cloud Scheduler → Create Job**, schedule an HTTP `POST` to `https://<your-service>.run.app/api/alerts/check-due` (e.g. `*/30 * * * *`) with header `X-Soarly-Cron-Secret: <SOARLY_CRON_SECRET>`.
@@ -165,13 +165,16 @@ Open **http://127.0.0.1:8765**.
 
 ### Local Development (Python 3.12+ & Node.js 20+)
 ```bash
-# 1. Build the React frontend
+# 1. Optional: pull Neon Postgres DATABASE_URL into .env.local
+neon deploy
+
+# 2. Build the React frontend
 cd frontend
 npm ci
 npm run build
 cd ..
 
-# 2. Start FastAPI (serves API + built SPA)
+# 3. Start FastAPI (auto-loads .env.local and serves API + built SPA)
 .venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8765
 ```
 
