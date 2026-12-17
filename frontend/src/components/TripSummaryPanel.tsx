@@ -476,8 +476,8 @@ export function MobileTripSummaryBar({
 
   return (
     <>
-      {/* Floating Compact Navy Docked Summary Bar above MobileBottomTabBar */}
-      <div className="fixed inset-x-3 bottom-[calc(64px+env(safe-area-inset-bottom))] z-30 min-[900px]:hidden">
+      {/* Floating Compact Navy Docked Summary Bar aligned above MobileBottomTabBar */}
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(82px+env(safe-area-inset-bottom))] z-30 px-3 min-[900px]:hidden">
         <div
           role="button"
           tabIndex={0}
@@ -490,7 +490,7 @@ export function MobileTripSummaryBar({
           }}
           aria-haspopup="dialog"
           aria-expanded={open}
-          className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-[16px] bg-[#03195B] py-2.5 pr-2.5 pl-3.5 text-white shadow-[0_12px_28px_rgba(3,25,91,0.28)] ring-1 ring-white/10 transition-transform active:scale-[0.99] motion-reduce:transition-none"
+          className="pointer-events-auto mx-auto flex w-full max-w-[440px] cursor-pointer items-center justify-between gap-3 rounded-[20px] bg-[#03195B] py-2.5 pr-2.5 pl-4 text-white shadow-[0_12px_28px_rgba(3,25,91,0.28)] ring-1 ring-white/10 transition-transform active:scale-[0.985] motion-reduce:transition-none"
         >
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5 text-xs text-white/75">

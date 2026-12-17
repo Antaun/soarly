@@ -771,7 +771,7 @@ export default function App() {
                       </div>
                     )}
 
-                    <div className="grid grid-cols-1 gap-6 pb-24 min-[900px]:grid-cols-12 min-[900px]:items-start min-[900px]:pb-0">
+                    <div className="grid grid-cols-1 gap-6 pb-32 min-[900px]:grid-cols-12 min-[900px]:items-start min-[900px]:pb-0">
                       <div className="min-w-0 space-y-6 min-[900px]:col-span-8">
                         <OptimizationAngles
                           result={result}
