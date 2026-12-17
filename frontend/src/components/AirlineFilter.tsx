@@ -116,7 +116,7 @@ export function AirlineFilter({ selected, onChange }: AirlineFilterProps) {
           className="z-50 flex max-h-[380px] flex-col rounded-[20px] border border-[#03195B]/12 bg-white p-4 shadow-[0_12px_32px_rgba(3,25,91,0.12)]"
         >
           <div className="flex items-center justify-between gap-2 pb-2">
-            <span className="text-xs font-medium text-[var(--ink-primary)]">
+            <span className="text-xs font-medium text-[#03195B]">
               Airline filter
             </span>
             <div className="flex items-center gap-2">
@@ -133,7 +133,7 @@ export function AirlineFilter({ selected, onChange }: AirlineFilterProps) {
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Close airline filter"
-                className="rounded-full p-1 text-[var(--ink-secondary)] hover:bg-[var(--bg-rail)]"
+                className="rounded-full p-1 text-[#4B5E8C] hover:bg-[#F3EFEA] hover:text-[#03195B]"
               >
                 <X className="h-4 w-4" strokeWidth={1.5} />
               </button>
@@ -141,14 +141,14 @@ export function AirlineFilter({ selected, onChange }: AirlineFilterProps) {
           </div>
 
           <div className="relative flex items-center">
-            <Search className="pointer-events-none absolute left-3 h-4 w-4 text-[var(--ink-muted)]" strokeWidth={1.5} />
+            <Search className="pointer-events-none absolute left-3 h-4 w-4 text-[#5C6784]" strokeWidth={1.5} />
             <input
               ref={inputRef}
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Airline name or code"
-              className="min-h-[44px] w-full rounded-[14px] border border-[#03195B]/12 bg-[#FBF9F6] pl-9 pr-3 text-xs text-[#03195B] placeholder:text-[#4B5E8C] focus:border-[#03195B] focus:outline-none"
+              className="min-h-[44px] w-full rounded-[12px] border border-[#03195B]/12 bg-[#FBF9F6] pl-9 pr-3 text-xs text-[#03195B] placeholder:text-[#4B5E8C] focus:border-[#03195B] focus:outline-none"
             />
           </div>
 
@@ -159,7 +159,7 @@ export function AirlineFilter({ selected, onChange }: AirlineFilterProps) {
                   key={code}
                   type="button"
                   onClick={() => toggleCode(code)}
-                  className="inline-flex items-center gap-1 rounded-[6px] border border-[#FFA45C] bg-[#FFF8F2] px-2 py-0.5 text-xs font-medium text-[#03195B] tabular-nums"
+                  className="inline-flex items-center gap-1 rounded-[8px] border border-[#FFA45C] bg-[#FFF8F2] px-2 py-0.5 text-xs font-medium text-[#03195B] tabular-nums"
                 >
                   <span>{code}</span>
                   <X className="h-3.5 w-3.5" strokeWidth={1.5} />
@@ -170,7 +170,7 @@ export function AirlineFilter({ selected, onChange }: AirlineFilterProps) {
 
           <div className="mt-2 flex-1 space-y-0.5 overflow-y-auto pr-0.5">
             {items.length === 0 ? (
-              <p className="py-4 text-center text-xs text-[var(--ink-muted)]">
+              <p className="py-4 text-center text-xs text-[#5C6784]">
                 No matching airlines
               </p>
             ) : (
@@ -181,25 +181,25 @@ export function AirlineFilter({ selected, onChange }: AirlineFilterProps) {
                     key={item.code}
                     type="button"
                     onClick={() => toggleCode(item.code)}
-                    className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left text-xs transition ${
+                    className={`flex w-full items-center justify-between gap-2 rounded-[12px] px-2.5 py-1.5 text-left text-xs transition ${
                       checked
-                        ? 'bg-[var(--accent-tint)] text-[var(--accent-primary)]'
-                        : 'text-[var(--ink-primary)] hover:bg-[var(--bg-rail)]'
+                        ? 'bg-[#FFF6EE] text-[#03195B]'
+                        : 'text-[#03195B] hover:bg-[#F3EFEA]'
                     }`}
                   >
                     <div className="flex min-w-0 items-center gap-2">
                       <span
-                        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-md border ${
+                        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-[8px] border ${
                           checked
-                            ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white'
-                            : 'border-[var(--border-strong)] bg-[var(--bg-surface)]'
+                            ? 'border-[#03195B] bg-[#03195B] text-white'
+                            : 'border-[#03195B]/25 bg-white'
                         }`}
                       >
                         {checked && <Check className="h-3.5 w-3.5" strokeWidth={1.5} />}
                       </span>
                       <span className="truncate font-medium">{item.name}</span>
                     </div>
-                    <span className="shrink-0 rounded-full bg-[var(--bg-rail)] px-2 py-0.5 font-mono text-xs font-medium text-[var(--ink-secondary)] tabular-nums">
+                    <span className="shrink-0 rounded-full bg-[#F3EFEA] px-2 py-0.5 font-mono text-xs font-medium text-[#4B5E8C] tabular-nums">
                       {item.code}
                     </span>
                   </button>
@@ -208,12 +208,12 @@ export function AirlineFilter({ selected, onChange }: AirlineFilterProps) {
             )}
           </div>
 
-          <div className="mt-2 flex items-center justify-between border-t border-[var(--border-subtle)] pt-2 text-xs text-[var(--ink-secondary)]">
+          <div className="mt-2 flex items-center justify-between border-t border-[#E4DFD8] pt-2 text-xs text-[#4B5E8C]">
             <span>{selected.length === 0 ? 'All carriers included' : `${selected.length} selected`}</span>
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="min-h-[44px] cursor-pointer rounded-[8px] bg-[#FFA45C] px-4 text-xs font-medium text-[#03195B] transition-colors hover:bg-[#F59347]"
+              className="min-h-[44px] cursor-pointer rounded-[12px] bg-[#FFA45C] px-4 text-xs font-medium text-[#03195B] transition-colors hover:bg-[#F59347]"
             >
               Done
             </button>

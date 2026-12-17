@@ -107,7 +107,7 @@ export function AirportInput({
               }
             }}
             onKeyDown={handleKeyDown}
-            className="min-h-[44px] w-full rounded-[10px] bg-transparent px-1 text-[24px] font-medium text-[#03195B] placeholder:text-base placeholder:font-normal placeholder:text-[#4B5E8C]/70 focus:outline-none min-[900px]:text-[28px]"
+            className="min-h-[44px] w-full rounded-[12px] bg-transparent px-1 text-[24px] font-medium text-[#03195B] placeholder:text-base placeholder:font-normal placeholder:text-[#4B5E8C]/70 focus:outline-none min-[900px]:text-[28px]"
           />
         </div>
       ) : (
@@ -143,7 +143,7 @@ export function AirportInput({
                 }
               }}
               onKeyDown={handleKeyDown}
-              className="min-h-[44px] w-full rounded-[14px] border border-[#03195B]/12 bg-white pl-10 pr-3 font-mono text-sm font-semibold text-[#03195B] placeholder:font-sans placeholder:font-normal placeholder:text-[#4B5E8C] hover:border-[#03195B]/30 focus:border-[#03195B] focus:outline-none"
+              className="min-h-[44px] w-full rounded-[12px] border border-[#03195B]/12 bg-white pl-10 pr-3 font-mono text-sm font-semibold text-[#03195B] placeholder:font-sans placeholder:font-normal placeholder:text-[#4B5E8C] hover:border-[#03195B]/30 focus:border-[#03195B] focus:outline-none"
             />
           </div>
         </>

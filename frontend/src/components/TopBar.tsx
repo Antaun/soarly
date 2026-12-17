@@ -188,7 +188,7 @@ export function TopBar({
                     )}
                     {item.badge !== undefined && item.badge > 0 && (
                       <span
-                        className={`rounded-[6px] px-1.5 py-0.5 font-mono text-xs tabular-nums ${
+                        className={`rounded-[8px] px-1.5 py-0.5 font-mono text-xs tabular-nums ${
                           item.badgeAlert
                             ? 'bg-[#16A34A] text-white'
                             : 'bg-[#F3EFEA] text-[#4B5E8C]'

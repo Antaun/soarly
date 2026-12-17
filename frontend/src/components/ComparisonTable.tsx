@@ -392,7 +392,7 @@ export function ComparisonTable({
           <div
             role="tablist"
             aria-label="Sort and view flights"
-            className="no-scrollbar inline-flex flex-nowrap items-center gap-1 overflow-x-auto rounded-[10px] bg-[#F3EFEA] p-1"
+            className="no-scrollbar inline-flex flex-nowrap items-center gap-1 overflow-x-auto rounded-[12px] bg-[#F3EFEA] p-1"
           >
             {(
               [
@@ -680,12 +680,12 @@ export function ComparisonTable({
                             {opt.airlines.join(' + ')}
                           </span>
                           {isBest && (
-                            <span className="rounded-[6px] bg-[#FFA45C]/25 px-1.5 py-0.5 text-xs font-medium text-[#03195B]">
+                            <span className="rounded-[8px] bg-[#FFA45C]/25 px-1.5 py-0.5 text-xs font-medium text-[#03195B]">
                               Best
                             </span>
                           )}
                           {riskLevel === 'high' && (
-                            <span className="inline-flex items-center gap-1 rounded-[6px] bg-red-50 px-1.5 py-0.5 text-xs font-medium text-red-700">
+                            <span className="inline-flex items-center gap-1 rounded-[8px] bg-red-50 px-1.5 py-0.5 text-xs font-medium text-red-700">
                               <ShieldAlert className="h-4 w-4" strokeWidth={1.5} />
                               {transferRisk?.is_unprotected
                                 ? 'Unprotected'
@@ -695,7 +695,7 @@ export function ComparisonTable({
                             </span>
                           )}
                           {riskLevel === 'moderate' && (
-                            <span className="inline-flex items-center gap-1 rounded-[6px] bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-800">
+                            <span className="inline-flex items-center gap-1 rounded-[8px] bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-800">
                               <AlertTriangle className="h-4 w-4" strokeWidth={1.5} />
                               {transferRisk?.has_overnight_layover
                                 ? 'Overnight'
@@ -896,7 +896,7 @@ export function ComparisonTable({
                                   </span>
                                 </span>
                                 {transferRisk?.is_unprotected && (
-                                  <span className="rounded-[6px] bg-red-100 px-2 py-0.5 font-mono text-xs font-medium text-red-800">
+                                  <span className="rounded-[8px] bg-red-100 px-2 py-0.5 font-mono text-xs font-medium text-red-800">
                                     Unprotected ticket
                                   </span>
                                 )}
@@ -963,7 +963,7 @@ export function ComparisonTable({
                                     Base airfare ({result.request.adults}{' '}
                                     {result.request.adults === 1 ? 'adult' : 'adults'})
                                   </span>
-                                  <span className="rounded-[6px] bg-emerald-50 px-1.5 py-0.5 text-xs font-medium text-emerald-700">
+                                  <span className="rounded-[8px] bg-emerald-50 px-1.5 py-0.5 text-xs font-medium text-emerald-700">
                                     Verified
                                   </span>
                                 </div>
@@ -981,7 +981,7 @@ export function ComparisonTable({
                                   <Luggage className="h-4 w-4 text-[#5C6784]" strokeWidth={1.5} />
                                   <span>{requiredKg}kg bag</span>
                                   <span
-                                    className={`rounded-[6px] px-1.5 py-0.5 text-xs font-medium ${
+                                    className={`rounded-[8px] px-1.5 py-0.5 text-xs font-medium ${
                                       effectiveBagStatus === 'verified'
                                         ? 'bg-emerald-50 text-emerald-700'
                                         : effectiveBagStatus === 'estimated'
@@ -1024,7 +1024,7 @@ export function ComparisonTable({
                                     className="flex flex-wrap items-center gap-1.5 text-[#4B5E8C]"
                                   >
                                     <span>Transfer ({opt.origin_airport})</span>
-                                    <span className="rounded-[6px] bg-[#F3EFEA] px-1.5 py-0.5 text-xs font-medium text-[#4B5E8C]">
+                                    <span className="rounded-[8px] bg-[#F3EFEA] px-1.5 py-0.5 text-xs font-medium text-[#4B5E8C]">
                                       Estimated
                                     </span>
                                   </label>
@@ -1153,7 +1153,7 @@ export function ComparisonTable({
                                   type="button"
                                   tabIndex={isExpanded ? 0 : -1}
                                   onClick={() => handleCheckPartnerPrices(opt)}
-                                  className="inline-flex min-h-[36px] cursor-pointer items-center rounded-[10px] border border-[#FFA45C] bg-[#FFF6EE] px-3 text-xs font-semibold text-[#03195B] transition-colors hover:bg-[#FFA45C]/25"
+                                  className="inline-flex min-h-[36px] cursor-pointer items-center rounded-[12px] border border-[#FFA45C] bg-[#FFF6EE] px-3 text-xs font-semibold text-[#03195B] transition-colors hover:bg-[#FFA45C]/25"
                                 >
                                   Check partner prices
                                 </button>
@@ -1181,7 +1181,7 @@ export function ComparisonTable({
                               return (
                                 <div
                                   key={`${platform.vendor_name}-${platform.fare_name ?? pIdx}`}
-                                  className={`flex flex-col justify-between gap-3 rounded-[10px] border p-3.5 ${
+                                  className={`flex flex-col justify-between gap-3 rounded-[12px] border p-3.5 ${
                                     isLowest
                                       ? 'border-[#FFA45C] bg-[#FFF8F2]'
                                       : 'border-[#03195B]/8 bg-white'

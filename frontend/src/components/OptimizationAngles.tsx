@@ -141,7 +141,7 @@ export function OptimizationAngles({ result, onSearchDateShift }: OptimizationAn
         <div
           role="tablist"
           aria-label="Deal optimization insights"
-          className="no-scrollbar inline-flex w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-[10px] bg-[#F3EFEA] p-1 sm:w-auto"
+          className="no-scrollbar inline-flex w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-[12px] bg-[#F3EFEA] p-1 sm:w-auto"
         >
           {availableTabs.map((t) => {
             const active = activeTab === t.id
@@ -200,7 +200,7 @@ export function OptimizationAngles({ result, onSearchDateShift }: OptimizationAn
                       onClick={() => onSearchDateShift(pt.departure_date, pt.return_date)}
                       title={`Search ${pt.departure_date}${pt.return_date ? ` → ${pt.return_date}` : ''}`}
                       style={{ height: `${barHeight}px`, minHeight: '76px' }}
-                      className={`flex snap-start cursor-pointer flex-col items-center justify-end rounded-[10px] border px-2 py-2.5 text-center transition-colors ${
+                      className={`flex snap-start cursor-pointer flex-col items-center justify-end rounded-[12px] border px-2 py-2.5 text-center transition-colors ${
                         pt.is_exact_date
                           ? 'border-[#F59347] bg-[#FFA45C] text-[#03195B]'
                           : isCheapest
@@ -374,7 +374,7 @@ export function OptimizationAngles({ result, onSearchDateShift }: OptimizationAn
             </div>
 
             {split.is_mixed_carrier && (
-              <div className="flex items-start gap-2 rounded-[10px] border border-red-200 bg-red-50/70 p-3 text-xs text-red-900">
+              <div className="flex items-start gap-2 rounded-[12px] border border-red-200 bg-red-50/70 p-3 text-xs text-red-900">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" strokeWidth={1.5} />
                 <span>{split.warning}</span>
               </div>
@@ -579,7 +579,7 @@ function PriceForecastPanel({
             </div>
           </div>
         ) : (
-          <div className="rounded-[10px] border border-dashed border-[#03195B]/15 bg-[#FBF9F6] p-4 text-center text-xs text-[#5C6784]">
+          <div className="rounded-[12px] border border-dashed border-[#03195B]/15 bg-[#FBF9F6] p-4 text-center text-xs text-[#5C6784]">
             Showing prices across {coords.length} upcoming dates. Tracked prices appear here as alerts run.
           </div>
         )}

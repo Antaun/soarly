@@ -96,7 +96,7 @@ export function TripSummaryPanel({
       <div
         className={`overflow-hidden bg-white text-[#03195B] ${
           isSheet
-            ? 'rounded-t-[24px]'
+            ? 'rounded-t-[20px]'
             : 'rounded-[16px] border border-[#03195B]/12 shadow-[0_6px_20px_rgba(3,25,91,0.06)]'
         }`}
       >
@@ -111,7 +111,7 @@ export function TripSummaryPanel({
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-medium text-white/90">Your trip</h2>
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-[6px] bg-white/10 px-2 py-0.5 font-mono text-xs text-white/85">
+              <span className="inline-flex items-center gap-1.5 rounded-[8px] bg-white/10 px-2 py-0.5 font-mono text-xs text-white/85">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#FFA45C]" aria-hidden="true" />
                 {selectedOptionId ? 'Selected' : 'Best overall'}
               </span>
@@ -293,7 +293,7 @@ export function TripSummaryPanel({
                   href={activeOption.google_flights_url}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex min-h-[44px] w-full items-center justify-center rounded-[10px] bg-[#FFA45C] px-4 text-sm font-semibold text-[#03195B] transition-colors hover:bg-[#F59347]"
+                  className="flex min-h-[44px] w-full items-center justify-center rounded-[12px] bg-[#FFA45C] px-4 text-sm font-semibold text-[#03195B] transition-colors hover:bg-[#F59347]"
                 >
                   View booking options
                 </a>
@@ -526,7 +526,7 @@ export function MobileTripSummaryBar({
           }}
           className="soar-backdrop-in fixed inset-0 z-50 flex flex-col justify-end bg-[#03195B]/45 backdrop-blur-[2px] min-[900px]:hidden"
         >
-          <div className="soar-sheet-in max-h-[88dvh] overflow-y-auto rounded-t-[24px] bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-16px_40px_rgba(3,25,91,0.28)]">
+          <div className="soar-sheet-in max-h-[88dvh] overflow-y-auto rounded-t-[20px] bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-16px_40px_rgba(3,25,91,0.28)]">
             <TripSummaryPanel
               result={result}
               selectedOptionId={selectedOptionId}

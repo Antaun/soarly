@@ -22,10 +22,10 @@ export function AirlineLogo({
 
   const boxSize =
     size === 'sm'
-      ? 'h-6 w-6 rounded-lg p-0.5'
+      ? 'h-6 w-6 rounded-[8px] p-0.5'
       : size === 'lg'
-        ? 'h-12 w-12 rounded-2xl p-1.5'
-        : 'h-9 w-9 rounded-xl p-1'
+        ? 'h-12 w-12 rounded-[12px] p-1.5'
+        : 'h-9 w-9 rounded-[12px] p-1'
   const textSize =
     size === 'lg' ? 'text-xs' : 'text-[11px]'
 
