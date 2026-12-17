@@ -1,1 +1,1 @@
-"""GFlight personal flight-booking & deal-optimization backend."""
+"""Soarly true-cost flight search backend."""

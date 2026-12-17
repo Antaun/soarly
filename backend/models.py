@@ -1,4 +1,4 @@
-"""Pydantic v2 schemas for GFlight search requests, true-cost audits, and settings."""
+"""Pydantic v2 schemas for Soarly search requests, cost breakdowns, and settings."""
 
 from __future__ import annotations
 

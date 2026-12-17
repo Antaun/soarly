@@ -1,44 +1,14 @@
 @import "tailwindcss";
 
 :root {
-  --soar-night: #020f3a;
   --soar-navy: #03195b;
-  --soar-deep-blue: #0b2cb1;
   --soar-action: #ffa45c;
-  --soar-action-hover: #f59347;
-  --soar-action-ink: #c2570a;
-  --soar-action-light: #ffd2ab;
   --soar-mist: #cbe9fd;
   --soar-form: #f3efea;
   --soar-page: #fbf9f6;
   --soar-muted: #4b5e8c;
   --soar-subtle: #5c6784;
   --soar-line: rgba(3, 25, 91, 0.1);
-  --soar-hairline: rgba(3, 25, 91, 0.08);
-  --soar-apricot: #ffa45c;
-
-  /* Compatibility mappings for existing components */
-  --bg-canvas: var(--soar-page);
-  --bg-surface: #ffffff;
-  --bg-rail: var(--soar-form);
-  --bg-soft: var(--soar-form);
-  --border-subtle: var(--soar-line);
-  --border-strong: rgba(3, 25, 91, 0.18);
-  --ink-primary: var(--soar-navy);
-  --ink-secondary: var(--soar-muted);
-  --ink-muted: var(--soar-subtle);
-  --accent-primary: var(--soar-action);
-  --accent-hover: #f59347;
-  --accent-tint: var(--soar-form);
-  --emerald-ink: #16a34a;
-  --emerald-bg: #ecfdf5;
-  --emerald-border: #86efac;
-  --amber-ink: #92400e;
-  --amber-bg: #fffbeb;
-  --amber-border: #fcd34d;
-  --crimson-ink: #dc2626;
-  --crimson-bg: #fef2f2;
-  --crimson-border: #fecaca;
 }
 
 * {
@@ -147,30 +117,6 @@ a:focus-visible {
   transform: translateY(0);
 }
 
-/* Soarly open-sky home vertical gradient */
-.soar-sky-home {
-  background: linear-gradient(
-    180deg,
-    #020f3a 0%,
-    #0b2cb1 26%,
-    #3781fc 45%,
-    #cbe9fd 60%,
-    #eef6fe 60%
-  );
-}
-
-@media (min-width: 900px) {
-  .soar-sky-home {
-    background: linear-gradient(
-      180deg,
-      #020f3a 0%,
-      #0b2cb1 46%,
-      #3781fc 76%,
-      #cbe9fd 100%
-    );
-  }
-}
-
 /* Primary Soarly apricot CTA buttons (#FFA45C with #03195B navy ink — AAA contrast) */
 .soar-apricot-btn {
   background-color: #ffa45c;
@@ -205,18 +151,12 @@ a:focus-visible {
   transform: scale(0.99);
 }
 
-.soar-card {
-  background-color: #ffffff;
-  border: 1px solid var(--soar-line);
-  border-radius: 16px;
-}
-
 .soar-window-img {
   transition: opacity 1.6s ease-in-out;
 }
 
 /* Responsive track glide for search progress (never clips or overlaps airport pills on mobile) */
-@keyframes gflight-glide {
+@keyframes soarly-glide {
   0% {
     left: 8%;
     transform: translate(-50%, -50%) rotate(45deg);
@@ -235,10 +175,10 @@ a:focus-visible {
   }
 }
 
-.animate-gflight-glide {
+.animate-soarly-glide {
   left: 50%;
   transform: translate(-50%, -50%) rotate(45deg);
-  animation: gflight-glide 2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  animation: soarly-glide 2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
 /* Mobile bottom-sheet & backdrop entrance */
@@ -269,7 +209,7 @@ a:focus-visible {
   will-change: transform;
 }
 
-.gflight-drawer {
+.soarly-drawer {
   display: grid;
   grid-template-rows: 0fr;
   opacity: 0;
@@ -278,27 +218,27 @@ a:focus-visible {
     opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.gflight-drawer.is-open {
+.soarly-drawer.is-open {
   grid-template-rows: 1fr;
   opacity: 1;
 }
 
-.gflight-drawer-inner {
+.soarly-drawer-inner {
   overflow: hidden;
 }
 
-.gflight-chevron {
+.soarly-chevron {
   transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.gflight-chevron.is-open {
+.soarly-chevron.is-open {
   transform: rotate(180deg);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .soar-window-img,
-  .gflight-drawer,
-  .gflight-chevron {
+  .soarly-drawer,
+  .soarly-chevron {
     transition: none;
   }
 
@@ -307,7 +247,7 @@ a:focus-visible {
     animation: none;
   }
 
-  .animate-gflight-glide {
+  .animate-soarly-glide {
     animation: none;
     left: 50%;
     transform: translate(-50%, -50%) rotate(45deg);

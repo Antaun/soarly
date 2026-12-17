@@ -1,4 +1,4 @@
-"""FastAPI server for GFlight — live Google Flights deal optimizer & UI host."""
+"""FastAPI server for Soarly — live true-cost flight search & UI host."""
 
 from __future__ import annotations
 
@@ -97,7 +97,7 @@ async def lifespan(_app: FastAPI):
         close_db_pool()
 
 
-app = FastAPI(title="GFlight Agent API", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="Soarly API", version="0.1.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,

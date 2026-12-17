@@ -1,4 +1,4 @@
-"""Unit tests for GFlight True-Cost Audit, layover guardrails, and optimization workflow."""
+"""Unit tests for Soarly true-cost calculations, layover guardrails, and optimization workflow."""
 
 from __future__ import annotations
 
