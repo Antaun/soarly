@@ -477,7 +477,7 @@ export function MobileTripSummaryBar({
   return (
     <>
       {/* Floating Compact Navy Docked Summary Bar aligned above MobileBottomTabBar */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(82px+env(safe-area-inset-bottom))] z-30 px-3 min-[900px]:hidden">
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(76px+env(safe-area-inset-bottom))] z-30 px-3 min-[900px]:hidden">
         <div
           role="button"
           tabIndex={0}
@@ -509,7 +509,7 @@ export function MobileTripSummaryBar({
             </div>
           </div>
 
-          <span className="inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-[12px] bg-[#FFA45C] px-3.5 text-xs font-semibold text-[#03195B]">
+          <span className="inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-full bg-[#FFA45C] px-4 text-xs font-semibold text-[#03195B]">
             View trip
           </span>
         </div>
