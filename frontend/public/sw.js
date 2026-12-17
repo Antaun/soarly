@@ -1,5 +1,5 @@
-// Minimal PWA service worker — network-first for navigation, never caches /api/*
-const CACHE_NAME = 'soarly-shell-v3'
+// Minimal PWA service worker — network-first for same-origin navigation/assets, never intercepts cross-origin or /api/*
+const CACHE_NAME = 'soarly-shell-v4'
 const SHELL_ASSETS = [
   '/',
   '/manifest.webmanifest?v=2',
@@ -32,8 +32,9 @@ self.addEventListener('fetch', (event) => {
   const req = event.request
   const url = new URL(req.url)
 
-  // Never intercept API calls, SSE streams, or non-GET requests
-  if (req.method !== 'GET' || url.pathname.startsWith('/api/')) {
+  // Never intercept cross-origin requests (e.g. gstatic airline logos, Google Fonts),
+  // API calls, SSE streams, or non-GET requests
+  if (req.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) {
     return
   }
 

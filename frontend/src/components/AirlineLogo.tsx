@@ -31,20 +31,20 @@ export function AirlineLogo({
 
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center overflow-hidden border border-[var(--border-subtle)] bg-white ${boxSize} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center overflow-hidden border border-[#E4DFD8] bg-white ${boxSize} ${className}`}
       title={name || cleanCode}
     >
       {cleanCode && !failed ? (
         <img
           src={`https://www.gstatic.com/flights/airline_logos/70px/${encodeURIComponent(cleanCode)}.png`}
           alt={name ? `${name} logo` : `${cleanCode} logo`}
-          loading="lazy"
+          decoding="async"
           referrerPolicy="no-referrer"
           onError={() => setFailed(true)}
           className="h-full w-full object-contain"
         />
       ) : (
-        <span className={`font-medium text-[var(--ink-secondary)] tabular-nums ${textSize}`}>
+        <span className={`font-semibold text-[#03195B] tabular-nums ${textSize}`}>
           {cleanCode || 'AIR'}
         </span>
       )}
