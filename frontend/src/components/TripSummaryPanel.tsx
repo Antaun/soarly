@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Check, Info, Loader2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Check, Info, Loader2, X } from 'lucide-react'
 import type { FlightOption, SearchResponse } from '../types'
 import {
   formatBaggageSummary,
@@ -14,12 +14,31 @@ interface TripSummaryPanelProps {
   result: SearchResponse
   selectedOptionId: string | null
   onCreateAlert?: (targetTotal: number, intervalHours: number) => Promise<void>
+  isSheet?: boolean
+  onCloseSheet?: () => void
+}
+
+function resolveActiveOption(
+  result: SearchResponse,
+  selectedOptionId: string | null,
+): FlightOption | undefined {
+  const allById = new Map([...result.top_options, ...result.all_options].map((o) => [o.id, o]))
+  return (
+    (selectedOptionId ? allById.get(selectedOptionId) : undefined) ??
+    (result.recommendations.best_overall_option_id
+      ? allById.get(result.recommendations.best_overall_option_id)
+      : undefined) ??
+    result.top_options[0] ??
+    result.all_options[0]
+  )
 }
 
 export function TripSummaryPanel({
   result,
   selectedOptionId,
   onCreateAlert,
+  isSheet = false,
+  onCloseSheet,
 }: TripSummaryPanelProps) {
   const [copied, setCopied] = useState(false)
   const [showAlertForm, setShowAlertForm] = useState(false)
@@ -27,13 +46,7 @@ export function TripSummaryPanel({
   const [alertSaved, setAlertSaved] = useState(false)
   const [intervalHours, setIntervalHours] = useState(6)
 
-  const { recommendations } = result
-  const allById = new Map([...result.top_options, ...result.all_options].map((o) => [o.id, o]))
-  const activeOption: FlightOption | undefined =
-    (selectedOptionId ? allById.get(selectedOptionId) : undefined) ??
-    (recommendations.best_overall_option_id ? allById.get(recommendations.best_overall_option_id) : undefined) ??
-    result.top_options[0] ??
-    result.all_options[0]
+  const activeOption = resolveActiveOption(result, selectedOptionId)
 
   const requiredKg = result.request.baggage_kg
   const defaultTarget = activeOption
@@ -80,15 +93,39 @@ export function TripSummaryPanel({
   return (
     <aside aria-label="Your trip summary" className="space-y-4">
       {/* Tactile Boarding-Pass Card: Deep #03195B Navy Header Stub + Perforated Tear Line + Crisp White Ticket Body */}
-      <div className="overflow-hidden rounded-[16px] border border-[#03195B]/12 bg-white text-[#03195B] shadow-[0_6px_20px_rgba(3,25,91,0.06)]">
+      <div
+        className={`overflow-hidden bg-white text-[#03195B] ${
+          isSheet
+            ? 'rounded-t-[24px]'
+            : 'rounded-[16px] border border-[#03195B]/12 shadow-[0_6px_20px_rgba(3,25,91,0.06)]'
+        }`}
+      >
         {/* Top Navy Flight Stub */}
-        <div className="bg-[#03195B] px-5 pt-5 pb-5 text-white">
+        <div className={`bg-[#03195B] px-5 pb-5 text-white ${isSheet ? 'pt-3' : 'pt-5'}`}>
+          {isSheet && (
+            <div
+              aria-hidden="true"
+              className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/30"
+            />
+          )}
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-medium text-white/90">Your trip</h2>
-            <span className="inline-flex items-center gap-1.5 rounded-[6px] bg-white/10 px-2 py-0.5 font-mono text-xs text-white/85">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#FFA45C]" aria-hidden="true" />
-              {selectedOptionId ? 'Selected' : 'Best overall'}
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-[6px] bg-white/10 px-2 py-0.5 font-mono text-xs text-white/85">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#FFA45C]" aria-hidden="true" />
+                {selectedOptionId ? 'Selected' : 'Best overall'}
+              </span>
+              {isSheet && onCloseSheet && (
+                <button
+                  type="button"
+                  onClick={onCloseSheet}
+                  aria-label="Close trip summary"
+                  className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white/85 transition-colors hover:bg-white/20 hover:text-white"
+                >
+                  <X className="h-4 w-4" strokeWidth={1.75} />
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Route Arc with Soarly Apricot Plane */}
@@ -374,7 +411,13 @@ export function TripSummaryPanel({
       </div>
 
       {/* Concise Advisory Note Card */}
-      <div className="rounded-[16px] border border-[#03195B]/10 bg-white p-4 text-xs text-[#03195B]">
+      <div
+        className={`bg-white text-xs text-[#03195B] ${
+          isSheet
+            ? 'border-t border-[#03195B]/8 px-5 pt-3.5 pb-5'
+            : 'rounded-[16px] border border-[#03195B]/10 p-4'
+        }`}
+      >
         <div className="flex items-center justify-between gap-2 font-medium">
           <span className="inline-flex items-center gap-2">
             <Info className="h-4 w-4 text-[#5C6784]" strokeWidth={1.5} />
@@ -385,9 +428,115 @@ export function TripSummaryPanel({
           </span>
         </div>
         <p className="mt-2 leading-relaxed text-[#4B5E8C] tabular-nums">
-          {recommendations.what_to_watch}
+          {result.recommendations.what_to_watch}
         </p>
       </div>
     </aside>
+  )
+}
+
+export function MobileTripSummaryBar({
+  result,
+  selectedOptionId,
+  onCreateAlert,
+}: {
+  result: SearchResponse
+  selectedOptionId: string | null
+  onCreateAlert?: (targetTotal: number, intervalHours: number) => Promise<void>
+}) {
+  const [open, setOpen] = useState(false)
+  const activeOption = resolveActiveOption(result, selectedOptionId)
+
+  useEffect(() => {
+    setOpen(false)
+  }, [result.search_id])
+
+  useEffect(() => {
+    if (!open) return
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [open])
+
+  if (!activeOption) return null
+
+  const totalText = formatMoney(
+    activeOption.true_cost.estimated_true_total,
+    activeOption.true_cost.base_fare_currency,
+  )
+  const airlineText = activeOption.airlines.join(' + ')
+  const tagText = selectedOptionId ? 'Selected' : 'Best overall'
+
+  return (
+    <>
+      {/* Floating Compact Navy Docked Summary Bar above MobileBottomTabBar */}
+      <div className="fixed inset-x-3 bottom-[calc(64px+env(safe-area-inset-bottom))] z-30 min-[900px]:hidden">
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => setOpen(true)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault()
+              setOpen(true)
+            }
+          }}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-[16px] bg-[#03195B] py-2.5 pr-2.5 pl-3.5 text-white shadow-[0_12px_28px_rgba(3,25,91,0.28)] ring-1 ring-white/10 transition-transform active:scale-[0.99] motion-reduce:transition-none"
+        >
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5 text-xs text-white/75">
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#FFA45C]" aria-hidden="true" />
+              <span className="shrink-0 font-medium text-white/90">{tagText}</span>
+              <span aria-hidden="true">·</span>
+              <span className="truncate">{airlineText}</span>
+            </div>
+            <div className="mt-0.5 flex items-baseline gap-2 tabular-nums">
+              <span className="font-mono text-base font-semibold leading-tight text-white">
+                {totalText}
+              </span>
+              <span className="font-mono text-xs text-white/65">
+                {activeOption.origin_airport} → {activeOption.destination_airport}
+              </span>
+            </div>
+          </div>
+
+          <span className="inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-[12px] bg-[#FFA45C] px-3.5 text-xs font-semibold text-[#03195B]">
+            View trip
+          </span>
+        </div>
+      </div>
+
+      {/* Slide-Up Boarding-Pass Bottom Sheet */}
+      {open && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Your trip summary"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setOpen(false)
+          }}
+          className="fixed inset-0 z-50 flex flex-col justify-end bg-[#03195B]/45 backdrop-blur-[2px] min-[900px]:hidden"
+        >
+          <div className="max-h-[88dvh] overflow-y-auto rounded-t-[24px] bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-16px_40px_rgba(3,25,91,0.28)]">
+            <TripSummaryPanel
+              result={result}
+              selectedOptionId={selectedOptionId}
+              onCreateAlert={onCreateAlert}
+              isSheet
+              onCloseSheet={() => setOpen(false)}
+            />
+          </div>
+        </div>
+      )}
+    </>
   )
 }
