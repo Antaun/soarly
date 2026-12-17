@@ -121,3 +121,59 @@ def test_serpapi_env_key_is_never_exposed_in_settings_response(monkeypatch, tmp_
     assert body["serpapi_key_configured"] is True
     assert body["serpapi_key_from_env"] is True
     assert body["serpapi_key_hint"] == "serp••••9876"
+
+
+def test_parse_serpapi_booking_options_sorts_dedups_and_handles_post_requests():
+    from backend.serpapi_client import parse_serpapi_booking_options
+
+    payload = {
+        "booking_options": [
+            {
+                "together": {
+                    "book_with": "Trip.com",
+                    "airline": False,
+                    "price": 980,
+                    "local_prices": [{"currency": "AED", "price": 965}],
+                    "booking_request": {
+                        "url": "https://www.trip.com/flights/book",
+                        "post_data": "token=abc",
+                    },
+                }
+            },
+            {
+                "together": {
+                    "book_with": "Air Arabia",
+                    "airline": True,
+                    "price": 940,
+                    "option_title": "Basic",
+                    "booking_request": {
+                        "url": "https://www.airarabia.com/en/book",
+                    },
+                }
+            },
+            {
+                "together": {
+                    "book_with": "Air Arabia",
+                    "airline": True,
+                    "price": 995,
+                    "option_title": "Basic",
+                }
+            },
+            {"separate_tickets": True, "departing": {"book_with": "Ignored"}},
+        ]
+    }
+
+    parsed = parse_serpapi_booking_options(payload, currency="AED")
+    assert len(parsed) == 2
+    assert parsed[0].vendor_name == "Air Arabia"
+    assert parsed[0].is_airline_direct is True
+    assert parsed[0].price == 940.0
+    assert parsed[0].booking_url == "https://www.airarabia.com/en/book"
+    assert parsed[0].vendor_domain == "airarabia.com"
+
+    # Trip.com used local_prices (965 AED) and dropped POST-only booking_url cleanly
+    assert parsed[1].vendor_name == "Trip.com"
+    assert parsed[1].is_airline_direct is False
+    assert parsed[1].price == 965.0
+    assert parsed[1].booking_url is None
+    assert parsed[1].vendor_domain == "trip.com"

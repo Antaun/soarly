@@ -37,6 +37,7 @@ interface ComparisonTableProps {
   result: SearchResponse
   selectedOptionId: string | null
   onSelectOption: (id: string | null) => void
+  serpApiEnabled?: boolean
 }
 
 function formatSeatQuality(q?: string | null): string | null {
@@ -245,6 +246,7 @@ export function ComparisonTable({
   result,
   selectedOptionId,
   onSelectOption,
+  serpApiEnabled = false,
 }: ComparisonTableProps) {
   const [tab, setTab] = useState<'cheapest' | 'finalists' | 'best' | 'all'>('finalists')
   const [airlineFilter, setAirlineFilter] = useState<string | null>(null)
@@ -254,6 +256,7 @@ export function ComparisonTable({
   >({})
   const [platformCache, setPlatformCache] = useState<Record<string, BookingPlatformPrice[]>>({})
   const [platformLoading, setPlatformLoading] = useState<Record<string, boolean>>({})
+  const [platformChecked, setPlatformChecked] = useState<Record<string, boolean>>({})
   const platformRequestedRef = useRef<Set<string>>(new Set())
 
   useEffect(() => {
@@ -263,6 +266,7 @@ export function ComparisonTable({
     setLocalAdjustments({})
     setPlatformCache({})
     setPlatformLoading({})
+    setPlatformChecked({})
     platformRequestedRef.current = new Set()
   }, [result.search_id])
 
@@ -342,32 +346,32 @@ export function ComparisonTable({
       ? airlineFiltered
       : airlineFiltered.filter((o) => getDepartureTimeBucket(o) === timeFilter)
 
-  useEffect(() => {
-    if (!selectedOptionId) return
-    const target = result.all_options.find((o) => o.id === selectedOptionId)
-    if (!target) return
-    if (
-      target.platform_prices_loaded ||
-      platformRequestedRef.current.has(target.id) ||
-      target.is_self_transfer ||
-      target.angle_tag === 'Split 2× One-Way' ||
-      target.outbound_legs.length === 0
-    ) {
-      return
-    }
-    platformRequestedRef.current.add(target.id)
-    setPlatformLoading((prev) => ({ ...prev, [target.id]: true }))
-    fetchFlightBookingOptions(target, result.request)
-      .then((res) => {
-        setPlatformCache((prev) => ({ ...prev, [target.id]: res.options ?? [] }))
-      })
-      .catch(() => {
-        setPlatformCache((prev) => ({ ...prev, [target.id]: [] }))
-      })
-      .finally(() => {
-        setPlatformLoading((prev) => ({ ...prev, [target.id]: false }))
-      })
-  }, [selectedOptionId, result.all_options, result.request])
+  const handleCheckPartnerPrices = useCallback(
+    (target: FlightOption) => {
+      if (
+        platformRequestedRef.current.has(target.id) ||
+        target.is_self_transfer ||
+        target.angle_tag === 'Split 2× One-Way' ||
+        target.outbound_legs.length === 0
+      ) {
+        return
+      }
+      platformRequestedRef.current.add(target.id)
+      setPlatformLoading((prev) => ({ ...prev, [target.id]: true }))
+      fetchFlightBookingOptions(target, result.request)
+        .then((res) => {
+          setPlatformCache((prev) => ({ ...prev, [target.id]: res.options ?? [] }))
+        })
+        .catch(() => {
+          setPlatformCache((prev) => ({ ...prev, [target.id]: [] }))
+        })
+        .finally(() => {
+          setPlatformLoading((prev) => ({ ...prev, [target.id]: false }))
+          setPlatformChecked((prev) => ({ ...prev, [target.id]: true }))
+        })
+    },
+    [result.request],
+  )
 
   if (result.top_options.length === 0) {
     return (
@@ -1125,20 +1129,38 @@ export function ComparisonTable({
                       <div className="rounded-[12px] border border-[#03195B]/8 bg-white p-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="font-medium text-[#03195B]">
-                            Live partner quotes &amp; aggregators
+                            Partner prices &amp; booking sites
                           </span>
-                          {typeof opt.co2_emissions_g === 'number' && opt.co2_emissions_g > 0 && (
-                            <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[#5C6784] tabular-nums">
-                              <Leaf className="h-4 w-4 text-[#5C6784]" strokeWidth={1.5} />
-                              ~{Math.round(opt.co2_emissions_g / 1000)} kg CO₂
-                            </span>
-                          )}
+                          <div className="flex items-center gap-3">
+                            {typeof opt.co2_emissions_g === 'number' && opt.co2_emissions_g > 0 && (
+                              <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[#5C6784] tabular-nums">
+                                <Leaf className="h-4 w-4 text-[#5C6784]" strokeWidth={1.5} />
+                                ~{Math.round(opt.co2_emissions_g / 1000)} kg CO₂
+                              </span>
+                            )}
+                            {serpApiEnabled &&
+                              !isPlatformLoading &&
+                              effectivePlatforms.length === 0 &&
+                              !platformChecked[opt.id] &&
+                              !opt.is_self_transfer &&
+                              opt.angle_tag !== 'Split 2× One-Way' &&
+                              opt.outbound_legs.length > 0 && (
+                                <button
+                                  type="button"
+                                  tabIndex={isExpanded ? 0 : -1}
+                                  onClick={() => handleCheckPartnerPrices(opt)}
+                                  className="inline-flex min-h-[36px] cursor-pointer items-center rounded-[10px] border border-[#FFA45C] bg-[#FFF6EE] px-3 text-xs font-semibold text-[#03195B] transition-colors hover:bg-[#FFA45C]/25"
+                                >
+                                  Check partner prices
+                                </button>
+                              )}
+                          </div>
                         </div>
 
                         {isPlatformLoading ? (
                           <div className="mt-3 flex items-center gap-2 rounded-[8px] border border-[#03195B]/8 bg-[#FBF9F6] px-3.5 py-2.5 text-xs text-[#4B5E8C]">
                             <Loader2 className="h-4 w-4 animate-spin text-[#C2570A]" strokeWidth={1.5} />
-                            <span>Checking live fares across airlines and OTAs</span>
+                            <span>Checking live partner prices</span>
                           </div>
                         ) : effectivePlatforms.length > 0 ? (
                           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -1175,7 +1197,7 @@ export function ComparisonTable({
                                           {platform.vendor_name}
                                         </div>
                                         <div className="text-xs text-[#5C6784]">
-                                          {platform.is_airline_direct ? 'Airline direct' : 'Aggregator'}
+                                          {platform.is_airline_direct ? 'Airline direct' : 'Booking site'}
                                           {platform.fare_name ? ` · ${platform.fare_name}` : ''}
                                         </div>
                                       </div>
@@ -1207,16 +1229,18 @@ export function ComparisonTable({
                               )
                             })}
                           </div>
-                        ) : (
+                        ) : platformChecked[opt.id] ? (
                           <p className="mt-2.5 text-xs text-[#5C6784]">
-                            {opt.is_self_transfer || opt.angle_tag === 'Split 2× One-Way'
-                              ? 'Split itinerary combines separate tickets — compare each leg below or open Google Flights'
-                              : 'Live multi-platform vendor breakdown was not returned — use Google Flights or compare below'}
+                            No extra partner quotes returned for this flight — open Google Flights or compare below
                           </p>
-                        )}
+                        ) : opt.is_self_transfer || opt.angle_tag === 'Split 2× One-Way' ? (
+                          <p className="mt-2.5 text-xs text-[#5C6784]">
+                            Separate tickets — compare each leg on Google Flights or the sites below
+                          </p>
+                        ) : null}
 
                         <div className="mt-3.5 flex flex-wrap items-center gap-2 border-t border-[#03195B]/8 pt-3">
-                          <span className="text-xs text-[#5C6784]">Compare on aggregators</span>
+                          <span className="text-xs text-[#5C6784]">Compare on</span>
                           {aggregatorLinks.map((agg) => (
                             <a
                               key={agg.name}
