@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from backend import db as pg_db
 from backend import main as main_mod
 from backend import storage
-from backend.models import AppSettings, FareAlert, SearchRequest
+from backend.models import AppSettings, FareAlert, SearchHistoryEntry, SearchRequest
 
 
 def _sample_alert(alert_id: str = "alrt_test01") -> FareAlert:
@@ -188,3 +188,24 @@ def test_postgres_claim_due_alerts_uses_skip_locked_and_strips_secrets(monkeypat
     inserted_jsonb = executed[0][1][0]
     assert inserted_jsonb.obj["gemini_api_key"] is None
     assert inserted_jsonb.obj["duffel_api_token"] is None
+
+    # Appending search history in Postgres mode uses SearchHistoryEntry.fetched_at
+    executed.clear()
+    history_entry = SearchHistoryEntry(
+        search_id="srch_pg01",
+        origin="SHJ",
+        destination="COK",
+        trip_type="one-way",
+        departure_date="2027-01-20",
+        currency="AED",
+        adults=1,
+        best_base_fare=650.0,
+        best_true_total=820.0,
+        best_airline="Air Arabia",
+        fetched_at="2026-12-17T21:20:00+00:00",
+    )
+    monkeypatch.setattr(pg_db, "pg_load_history", lambda: [history_entry])
+    result_history = pg_db.pg_append_history(history_entry)
+    assert len(result_history) == 1
+    assert any("INSERT INTO search_history" in sql for sql, _ in executed)
+    assert executed[0][1][0] == "srch_pg01"

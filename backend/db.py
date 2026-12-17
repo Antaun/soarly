@@ -227,7 +227,7 @@ def pg_load_history() -> list[SearchHistoryEntry]:
 
 def pg_append_history(entry: SearchHistoryEntry) -> list[SearchHistoryEntry]:
     pool = _get_pool()
-    created_dt = _parse_iso(entry.created_at)
+    created_dt = _parse_iso(entry.fetched_at)
     with pool.connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
