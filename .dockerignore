@@ -4,6 +4,14 @@ __pycache__
 *.pyc
 .pytest_cache
 data/
+.env
+.env.*
+.neon
+node_modules/
 frontend/node_modules
 frontend/dist
+docs/
+soarly-brand-kit/
+GFlight.app/
+*.command
 .DS_Store
