@@ -97,6 +97,16 @@ body {
   background: var(--soar-muted);
 }
 
+/* Remove mobile tap-highlight flash & 300ms double-tap zoom delay on interactive controls */
+button,
+a,
+[role='button'],
+select,
+summary {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
 /* Accessible focus ring across all interactive elements */
 button:focus-visible,
 input:focus-visible,
@@ -205,10 +215,11 @@ a:focus-visible {
   transition: opacity 1.6s ease-in-out;
 }
 
-/* GPU transform glide for search progress */
+/* Responsive track glide for search progress (never clips or overlaps airport pills on mobile) */
 @keyframes gflight-glide {
   0% {
-    transform: translate(-110px, -50%) rotate(45deg);
+    left: 8%;
+    transform: translate(-50%, -50%) rotate(45deg);
     opacity: 0.25;
   }
   20% {
@@ -218,14 +229,44 @@ a:focus-visible {
     opacity: 1;
   }
   100% {
-    transform: translate(110px, -50%) rotate(45deg);
+    left: 92%;
+    transform: translate(-50%, -50%) rotate(45deg);
     opacity: 0.25;
   }
 }
 
 .animate-gflight-glide {
-  left: calc(50% - 0.625rem);
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(45deg);
   animation: gflight-glide 2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* Mobile bottom-sheet & backdrop entrance */
+@keyframes soar-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes soar-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.soar-backdrop-in {
+  animation: soar-backdrop-in 180ms ease-out both;
+}
+
+.soar-sheet-in {
+  animation: soar-sheet-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform;
 }
 
 .gflight-drawer {
@@ -261,9 +302,15 @@ a:focus-visible {
     transition: none;
   }
 
+  .soar-backdrop-in,
+  .soar-sheet-in {
+    animation: none;
+  }
+
   .animate-gflight-glide {
     animation: none;
-    transform: translate(0, -50%) rotate(45deg);
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(45deg);
     opacity: 1;
   }
 }

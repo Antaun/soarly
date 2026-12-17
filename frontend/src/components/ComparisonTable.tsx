@@ -652,7 +652,7 @@ export function ComparisonTable({
                 className={`group overflow-hidden rounded-[16px] border transition-[transform,border-color,background-color,box-shadow] duration-200 ease-out motion-reduce:transition-none ${
                   isExpanded
                     ? 'border-[#FFA45C] bg-white shadow-[0_8px_24px_rgba(3,25,91,0.08)]'
-                    : 'border-[#03195B]/10 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:-translate-y-0.5 hover:border-[#FFA45C] hover:shadow-[0_8px_24px_rgba(3,25,91,0.08)] motion-reduce:hover:translate-y-0'
+                    : 'border-[#03195B]/10 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)] active:scale-[0.995] [@media(hover:hover)]:hover:-translate-y-0.5 [@media(hover:hover)]:hover:border-[#FFA45C] [@media(hover:hover)]:hover:shadow-[0_8px_24px_rgba(3,25,91,0.08)] motion-reduce:active:scale-100 motion-reduce:hover:translate-y-0'
                 }`}
               >
                 {/* Clickable Horizontal Flight Row */}

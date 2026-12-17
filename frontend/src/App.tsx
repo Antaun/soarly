@@ -392,7 +392,7 @@ export default function App() {
 
   const summaryBarNode =
     activePage === 'search' && (result || loading) ? (
-      <div className="space-y-3">
+      <div>
         <div className="flex items-center justify-between gap-2.5 rounded-[18px] border border-[#03195B]/12 bg-white px-3.5 py-2.5 shadow-[0_4px_14px_rgba(15,23,42,0.04)] min-[900px]:rounded-[20px] min-[900px]:px-4 min-[900px]:py-3">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-[#03195B]">
@@ -432,9 +432,12 @@ export default function App() {
           </button>
         </div>
 
-        {showInlineEdit && (
-          <div className="gflight-drawer is-open">
-            <div className="gflight-drawer-inner">
+        <div
+          className={`gflight-drawer ${showInlineEdit ? 'is-open' : 'pointer-events-none'}`}
+          aria-hidden={!showInlineEdit}
+        >
+          <div className="gflight-drawer-inner">
+            <div className="pt-3">
               <SearchBar
                 request={request}
                 settings={settings}
@@ -449,7 +452,7 @@ export default function App() {
               />
             </div>
           </div>
-        )}
+        </div>
       </div>
     ) : null
 

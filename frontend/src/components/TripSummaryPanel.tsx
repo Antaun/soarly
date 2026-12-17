@@ -524,9 +524,9 @@ export function MobileTripSummaryBar({
           onClick={(e) => {
             if (e.target === e.currentTarget) setOpen(false)
           }}
-          className="fixed inset-0 z-50 flex flex-col justify-end bg-[#03195B]/45 backdrop-blur-[2px] min-[900px]:hidden"
+          className="soar-backdrop-in fixed inset-0 z-50 flex flex-col justify-end bg-[#03195B]/45 backdrop-blur-[2px] min-[900px]:hidden"
         >
-          <div className="max-h-[88dvh] overflow-y-auto rounded-t-[24px] bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-16px_40px_rgba(3,25,91,0.28)]">
+          <div className="soar-sheet-in max-h-[88dvh] overflow-y-auto rounded-t-[24px] bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-16px_40px_rgba(3,25,91,0.28)]">
             <TripSummaryPanel
               result={result}
               selectedOptionId={selectedOptionId}

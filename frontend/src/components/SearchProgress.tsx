@@ -36,7 +36,7 @@ export function SearchProgress({ steps, origin, destination }: SearchProgressPro
             {fromCode}
           </span>
 
-          <div className="relative flex h-6 flex-1 items-center" aria-hidden="true">
+          <div className="relative flex h-6 flex-1 items-center overflow-hidden" aria-hidden="true">
             <div className="w-full border-t border-dashed border-[#03195B]/12" />
             <Plane
               className="animate-gflight-glide absolute top-1/2 h-4 w-4 text-[#C2570A]"
