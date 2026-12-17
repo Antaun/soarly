@@ -160,7 +160,7 @@ export function SearchBar({
 
   const isHome = variant === 'home'
   const cardCls = isHome
-    ? 'space-y-2.5 rounded-t-[28px] bg-[#FBF9F6] p-4 text-[#03195B] sm:p-6 min-[900px]:space-y-3 min-[900px]:rounded-[32px]'
+    ? 'space-y-2.5 rounded-[24px] bg-[#FBF9F6] p-4 text-[#03195B] shadow-[0_18px_50px_rgba(2,15,58,0.16)] sm:p-6 min-[900px]:space-y-3 min-[900px]:rounded-[32px]'
     : 'space-y-3 rounded-[20px] border border-[#03195B]/12 bg-white p-4 text-[#03195B] sm:p-5'
 
   return (

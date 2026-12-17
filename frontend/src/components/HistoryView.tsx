@@ -31,12 +31,12 @@ export function HistoryView({
 
   return (
     <section className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-4 rounded-[16px] border border-[#03195B]/10 bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:p-6">
+      <div className="flex flex-wrap items-end justify-between gap-4 rounded-[16px] border border-[#03195B]/10 bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:p-6">
         <div>
-          <h1 className="text-[26px] font-medium tracking-[-0.02em] text-[#03195B] min-[900px]:text-[32px]">
+          <h1 className="hidden text-[26px] font-medium tracking-[-0.02em] text-[#03195B] min-[900px]:block min-[900px]:text-[32px]">
             My trips <span className="font-mono text-lg font-normal text-[#5C6784]">({history.length})</span>
           </h1>
-          <p className="mt-1 text-xs text-[#4B5E8C]">
+          <p className="text-xs text-[#4B5E8C] min-[900px]:mt-1">
             Saved live searches with verified base fares and door-to-door totals
           </p>
         </div>
@@ -53,7 +53,7 @@ export function HistoryView({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Airport or airline"
-              className="min-h-[40px] w-full rounded-[8px] border border-[#03195B]/12 bg-[#FBF9F6] pl-9 pr-3 text-xs font-medium text-[#03195B] placeholder:text-[#5C6784] focus:border-[#03195B] focus:outline-none"
+              className="min-h-[44px] w-full rounded-[12px] border border-[#03195B]/12 bg-[#FBF9F6] pl-9 pr-3 text-xs font-medium text-[#03195B] placeholder:text-[#5C6784] focus:border-[#03195B] focus:outline-none"
             />
           </div>
         </div>
@@ -73,7 +73,7 @@ export function HistoryView({
             <button
               type="button"
               onClick={onGoSearch}
-              className="mt-4 inline-flex min-h-[40px] cursor-pointer items-center rounded-[8px] bg-[#FFA45C] px-5 text-xs font-semibold text-[#03195B] transition-colors hover:bg-[#F59347]"
+              className="mt-4 inline-flex min-h-[44px] cursor-pointer items-center rounded-[12px] bg-[#FFA45C] px-5 text-xs font-semibold text-[#03195B] transition-colors hover:bg-[#F59347]"
             >
               Go to flight search
             </button>

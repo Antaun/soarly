@@ -383,11 +383,11 @@ export default function App() {
         ? 'Multi-city trip'
         : `${routeOrigin || 'Origin'} → ${routeDestination || 'Destination'}`
       : activePage === 'alerts'
-        ? 'Price Alerts'
+        ? 'Alerts'
         : activePage === 'history'
-          ? 'My Trips'
+          ? 'Trips'
           : activePage === 'baggage'
-            ? 'Baggage Rules'
+            ? 'Baggage'
             : 'Settings'
 
   const summaryBarNode =
@@ -691,7 +691,7 @@ export default function App() {
             summarySlot={summaryBarNode}
           />
 
-          <main className="mx-auto max-w-[1312px] space-y-6 px-4 pt-6 sm:px-6">
+          <main className="mx-auto max-w-[1312px] space-y-5 px-4 pt-4 pb-24 sm:px-6 min-[900px]:space-y-6 min-[900px]:pt-6 min-[900px]:pb-12">
             {triggeredAlerts.length > 0 && !dismissedAlertBanner && activePage !== 'alerts' && (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[#03195B]/10 bg-white px-4 py-3 text-xs text-[#03195B] shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
                 <div className="flex items-center gap-2.5 font-medium">
@@ -708,14 +708,14 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => navigate('alerts')}
-                    className="min-h-[32px] cursor-pointer rounded-[8px] bg-[#FFA45C] px-3 text-xs font-medium text-[#03195B] transition-colors hover:bg-[#F59347]"
+                    className="min-h-[40px] cursor-pointer rounded-[12px] bg-[#FFA45C] px-3.5 text-xs font-medium text-[#03195B] transition-colors hover:bg-[#F59347]"
                   >
                     View alerts
                   </button>
                   <button
                     type="button"
                     onClick={() => setDismissedAlertBanner(true)}
-                    className="min-h-[32px] cursor-pointer rounded-[8px] px-2.5 text-xs font-medium text-[#4B5E8C] transition-colors hover:bg-[#F3EFEA]"
+                    className="min-h-[40px] cursor-pointer rounded-[12px] px-3 text-xs font-medium text-[#4B5E8C] transition-colors hover:bg-[#F3EFEA]"
                   >
                     Dismiss
                   </button>
