@@ -553,23 +553,26 @@ export default function App() {
           onScrollToSearch={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           hero={
             <>
-              <TopBar
-                mode="home"
-                activePage={activePage}
-                currency={request.currency}
-                settings={settings}
-                historyCount={history.length}
-                alertsCount={alerts.length}
-                triggeredAlertsCount={triggeredAlerts.length}
-                onChangeCurrency={(currency) => setRequest((prev) => ({ ...prev, currency }))}
-                onNavigate={(page) => {
-                  setShowInlineEdit(false)
-                  navigate(page)
-                }}
-                onGoHome={handleGoHome}
-              />
+              <AircraftWindow variant="phone" />
+              <div className="relative z-10">
+                <TopBar
+                  mode="home"
+                  activePage={activePage}
+                  currency={request.currency}
+                  settings={settings}
+                  historyCount={history.length}
+                  alertsCount={alerts.length}
+                  triggeredAlertsCount={triggeredAlerts.length}
+                  onChangeCurrency={(currency) => setRequest((prev) => ({ ...prev, currency }))}
+                  onNavigate={(page) => {
+                    setShowInlineEdit(false)
+                    navigate(page)
+                  }}
+                  onGoHome={handleGoHome}
+                />
+              </div>
 
-              <div className="mx-auto max-w-[1312px] px-4 pt-2 sm:px-6 min-[900px]:pt-6">
+              <div className="relative z-10 mx-auto max-w-[1312px] px-4 pt-2 sm:px-6 min-[900px]:pt-6">
                 {triggeredAlerts.length > 0 && !dismissedAlertBanner && (
                   <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[#03195B]/12 bg-white/95 px-4 py-2.5 text-xs text-[#03195B] shadow-sm">
                     <div className="flex items-center gap-2 font-medium">
@@ -615,19 +618,16 @@ export default function App() {
                 )}
 
                 {/* Phone Hero (< 900px) */}
-                <div className="space-y-3 min-[900px]:hidden">
-                  <div className="flex items-center justify-between gap-3.5 px-1 pt-1">
-                    <div className="min-w-0 flex-1 text-left">
-                      <h1 className="text-[24px] font-semibold leading-[1.08] tracking-[-0.025em] text-white">
-                        Up and away,
-                        <br />
-                        minus the hassle
-                      </h1>
-                      <p className="mt-1.5 text-xs leading-relaxed text-[#CBE9FD]">
-                        Live flights ranked by total cost — baggage rules &amp; transfers flagged
-                      </p>
-                    </div>
-                    <AircraftWindow variant="phone" />
+                <div className="space-y-4 min-[900px]:hidden">
+                  <div className="px-2 pt-3 text-center">
+                    <h1 className="text-[26px] font-semibold leading-[1.08] tracking-[-0.025em] text-white drop-shadow-[0_2px_12px_rgba(2,15,58,0.45)]">
+                      Up and away,
+                      <br />
+                      minus the hassle
+                    </h1>
+                    <p className="mt-2 text-xs leading-relaxed text-[#CBE9FD]">
+                      Live flights ranked by total cost — baggage rules &amp; transfers flagged
+                    </p>
                   </div>
                   <SearchBar
                     request={request}
