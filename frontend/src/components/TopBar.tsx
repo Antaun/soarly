@@ -294,10 +294,10 @@ export function MobileBottomTabBar({
   ]
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3 pb-[max(10px,env(safe-area-inset-bottom))] min-[900px]:hidden">
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3 pb-[max(12px,env(safe-area-inset-bottom))] min-[900px]:hidden">
       <nav
         aria-label="Mobile bottom navigation"
-        className="pointer-events-auto mx-auto grid max-w-[440px] grid-cols-5 items-center gap-1 rounded-[24px] bg-white/92 p-1.5 shadow-[0_12px_32px_rgba(3,25,91,0.12),0_2px_8px_rgba(3,25,91,0.06)] ring-1 ring-[#03195B]/10 backdrop-blur-xl"
+        className="pointer-events-auto mx-auto flex h-14 max-w-[440px] items-center justify-between gap-1 rounded-full bg-white/90 p-1 shadow-[0_10px_28px_rgba(3,25,91,0.11),0_2px_6px_rgba(3,25,91,0.05)] ring-1 ring-[#03195B]/8 backdrop-blur-xl"
       >
         {items.map((item) => {
           const Icon = item.icon
@@ -307,27 +307,34 @@ export function MobileBottomTabBar({
               key={item.id}
               type="button"
               onClick={() => onNavigate(item.id)}
+              aria-label={item.label}
               aria-current={active ? 'page' : undefined}
-              className={`relative flex min-h-[52px] cursor-pointer flex-col items-center justify-center gap-1 rounded-[18px] px-1 transition-[background-color,color,transform] duration-150 active:scale-[0.94] motion-reduce:transition-none ${
+              className={`relative inline-flex h-12 min-w-[44px] cursor-pointer items-center justify-center rounded-full transition-[background-color,color,padding,gap,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.94] motion-reduce:transition-none ${
                 active
-                  ? 'bg-[#FFF6EE] text-[#03195B] ring-1 ring-[#FFA45C]/40'
-                  : 'text-[#5C6784] hover:text-[#03195B]'
+                  ? 'gap-2 bg-[#03195B] px-4 text-white'
+                  : 'gap-0 px-3 text-[#5C6784] hover:text-[#03195B]'
               }`}
             >
-              <span className="relative inline-flex items-center justify-center">
+              <span className="relative inline-flex shrink-0 items-center justify-center">
                 <Icon
-                  className={`h-[19px] w-[19px] ${active ? 'text-[#03195B]' : 'text-[#5C6784]'}`}
-                  strokeWidth={active ? 2.1 : 1.65}
+                  className={`h-5 w-5 ${active ? 'text-[#FFA45C]' : 'text-current'}`}
+                  strokeWidth={1.75}
                 />
                 {item.badge !== undefined && item.badge > 0 && (
-                  <span className="absolute -top-1.5 -right-2.5 flex min-w-[16px] items-center justify-center rounded-full bg-[#16A34A] px-1 py-0.5 font-mono text-[10px] font-semibold leading-none text-white tabular-nums ring-2 ring-white">
-                    {item.badge}
-                  </span>
+                  <>
+                    <span
+                      aria-hidden="true"
+                      className={`absolute -top-0.5 -right-1 h-2 w-2 rounded-full bg-[#16A34A] ring-2 ${
+                        active ? 'ring-[#03195B]' : 'ring-white'
+                      }`}
+                    />
+                    <span className="sr-only">{item.badge} triggered alerts</span>
+                  </>
                 )}
               </span>
               <span
-                className={`text-[11px] leading-none tracking-[-0.01em] ${
-                  active ? 'font-semibold text-[#03195B]' : 'font-medium text-[#5C6784]'
+                className={`overflow-hidden whitespace-nowrap text-xs font-semibold leading-none transition-[max-width,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                  active ? 'max-w-[76px] opacity-100' : 'max-w-0 opacity-0'
                 }`}
               >
                 {item.label}
