@@ -1,4 +1,4 @@
-"""Unit tests for GFlight portfolio features: storage, price forecasting, fare alerts, and multi-city optimization."""
+"""Unit tests for Soarly storage, price context, fare alerts, and multi-city optimization."""
 
 from __future__ import annotations
 

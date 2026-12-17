@@ -1,7 +1,7 @@
 [project]
-name = "gflight"
+name = "soarly"
 version = "0.1.0"
-description = "Personal Flight-Booking & Deal-Optimization Agent UI"
+description = "Soarly — True-Cost Flight Search"
 requires-python = ">=3.11,<3.14"
 dependencies = [
     "fast-flights>=3.1.0",

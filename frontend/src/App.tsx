@@ -433,10 +433,10 @@ export default function App() {
         </div>
 
         <div
-          className={`gflight-drawer ${showInlineEdit ? 'is-open' : 'pointer-events-none'}`}
+          className={`soarly-drawer ${showInlineEdit ? 'is-open' : 'pointer-events-none'}`}
           aria-hidden={!showInlineEdit}
         >
-          <div className="gflight-drawer-inner">
+          <div className="soarly-drawer-inner">
             <div className="pt-3">
               <SearchBar
                 request={request}

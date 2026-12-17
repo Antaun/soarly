@@ -39,7 +39,7 @@ export function SearchProgress({ steps, origin, destination }: SearchProgressPro
           <div className="relative flex h-6 flex-1 items-center overflow-hidden" aria-hidden="true">
             <div className="w-full border-t border-dashed border-[#03195B]/12" />
             <Plane
-              className="animate-gflight-glide absolute top-1/2 h-4 w-4 text-[#C2570A]"
+              className="animate-soarly-glide absolute top-1/2 h-4 w-4 text-[#C2570A]"
               strokeWidth={1.5}
             />
           </div>

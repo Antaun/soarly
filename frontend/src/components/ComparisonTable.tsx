@@ -783,7 +783,7 @@ export function ComparisonTable({
                         }`}
                       >
                         <ChevronDown
-                          className={`gflight-chevron h-4 w-4 ${isExpanded ? 'is-open' : ''}`}
+                          className={`soarly-chevron h-4 w-4 ${isExpanded ? 'is-open' : ''}`}
                           strokeWidth={1.5}
                         />
                       </span>
@@ -793,10 +793,10 @@ export function ComparisonTable({
 
                 {/* Expandable Details & Partner Comparison Drawer */}
                 <div
-                  className={`gflight-drawer ${isExpanded ? 'is-open' : ''}`}
+                  className={`soarly-drawer ${isExpanded ? 'is-open' : ''}`}
                   aria-hidden={!isExpanded}
                 >
-                  <div className="gflight-drawer-inner">
+                  <div className="soarly-drawer-inner">
                     <div className="space-y-4 border-t border-[#03195B]/8 bg-[#FBF9F6] p-4 text-xs sm:p-5">
                       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
                         <div className="space-y-4 lg:col-span-7">

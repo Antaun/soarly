@@ -1,4 +1,4 @@
-import type { FlightOption, SearchResponse, TrueCostBreakdown } from '../types'
+import type { TrueCostBreakdown } from '../types'
 
 export interface BaggageSummary {
   shortLabel: string
@@ -119,39 +119,4 @@ export function diffDaysISO(start: string, end: string): number {
   const d2 = parseLocalDate(end)
   if (Number.isNaN(d1.getTime()) || Number.isNaN(d2.getTime())) return 0
   return Math.round((d2.getTime() - d1.getTime()) / 86400000)
-}
-
-export function buildMarkdownReport(res: SearchResponse): string {
-  const header =
-    '| Option | Route & Airports | Dates & Times | Stops & Duration | Airline & Booking Source | Base Fare | Est. True Total | Trade-offs & Caveats |\n' +
-    '| --- | --- | --- | --- | --- | --- | --- | --- |'
-
-  const rows = res.top_options.map((opt: FlightOption) => {
-    const outFirst = opt.outbound_legs[0]
-    const outLast = opt.outbound_legs[opt.outbound_legs.length - 1]
-    const outTimes = outFirst && outLast ? `${formatTimeShort(outFirst.departure_time)}–${formatTimeShort(outLast.arrival_time)}` : ''
-    const retFirst = opt.return_legs[0]
-    const retLast = opt.return_legs[opt.return_legs.length - 1]
-    const retTimes = retFirst && retLast ? ` / Ret ${formatTimeShort(retFirst.departure_time)}–${formatTimeShort(retLast.arrival_time)}` : ''
-    const datesTimes = `${opt.departure_date}${opt.return_date ? ` → ${opt.return_date}` : ''} (${outTimes}${retTimes})`
-    const stopsDur = `${opt.total_stops === 0 ? 'Nonstop' : `${opt.total_stops} stop`} · ${formatDuration(opt.total_duration_minutes)}`
-    const airlinesSrc = `${opt.airlines.join(' + ')} (${opt.booking_source})`
-    const bagSummary = formatBaggageSummary(opt.true_cost, res.request.baggage_kg)
-    const baseFare = `${formatMoney(opt.true_cost.base_fare, opt.true_cost.base_fare_currency)} (${bagSummary.shortLabel})`
-    const trueTotal = formatMoney(opt.true_cost.estimated_true_total, opt.true_cost.base_fare_currency)
-    const caveats = opt.caveats.length ? opt.caveats.join('; ') : 'Meets standing defaults'
-    return `| **${opt.rank}. ${opt.angle_tag}** | ${opt.route_label} | ${datesTimes} | ${stopsDur} | ${airlinesSrc} | ${baseFare} | **${trueTotal}** | ${caveats} |`
-  })
-
-  return [
-    `### Flight Deal Audit: ${res.request.origin} → ${res.request.destination}`,
-    `Verified: ${res.fetched_at} · Source: ${res.data_source}`,
-    '',
-    header,
-    ...rows,
-    '',
-    `- **Best Overall Value:** ${res.recommendations.best_overall_summary}`,
-    `- **Cheapest Viable Option:** ${res.recommendations.cheapest_viable_summary}`,
-    `- **What to Watch / Next Step:** ${res.recommendations.what_to_watch}`,
-  ].join('\n')
 }
