@@ -374,13 +374,29 @@ def deduplicate_and_select_finalists(
     all_sorted = sorted(seen.values(), key=lambda o: (o.score, o.true_cost.estimated_true_total))
 
     # Pick diverse finalists: start with best overall, then ensure representation of winning angles
+    # while avoiding repetitive identical (airline, price, stops) cards in the top 5.
     finalists: list[FlightOption] = []
     used_ids: set[str] = set()
+    used_groups: set[tuple[str, str, str, int, int]] = set()
 
-    def _add(o: FlightOption) -> None:
-        if o.id not in used_ids and len(finalists) < max_finalists:
-            finalists.append(o)
-            used_ids.add(o.id)
+    def _group_key(o: FlightOption) -> tuple[str, str, str, int, int]:
+        return (
+            o.origin_airport,
+            o.destination_airport,
+            ",".join(sorted(o.airline_codes)),
+            int(round(o.true_cost.estimated_true_total)),
+            int(o.total_stops),
+        )
+
+    def _add(o: FlightOption, *, allow_duplicate_group: bool = False) -> None:
+        if o.id in used_ids or len(finalists) >= max_finalists:
+            return
+        gk = _group_key(o)
+        if not allow_duplicate_group and gk in used_groups:
+            return
+        finalists.append(o)
+        used_ids.add(o.id)
+        used_groups.add(gk)
 
     # 1. Best exact-date nonstop if available
     exact_nonstop = [o for o in all_sorted if o.angle_tag == "Exact Dates" and o.total_stops == 0]
@@ -395,14 +411,24 @@ def deduplicate_and_select_finalists(
     # 3. Best from each distinct angle if competitive
     for angle in ["±3d Midweek Shift", "Nearby Airport", "Split 2× One-Way", "Exact Dates"]:
         candidates = [o for o in all_sorted if o.angle_tag == angle]
-        if candidates:
-            _add(candidates[0])
+        for cand in candidates:
+            before = len(finalists)
+            _add(cand)
+            if len(finalists) > before:
+                break
 
-    # 4. Fill remaining slots up to max_finalists by score
+    # 4. Fill remaining slots with distinct (airline, price, stops) options first
     for o in all_sorted:
         if len(finalists) >= max_finalists:
             break
         _add(o)
+
+    # 5. If fewer than 3 distinct groups exist, allow remaining flights so the list isn't artificially empty
+    if len(finalists) < min(3, len(all_sorted)):
+        for o in all_sorted:
+            if len(finalists) >= max_finalists:
+                break
+            _add(o, allow_duplicate_group=True)
 
     # Guardrail: never crown a high-risk (unprotected/airport-change) itinerary #1 Best pick
     # when a protected lower-risk finalist is available.
@@ -621,7 +647,10 @@ async def _collect_standard_route_options(
     nearby_map: dict[str, NearbyAirportConfig] = {
         a.code.upper(): a for a in settings.defaults.nearby_origin_airports
     }
-    primary_ground_aed = nearby_map[origin].ground_transfer_rt_aed if origin in nearby_map else 0.0
+    raw_primary_rt = nearby_map[origin].ground_transfer_rt_aed if origin in nearby_map else 0.0
+    primary_ground_aed = (
+        raw_primary_rt if request.trip_type == "round-trip" else round(raw_primary_rt / 2.0, 2)
+    )
     primary_ground_min = nearby_map[origin].transfer_minutes_each_way if origin in nearby_map else 0
 
     all_raw_options: list[FlightOption] = []
@@ -1295,7 +1324,7 @@ async def run_optimization(
     if request.trip_type != "multi-city" and request.scan_date_shifts and best_opt is not None:
         serpapi_key = (
             settings.serpapi_api_key
-            if (settings.enable_serpapi_insights or settings.serpapi_key_from_env) and settings.serpapi_api_key
+            if settings.enable_serpapi_insights and settings.serpapi_api_key
             else None
         )
         price_forecast = await build_live_price_forecast(

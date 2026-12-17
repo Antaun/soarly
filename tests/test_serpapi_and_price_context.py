@@ -120,7 +120,7 @@ def test_serpapi_env_key_is_never_exposed_in_settings_response(monkeypatch, tmp_
     assert body["serpapi_api_key"] is None
     assert body["serpapi_key_configured"] is True
     assert body["serpapi_key_from_env"] is True
-    assert body["serpapi_key_hint"] == "serp••••9876"
+    assert body["serpapi_key_hint"] is None
 
 
 def test_parse_serpapi_booking_options_sorts_dedups_and_handles_post_requests():

@@ -143,6 +143,17 @@ def test_unlock_rate_limit_blocks_after_five_failures_and_isolates_by_ip(monkeyp
     )
     assert ok.status_code == 200
     assert ok.json()["unlocked"] is True
+
+    # Spoofing the leftmost X-Forwarded-For IP cannot bypass rate limiting on x-soarly-code header
+    for i in range(5):
+        spoofed = {"X-Forwarded-For": f"10.0.0.{i}, 203.0.113.55", "x-soarly-code": "bad-guess"}
+        r = client.get("/api/settings", headers=spoofed)
+        assert r.status_code == 401
+    blocked_hdr = client.get(
+        "/api/settings",
+        headers={"X-Forwarded-For": "10.0.0.99, 203.0.113.55", "x-soarly-code": "family-secret-42"},
+    )
+    assert blocked_hdr.status_code == 429
     main_mod._reset_unlock_rate_limiter()
 
 
