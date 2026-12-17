@@ -150,19 +150,25 @@ export function HomeFlightStory({
     if (width <= 0 || height <= 0) return
 
     const isPhone = width <= 820
+    if (isPhone) {
+      container.removeAttribute('data-flight-motion')
+      setSvgState((prev) =>
+        prev.pathD === ''
+          ? prev
+          : { width: 0, height: 0, pathD: '', startY: 0, endY: 0, cardTops: [] },
+      )
+      return
+    }
     const heroBox = measureRelativeToContainer(heroEl, container)
     const cardBoxes = cards.map((c) => measureRelativeToContainer(c!, container))
 
     const startPoint: Point = {
-      x: isPhone ? 30 : width * 0.62,
-      y: Math.max(24, heroBox.top + heroBox.height - (isPhone ? 24 : 80)),
+      x: width * 0.62,
+      y: Math.max(24, heroBox.top + heroBox.height - 80),
     }
 
     const middlePoints: Point[] = cardBoxes.slice(0, 4).map((box, idx) => {
       const cy = box.top + box.height / 2
-      if (isPhone) {
-        return { x: idx % 2 === 0 ? 24 : 38, y: cy }
-      }
       // Web: cards 0 & 2 are left-aligned (inner edge = right); cards 1 & 3 are right-aligned (inner edge = left)
       const rawX = idx % 2 === 0 ? box.left + box.width + 110 : box.left - 110
       const clampedX = Math.max(40, Math.min(width - 40, rawX))
@@ -386,7 +392,7 @@ export function HomeFlightStory({
           viewBox={`0 0 ${svgState.width} ${svgState.height}`}
           width={svgState.width}
           height={svgState.height}
-          className="pointer-events-none absolute inset-0 z-0 h-full w-full"
+          className="pointer-events-none absolute inset-0 z-0 hidden h-full w-full min-[821px]:block"
         >
           <defs>
             <mask
@@ -431,21 +437,21 @@ export function HomeFlightStory({
       )}
 
       {/* Hero Section (search works without scrolling; no static flight path) */}
-      <section ref={heroRef} className="relative z-10 pb-10 min-[900px]:pb-16">
+      <section ref={heroRef} className="relative z-10 pb-6 min-[821px]:pb-16">
         {hero}
       </section>
 
-      {/* Five Story Cards below the Hero */}
+      {/* Below-Hero Section: Desktop keeps the 5-card scroll flight story; mobile shows centered Popular Routes only */}
       <section
-        aria-label="How Soarly works"
-        className="relative z-10 mx-auto flex max-w-[1000px] flex-col gap-[14vh] pb-28 pl-[60px] pr-4 pt-[14vh] min-[821px]:gap-[30vh] min-[821px]:px-6 min-[821px]:pb-24 min-[821px]:pt-[20vh]"
+        aria-label="Popular routes and overview"
+        className="relative z-10 mx-auto flex max-w-[1000px] flex-col px-4 pb-28 pt-1 min-[821px]:gap-[30vh] min-[821px]:px-6 min-[821px]:pb-24 min-[821px]:pt-[20vh]"
       >
-        {/* Card 1 — Left on web */}
+        {/* Card 1 — Left on web (hidden on mobile) */}
         <article
           ref={(el) => {
             cardRefs.current[0] = el
           }}
-          className={`${cardBaseCls} min-[821px]:self-start`}
+          className={`${cardBaseCls} hidden min-[821px]:block min-[821px]:self-start`}
         >
           <h2 className="text-xl font-semibold text-[#03195B]">1. Search</h2>
           <p className="mt-2 text-sm leading-relaxed text-[#52679B]">
@@ -453,12 +459,12 @@ export function HomeFlightStory({
           </p>
         </article>
 
-        {/* Card 2 — Right on web */}
+        {/* Card 2 — Right on web (hidden on mobile) */}
         <article
           ref={(el) => {
             cardRefs.current[1] = el
           }}
-          className={`${cardBaseCls} min-[821px]:self-end`}
+          className={`${cardBaseCls} hidden min-[821px]:block min-[821px]:self-end`}
         >
           <h2 className="text-xl font-semibold text-[#03195B]">
             2. Pick your flights
@@ -468,12 +474,12 @@ export function HomeFlightStory({
           </p>
         </article>
 
-        {/* Card 3 — Left on web */}
+        {/* Card 3 — Left on web (hidden on mobile) */}
         <article
           ref={(el) => {
             cardRefs.current[2] = el
           }}
-          className={`${cardBaseCls} min-[821px]:self-start`}
+          className={`${cardBaseCls} hidden min-[821px]:block min-[821px]:self-start`}
         >
           <h2 className="text-xl font-semibold text-[#03195B]">
             3. Add your details
@@ -483,12 +489,12 @@ export function HomeFlightStory({
           </p>
         </article>
 
-        {/* Card 4 — Right on web: Popular from Dubai */}
+        {/* Card 4 — Centered on mobile, Right on web: Popular from Dubai */}
         <article
           ref={(el) => {
             cardRefs.current[3] = el
           }}
-          className={`${cardBaseCls} min-[821px]:self-end`}
+          className={`${cardBaseCls} mx-auto max-w-[440px] min-[821px]:mx-0 min-[821px]:max-w-[420px] min-[821px]:self-end`}
         >
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-xl font-semibold text-[#03195B]">
@@ -549,12 +555,12 @@ export function HomeFlightStory({
           </ul>
         </article>
 
-        {/* Card 5 — Centred on web */}
+        {/* Card 5 — Centred on web (hidden on mobile) */}
         <article
           ref={(el) => {
             cardRefs.current[4] = el
           }}
-          className={`${cardBaseCls} text-center min-[821px]:self-center`}
+          className={`${cardBaseCls} hidden text-center min-[821px]:block min-[821px]:self-center`}
         >
           <h2 className="text-2xl font-semibold text-[#03195B]">Where to next?</h2>
           <p className="mt-2 text-sm text-[#52679B]">
