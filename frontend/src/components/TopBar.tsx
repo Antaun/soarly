@@ -111,7 +111,7 @@ export function TopBar({
             {aiActive && (
               <span className="hidden items-center gap-2 text-xs font-medium text-[#CBE9FD] min-[1100px]:inline-flex">
                 <span className="h-2 w-2 rounded-full bg-emerald-400" aria-hidden="true" />
-                Gemini 3.8 Flash
+                AI summaries
               </span>
             )}
 
@@ -207,7 +207,7 @@ export function TopBar({
             {aiActive && (
               <span className="hidden items-center gap-2 text-xs font-medium text-[#5C6784] min-[1100px]:inline-flex">
                 <span className="h-2 w-2 rounded-full bg-[#16A34A]" aria-hidden="true" />
-                Gemini 3.8 Flash
+                AI summaries
               </span>
             )}
 

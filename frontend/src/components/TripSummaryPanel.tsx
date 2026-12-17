@@ -215,7 +215,7 @@ export function TripSummaryPanel({
                 </div>
 
                 <div className="min-w-0 text-right">
-                  <div className="text-[#5C6784]">Cost audit</div>
+                  <div className="text-[#5C6784]">Price check</div>
                   <div className="mt-0.5 inline-flex max-w-full items-center justify-end gap-1.5 font-medium text-[#03195B]">
                     <span
                       className={`h-1.5 w-1.5 shrink-0 rounded-full ${
@@ -279,7 +279,7 @@ export function TripSummaryPanel({
               </div>
 
               <div className="flex items-baseline justify-between border-t border-[#03195B]/10 pt-3.5 tabular-nums">
-                <span className="text-sm text-[#4B5E8C]">Door-to-door total</span>
+                <span className="text-sm text-[#4B5E8C]">Total trip cost</span>
                 <span className="font-mono text-[26px] font-semibold leading-none text-[#03195B]">
                   {formatMoney(
                     activeOption.true_cost.estimated_true_total,

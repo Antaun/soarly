@@ -248,8 +248,8 @@ export default function App() {
     }
 
     const missing: string[] = []
-    if (!req.origin || req.origin.trim().length !== 3) missing.push('3-letter origin code (e.g. SHJ)')
-    if (!req.destination || req.destination.trim().length !== 3) missing.push('3-letter destination code (e.g. COK)')
+    if (!req.origin || req.origin.trim().length !== 3) missing.push('departure airport (e.g. SHJ)')
+    if (!req.destination || req.destination.trim().length !== 3) missing.push('destination airport (e.g. COK)')
     if (!req.departure_date) missing.push('departure date')
     if (req.trip_type === 'round-trip' && !req.return_date) missing.push('return date')
     if (missing.length > 0) {
@@ -612,7 +612,7 @@ export default function App() {
                       minus the hassle
                     </h1>
                     <p className="mt-1.5 text-xs leading-relaxed text-[#CBE9FD]">
-                      Live fares ranked by real {request.baggage_kg}kg door-to-door cost
+                      Live flights ranked by real total cost, {request.baggage_kg}kg bag included
                     </p>
                   </div>
                   <SearchBar
@@ -638,7 +638,7 @@ export default function App() {
                       minus the hassle
                     </h1>
                     <p className="mt-4 max-w-lg text-base leading-relaxed text-[#CBE9FD]">
-                      Live fares ranked by real {request.baggage_kg}kg door-to-door cost — bags, airport transfers, and price insights included
+                      Live flights ranked by real total cost — {request.baggage_kg}kg baggage, airport transfers, and price insights included
                     </p>
                     <div className="mt-8">
                       <SearchBar
@@ -759,7 +759,7 @@ export default function App() {
                       </h1>
 
                       <div className="font-mono text-xs text-[#5C6784] tabular-nums">
-                        {result.all_options.length || result.top_options.length} live fares · {result.request.baggage_kg}kg audit
+                        {result.all_options.length || result.top_options.length} flights · {result.request.baggage_kg}kg bag check
                       </div>
                     </div>
 

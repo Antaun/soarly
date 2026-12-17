@@ -37,7 +37,7 @@ export function HistoryView({
             My trips <span className="font-mono text-lg font-normal text-[#5C6784]">({history.length})</span>
           </h1>
           <p className="text-xs text-[#4B5E8C] min-[900px]:mt-1">
-            Saved live searches with verified base fares and door-to-door totals
+            Your recent flight searches and total trip prices
           </p>
         </div>
 

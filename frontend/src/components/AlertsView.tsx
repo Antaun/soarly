@@ -60,7 +60,7 @@ export function AlertsView({
             Fare alerts
           </h1>
           <p className="text-xs text-[#4B5E8C] min-[900px]:mt-1">
-            Monitors live fares, 20kg bag fees, and transfers in the background
+            Checks prices, baggage, and transfers automatically and alerts you when they drop
           </p>
         </div>
 
@@ -101,7 +101,7 @@ export function AlertsView({
             No fare drop alerts set yet
           </p>
           <p className="mt-1 text-xs text-[#4B5E8C]">
-            Run any flight search and use Track alert in the summary panel to monitor your door-to-door total
+            Search for a flight and tap Track alert to watch its total price
           </p>
           <button
             type="button"

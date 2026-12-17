@@ -84,7 +84,7 @@ export function BaggageView({ settings, onSaved }: BaggageViewProps) {
     try {
       const saved = await saveSettings(draft)
       onSaved(saved)
-      setSaveNotice('Saved bag fee overrides')
+      setSaveNotice('Saved bag fees')
     } catch (err) {
       setSaveNotice(err instanceof Error ? err.message : 'Save failed')
     } finally {
@@ -100,7 +100,7 @@ export function BaggageView({ settings, onSaved }: BaggageViewProps) {
   const categories: Array<{ id: CategoryFilter; label: string }> = [
     { id: 'all', label: `All (${policies.length})` },
     { id: 'included', label: '20kg included' },
-    { id: 'lite', label: 'Lite / basic risk' },
+    { id: 'lite', label: 'Cabin-only risk' },
     { id: 'addon', label: 'Add-on required' },
     { id: 'underseat', label: 'Under-seat only' },
   ]
@@ -111,10 +111,10 @@ export function BaggageView({ settings, onSaved }: BaggageViewProps) {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="hidden text-[26px] font-medium tracking-[-0.02em] text-[#03195B] min-[900px]:block min-[900px]:text-[32px]">
-              Baggage rules &amp; 20kg directory
+              Airline baggage rules
             </h1>
             <p className="text-xs text-[#4B5E8C] min-[900px]:mt-1">
-              Standing allowance policies used in the true-cost audit. Customize any carrier&apos;s one-way 20kg add-on fee below
+              Included baggage by airline. Adjust any airline&apos;s one-way 20kg bag fee below
             </p>
           </div>
 
@@ -136,7 +136,7 @@ export function BaggageView({ settings, onSaved }: BaggageViewProps) {
                   }}
                   className="h-4 w-4 rounded accent-[#C2570A]"
                 />
-                <span>Conservative basic/lite buffer</span>
+                <span>Warn on cabin-only basic fares</span>
               </label>
             )}
 
@@ -184,7 +184,7 @@ export function BaggageView({ settings, onSaved }: BaggageViewProps) {
                   type="text"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Carrier or IATA"
+                  placeholder="Airline name or code"
                   className="min-h-[44px] w-full rounded-[12px] border border-[#03195B]/12 bg-[#FBF9F6] pl-9 pr-3 text-xs font-medium text-[#03195B] placeholder:text-[#5C6784] focus:border-[#03195B] focus:outline-none"
                 />
               </div>
