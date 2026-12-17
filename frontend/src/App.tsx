@@ -74,6 +74,7 @@ function buildInitialRequest(settings?: AppSettings | null): SearchRequest {
 export default function App() {
   const [activePage, setActivePage] = useState<AppPage>(() => parsePageFromHash())
   const [authState, setAuthState] = useState<'checking' | 'locked' | 'unlocked'>('unlocked')
+  const [ephemeralManualAlerts, setEphemeralManualAlerts] = useState(false)
   const [passcodeInput, setPasscodeInput] = useState('')
   const [passcodeError, setPasscodeError] = useState<string | null>(null)
   const [unlocking, setUnlocking] = useState(false)
@@ -160,6 +161,17 @@ export default function App() {
         // backend unavailable warning handled on search
       })
   }
+
+  useEffect(() => {
+    fetch('/api/health')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((h) => {
+        if (h && h.storage_backend === 'json' && h.inprocess_scheduler === false) {
+          setEphemeralManualAlerts(true)
+        }
+      })
+      .catch(() => {})
+  }, [])
 
   useEffect(() => {
     fetchAuthStatus()
@@ -603,16 +615,16 @@ export default function App() {
                 )}
 
                 {/* Phone Hero (< 900px) */}
-                <div className="space-y-2.5 min-[900px]:hidden">
+                <div className="space-y-2 min-[900px]:hidden">
                   <AircraftWindow variant="phone" />
                   <div className="px-2 text-center">
-                    <h1 className="text-[26px] font-semibold leading-[1.05] tracking-[-0.025em] text-white">
+                    <h1 className="text-[24px] font-semibold leading-[1.05] tracking-[-0.025em] text-white">
                       Up and away,
                       <br />
                       minus the hassle
                     </h1>
                     <p className="mt-1 text-xs leading-relaxed text-[#CBE9FD]">
-                      Live flights ranked by total cost — {request.baggage_kg}kg bags &amp; transfers checked
+                      Live flights ranked by total cost — {request.baggage_kg}kg baggage rules &amp; transfers flagged
                     </p>
                   </div>
                   <SearchBar
@@ -638,7 +650,7 @@ export default function App() {
                       minus the hassle
                     </h1>
                     <p className="mt-4 max-w-lg text-base leading-relaxed text-[#CBE9FD]">
-                      Live flights ranked by total cost — {request.baggage_kg}kg baggage, airport transfers, and price insights checked
+                      Live flights ranked by total cost — {request.baggage_kg}kg baggage rules, airport transfers, and price insights flagged
                     </p>
                     <div className="mt-8">
                       <SearchBar
@@ -821,6 +833,7 @@ export default function App() {
             {activePage === 'alerts' && (
               <AlertsView
                 alerts={alerts}
+                ephemeralManualMode={ephemeralManualAlerts}
                 onCheckNow={async (id) => {
                   const updated = await checkAlertNow(id)
                   setAlerts((prev) => prev.map((a) => (a.id === id ? updated : a)))

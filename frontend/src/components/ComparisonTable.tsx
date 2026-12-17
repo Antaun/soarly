@@ -775,7 +775,11 @@ export function ComparisonTable({
                         <div className="font-mono text-xl font-semibold text-[#03195B]">
                           {formatMoney(total, rowCurr)}
                         </div>
-                        <div className="truncate text-xs text-[#5C6784]">{fareSubline}</div>
+                        <div className="truncate text-xs text-[#5C6784]">
+                          {(opt.score_breakdown?.estimated_ranking_bag_fee ?? 0) > 0
+                            ? 'Ranked with est. bag fee'
+                            : fareSubline}
+                        </div>
                       </div>
 
                       <span

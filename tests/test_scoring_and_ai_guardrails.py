@@ -104,6 +104,25 @@ def test_scoring_is_invariant_across_currencies():
     assert all(o.score_breakdown is not None for o in aed_opts)
 
 
+def test_group_search_scales_hidden_bag_estimate_by_adults():
+    lcc = _make_option("air_arabia", 3000.0, "AED", 240, stops=0, included_checked_kg=0)
+    lcc.return_date = "2027-01-17"
+    lcc.airline_codes = ["G9"]
+
+    full_service = _make_option("emirates", 3350.0, "AED", 240, stops=0, included_checked_kg=25)
+    full_service.return_date = "2027-01-17"
+    full_service.airline_codes = ["EK"]
+
+    score_flight_options([lcc, full_service], adults=3, required_kg=20)
+
+    # 3 adults * 2 legs * 90 AED = 540 AED estimated bag fee -> 3000 + 540 = 3540 > 3350
+    assert lcc.score_breakdown is not None
+    assert lcc.score_breakdown.estimated_ranking_bag_fee == 540.0
+    assert full_service.score_breakdown is not None
+    assert full_service.score_breakdown.estimated_ranking_bag_fee == 0.0
+    assert full_service.score < lcc.score
+
+
 def test_configurable_weights_change_ranking_deterministically():
     cheap_slow = _make_option("cheap_slow", 600.0, "AED", 480, stops=1)
     fast_nonstop = _make_option("fast_nonstop", 950.0, "AED", 230, stops=0)

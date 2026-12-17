@@ -59,29 +59,35 @@ def _risk_penalty(opt: FlightOption) -> float:
     return round(min(1.0, penalty), 4)
 
 
-def _ranking_price(opt: FlightOption) -> float:
-    """Effective price used for fair ranking.
+def _ranking_price(
+    opt: FlightOption,
+    *,
+    adults: int = 1,
+    required_kg: int = 20,
+) -> tuple[float, float]:
+    """Return (effective_ranking_price, added_estimated_bag_fee).
 
     When estimated bag fees are hidden from the headline fare, add the carrier's
-    documented bag estimate internally so a bag-less LCC cannot outrank a
-    cheaper itinerary that already includes checked baggage.
+    documented bag estimate (scaled by passenger count) internally so a bag-less
+    LCC cannot outrank a cheaper itinerary that already includes checked baggage.
     """
     tc = opt.true_cost
     total = float(tc.estimated_true_total)
     if tc.estimated_bag_fee > 0 or tc.bag_fee_verified_live:
-        return total
+        return total, 0.0
     bag_item = next((c for c in tc.cost_items if c.key == "checked_baggage"), None)
     if bag_item is not None and bag_item.status == "unknown" and opt.airline_codes:
         est = audit_baggage(
             airline_codes=opt.airline_codes,
-            required_kg=20,
+            required_kg=max(0, int(required_kg)),
             is_round_trip=bool(opt.return_date),
-            adults=1,
+            adults=max(1, int(adults)),
             currency=tc.base_fare_currency or "AED",
             include_estimated_fees=True,
         )
-        return round(total + float(est.get("estimated_bag_fee") or 0.0), 2)
-    return total
+        added = round(float(est.get("estimated_bag_fee") or 0.0), 2)
+        return round(total + added, 2), added
+    return total, 0.0
 
 
 def score_flight_options(
@@ -89,6 +95,8 @@ def score_flight_options(
     *,
     weights: ScoringWeights | None = None,
     prioritize_nonstop: bool = True,
+    adults: int = 1,
+    required_kg: int = 20,
 ) -> list[FlightOption]:
     """Compute normalized [0..100] deterministic scores and breakdowns in-place."""
     if not options:
@@ -96,7 +104,11 @@ def score_flight_options(
 
     w = normalize_weights(weights)
 
-    prices = [_ranking_price(o) for o in options]
+    price_pairs = [
+        _ranking_price(o, adults=adults, required_kg=required_kg) for o in options
+    ]
+    prices = [p for p, _ in price_pairs]
+    added_bags = [b for _, b in price_pairs]
     min_price, max_price = min(prices), max(prices)
     price_span = max_price - min_price
 
@@ -107,7 +119,7 @@ def score_flight_options(
     min_dur, max_dur = min(durations), max(durations)
     dur_span = max_dur - min_dur
 
-    for opt, price, dur in zip(options, prices, durations):
+    for opt, price, added_bag, dur in zip(options, prices, added_bags, durations):
         p_norm = (price - min_price) / price_span if price_span > 0 else 0.0
         raw_t_norm = (dur - min_dur) / dur_span if dur_span > 0 else 0.0
         if prioritize_nonstop and opt.total_stops > 0:
@@ -136,6 +148,7 @@ def score_flight_options(
             risk_penalty=round(r_pen, 4),
             weights=w,
             weighted_score=score_100,
+            estimated_ranking_bag_fee=added_bag,
             explanation=" · ".join(parts),
         )
 

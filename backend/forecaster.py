@@ -385,6 +385,7 @@ async def build_live_price_forecast(
         currency=best_option.true_cost.base_fare_currency or request.currency,
         cabin=request.cabin,
         trip_type=request.trip_type,
+        adults=request.adults,
         limit=60,
     )
 

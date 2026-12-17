@@ -81,8 +81,8 @@ export function AircraftWindow({ variant }: AircraftWindowProps) {
   if (variant === 'phone') {
     return (
       <div
-        className="mx-auto w-full max-w-[300px] overflow-hidden rounded-full border-[4px] border-[#CBE9FD] bg-[#0B2CB1] shadow-lg"
-        style={{ height: '116px' }}
+        className="mx-auto w-full max-w-[280px] overflow-hidden rounded-full border-[4px] border-[#CBE9FD] bg-[#0B2CB1] shadow-lg"
+        style={{ height: '88px' }}
       >
         <div className="relative h-full w-full">
           {ORDER.map((tod) => (
@@ -96,7 +96,6 @@ export function AircraftWindow({ variant }: AircraftWindowProps) {
               }`}
             />
           ))}
-          {pillControls}
         </div>
       </div>
     )

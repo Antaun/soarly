@@ -540,6 +540,8 @@ async def _enrich_options_with_platform_prices(
         all_sorted,
         weights=settings.defaults.scoring_weights if settings else None,
         prioritize_nonstop=settings.defaults.prioritize_nonstop if settings else True,
+        adults=request.adults,
+        required_kg=request.baggage_kg,
     )
     has_safer = any(o.transfer_risk.level != "high" for o in top_options)
     top_options.sort(
@@ -1305,6 +1307,8 @@ async def run_optimization(
         filtered_options,
         weights=settings.defaults.scoring_weights,
         prioritize_nonstop=settings.defaults.prioritize_nonstop,
+        adults=request.adults,
+        required_kg=request.baggage_kg,
     )
     top_options, all_sorted = deduplicate_and_select_finalists(filtered_options, max_finalists=5)
 
@@ -1395,6 +1399,7 @@ async def run_optimization(
                 return_date=history_ret,
                 cabin=request.cabin,
                 currency=(best_opt.true_cost.base_fare_currency or request.currency).upper(),
+                adults=request.adults,
                 baggage_kg=request.baggage_kg,
                 base_fare=best_opt.true_cost.base_fare,
                 estimated_true_total=best_opt.true_cost.estimated_true_total,

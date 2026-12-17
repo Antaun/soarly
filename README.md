@@ -174,4 +174,4 @@ cd ..
 ```bash
 .venv/bin/python -m pytest -v
 ```
-**49 automated tests** cover true-cost confidence breakdowns, transfer/arrival risk guardrails, deterministic currency-independent scoring, explanation-only AI lockouts, SerpApi `price_insights` parsing & honest price-context fallbacks, malformed provider payloads, unlock rate limiting, structured JSON observability, PostgreSQL `FOR UPDATE SKIP LOCKED` alert claiming, and an end-to-end FastAPI search → SSE stream → booking options → alerts integration flow.
+**52 automated tests** cover true-cost confidence breakdowns, transfer/arrival risk guardrails, deterministic currency-independent scoring (including group passenger scaling), explanation-only AI lockouts, SerpApi `price_insights` & partner quotes, malformed provider payloads, unlock rate limiting, CSP/HSTS headers, structured JSON observability, PostgreSQL `FOR UPDATE SKIP LOCKED` alert claiming, and an end-to-end FastAPI search → SSE stream → booking options → alerts integration flow.
