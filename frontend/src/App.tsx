@@ -624,7 +624,7 @@ export default function App() {
                       minus the hassle
                     </h1>
                     <p className="mt-1 text-xs leading-relaxed text-[#CBE9FD]">
-                      Live flights ranked by total cost — {request.baggage_kg}kg baggage rules &amp; transfers flagged
+                      Live flights ranked by total cost — baggage rules &amp; transfers flagged
                     </p>
                   </div>
                   <SearchBar
@@ -650,7 +650,7 @@ export default function App() {
                       minus the hassle
                     </h1>
                     <p className="mt-4 max-w-lg text-base leading-relaxed text-[#CBE9FD]">
-                      Live flights ranked by total cost — {request.baggage_kg}kg baggage rules, airport transfers, and price insights flagged
+                      Live flights ranked by total cost — baggage rules, airport transfers, and price insights flagged
                     </p>
                     <div className="mt-8">
                       <SearchBar
