@@ -370,7 +370,7 @@ export function SearchBar({
                 label="To"
                 variant="soarly-row"
                 value={request.destination}
-                placeholder="COK · Kochi (IATA)"
+                placeholder="COK · Kochi"
                 onChange={(code) => onChange({ ...request, destination: code })}
               />
 
@@ -460,8 +460,8 @@ export function SearchBar({
                       : 'border-[#03195B]/12 bg-white text-[#03195B] hover:border-[#03195B]/30'
                   }`}
                 >
-                  <span className="truncate">
-                    {request.adults} {request.adults === 1 ? 'adult' : 'adults'},{' '}
+                  <span className="truncate text-xs sm:text-sm">
+                    {request.adults} {request.adults === 1 ? 'adult' : 'adults'} ·{' '}
                     {CABIN_LABELS[request.cabin]} · {request.baggage_kg}kg
                   </span>
                 </button>

@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 import hashlib
 import hmac
 import json
+import logging
 import os
 from pathlib import Path
 import time
@@ -61,6 +62,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_DIST = ROOT_DIR / "frontend" / "dist"
 
 _client = GoogleFlightsClient()
+logger = logging.getLogger(__name__)
 
 
 def _is_inprocess_scheduler_enabled() -> bool:
@@ -143,7 +145,8 @@ def _reset_unlock_rate_limiter() -> None:
 def _client_ip(request: Request) -> str:
     forwarded = (request.headers.get("x-forwarded-for") or "").strip()
     if forwarded:
-        return forwarded.split(",")[0].strip() or "unknown"
+        # Use the rightmost IP appended by the trusted reverse proxy (e.g. Cloud Run)
+        return forwarded.split(",")[-1].strip() or "unknown"
     return request.client.host if request.client else "unknown"
 
 
@@ -223,12 +226,43 @@ async def family_access_gate(request: Request, call_next):
         and not path.startswith("/api/auth/")
         and request.method != "OPTIONS"
         and not is_cron_check
-        and not _is_request_unlocked(request)
     ):
-        resp = JSONResponse(
-            status_code=401,
-            content={"detail": "Family passcode required"},
-        )
+        expected = _configured_access_code()
+        if expected:
+            header_code = (request.headers.get("x-soarly-code") or "").strip()
+            ip = _client_ip(request)
+            if header_code:
+                retry_after = _unlock_retry_after_seconds(ip)
+                if retry_after > 0:
+                    emit_metric_event(
+                        "auth_unlock_rate_limited",
+                        severity="WARNING",
+                        retry_after_seconds=retry_after,
+                    )
+                    resp = JSONResponse(
+                        status_code=429,
+                        content={"detail": "Too many failed passcode attempts. Please try again later."},
+                        headers={"Retry-After": str(retry_after)},
+                    )
+                elif hmac.compare_digest(header_code, expected):
+                    _unlock_failed_attempts.pop(ip, None)
+                    resp = await call_next(request)
+                else:
+                    _record_failed_unlock(ip)
+                    emit_metric_event("auth_unlock_failed", severity="WARNING")
+                    resp = JSONResponse(
+                        status_code=401,
+                        content={"detail": "Family passcode required"},
+                    )
+            elif _is_request_unlocked(request):
+                resp = await call_next(request)
+            else:
+                resp = JSONResponse(
+                    status_code=401,
+                    content={"detail": "Family passcode required"},
+                )
+        else:
+            resp = await call_next(request)
     else:
         resp = await call_next(request)
 
@@ -427,6 +461,7 @@ async def search_sync(request: SearchRequest):
         )
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except Exception as exc:  # noqa: BLE001
+        logger.exception("Sync flight search failed")
         emit_metric_event(
             "search_failed",
             severity="ERROR",
@@ -435,7 +470,9 @@ async def search_sync(request: SearchRequest):
             duration_ms=round((time.perf_counter() - started) * 1000.0, 1),
             error_type=type(exc).__name__,
         )
-        raise HTTPException(status_code=500, detail=f"Flight search failed: {exc}") from exc
+        raise HTTPException(
+            status_code=500, detail="Flight search failed. Please try again."
+        ) from exc
 
 
 @app.post("/api/search/stream")
@@ -476,6 +513,7 @@ async def search_stream(request: SearchRequest) -> StreamingResponse:
             )
             await queue.put(("error", {"status": 422, "detail": str(exc)}))
         except Exception as exc:  # noqa: BLE001
+            logger.exception("SSE flight search failed")
             emit_metric_event(
                 "search_failed",
                 severity="ERROR",
@@ -484,7 +522,9 @@ async def search_stream(request: SearchRequest) -> StreamingResponse:
                 duration_ms=round((time.perf_counter() - started) * 1000.0, 1),
                 error_type=type(exc).__name__,
             )
-            await queue.put(("error", {"status": 500, "detail": f"Flight search failed: {exc}"}))
+            await queue.put(
+                ("error", {"status": 500, "detail": "Flight search failed. Please try again."})
+            )
         finally:
             await queue.put(("done", {}))
 

@@ -119,15 +119,15 @@ def redact_settings_for_client(settings: AppSettings) -> AppSettings:
         update={
             "gemini_api_key": None,
             "gemini_key_configured": bool((settings.gemini_api_key or "").strip()),
-            "gemini_key_hint": _mask_secret(settings.gemini_api_key),
+            "gemini_key_hint": None,
             "gemini_key_from_env": env_gemini,
             "duffel_api_token": None,
             "duffel_token_configured": bool((settings.duffel_api_token or "").strip()),
-            "duffel_token_hint": _mask_secret(settings.duffel_api_token),
+            "duffel_token_hint": None,
             "duffel_token_from_env": env_duffel,
             "serpapi_api_key": None,
             "serpapi_key_configured": bool((settings.serpapi_api_key or "").strip()),
-            "serpapi_key_hint": _mask_secret(settings.serpapi_api_key),
+            "serpapi_key_hint": None,
             "serpapi_key_from_env": env_serpapi,
         }
     )
@@ -274,6 +274,8 @@ def query_price_snapshots(
     destination: str,
     departure_date: str | None = None,
     currency: str | None = None,
+    cabin: str | None = None,
+    trip_type: str | None = None,
     limit: int = 60,
 ) -> list[PriceSnapshot]:
     if is_postgres_enabled():
@@ -282,11 +284,15 @@ def query_price_snapshots(
             destination=destination,
             departure_date=departure_date,
             currency=currency,
+            cabin=cabin,
+            trip_type=trip_type,
             limit=limit,
         )
     orig_u = origin.strip().upper()
     dest_u = destination.strip().upper()
     curr_u = currency.strip().upper() if currency else None
+    cabin_l = cabin.strip().lower() if cabin else None
+    trip_l = trip_type.strip().lower() if trip_type else None
     matched = [
         s
         for s in load_price_snapshots()
@@ -294,6 +300,8 @@ def query_price_snapshots(
         and s.destination.upper() == dest_u
         and (departure_date is None or s.departure_date == departure_date)
         and (curr_u is None or s.currency.upper() == curr_u)
+        and (cabin_l is None or s.cabin.lower() == cabin_l)
+        and (trip_l is None or s.trip_type.lower() == trip_l)
     ]
     matched.sort(key=lambda s: s.fetched_at)
     return matched[-max(1, limit):]

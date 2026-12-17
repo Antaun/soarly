@@ -330,10 +330,10 @@ def test_alerts_due_check_and_evaluate_triggers_and_records_snapshot(monkeypatch
     )
     assert res_high.status == "active"
     assert res_high.last_base_fare == 1100.0
-    assert res_high.last_true_total == 1250.0
-    assert res_high.recent_totals == [1250.0]
+    assert res_high.last_true_total == 1175.0
+    assert res_high.recent_totals == [1175.0]
 
-    # 2) At/below target (820 base + 150 DXB ground transfer = 970 <= 1000) -> triggered
+    # 2) At/below target (820 base + 75 one-way DXB ground transfer = 895 <= 1000) -> triggered
     res_drop = asyncio.run(
         alerts_mod.evaluate_alert_once(
             res_high, client=_AlertFakeClient(820.0), settings=AppSettings()
@@ -342,8 +342,8 @@ def test_alerts_due_check_and_evaluate_triggers_and_records_snapshot(monkeypatch
     assert res_drop.status == "triggered"
     assert res_drop.triggered_at is not None
     assert res_drop.last_base_fare == 820.0
-    assert res_drop.last_true_total == 970.0
-    assert res_drop.recent_totals == [1250.0, 970.0]
+    assert res_drop.last_true_total == 895.0
+    assert res_drop.recent_totals == [1175.0, 895.0]
 
     snaps = storage.query_price_snapshots(origin="DXB", destination="COK")
     assert len(snaps) == 2

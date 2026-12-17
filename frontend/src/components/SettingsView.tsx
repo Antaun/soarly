@@ -637,7 +637,7 @@ export function SettingsView({
                 </label>
                 {draft.gemini_key_configured && (
                   <span className="font-mono text-xs font-medium text-emerald-700">
-                    {draft.gemini_key_from_env ? 'Server' : 'Saved'} ({draft.gemini_key_hint || 'configured'})
+                    {draft.gemini_key_from_env ? 'Server' : 'Saved'}
                   </span>
                 )}
               </div>
@@ -735,7 +735,7 @@ export function SettingsView({
                 </label>
                 {draft.duffel_token_configured && (
                   <span className="font-mono text-xs font-medium text-emerald-700">
-                    {draft.duffel_token_from_env ? 'Server' : 'Saved'} ({draft.duffel_token_hint || 'configured'})
+                    {draft.duffel_token_from_env ? 'Server' : 'Saved'}
                   </span>
                 )}
               </div>
@@ -835,7 +835,7 @@ export function SettingsView({
                 </label>
                 {draft.serpapi_key_configured && (
                   <span className="font-mono text-xs font-medium text-emerald-700">
-                    {draft.serpapi_key_from_env ? 'Server' : 'Saved'} ({draft.serpapi_key_hint || 'configured'})
+                    {draft.serpapi_key_from_env ? 'Server' : 'Saved'}
                   </span>
                 )}
               </div>

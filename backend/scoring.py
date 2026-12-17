@@ -10,6 +10,7 @@ Because every term is dimensionless, rankings are invariant across currencies.
 
 from __future__ import annotations
 
+from backend.baggage import audit_baggage
 from backend.models import FlightOption, ScoreBreakdown, ScoringWeights
 
 
@@ -58,6 +59,31 @@ def _risk_penalty(opt: FlightOption) -> float:
     return round(min(1.0, penalty), 4)
 
 
+def _ranking_price(opt: FlightOption) -> float:
+    """Effective price used for fair ranking.
+
+    When estimated bag fees are hidden from the headline fare, add the carrier's
+    documented bag estimate internally so a bag-less LCC cannot outrank a
+    cheaper itinerary that already includes checked baggage.
+    """
+    tc = opt.true_cost
+    total = float(tc.estimated_true_total)
+    if tc.estimated_bag_fee > 0 or tc.bag_fee_verified_live:
+        return total
+    bag_item = next((c for c in tc.cost_items if c.key == "checked_baggage"), None)
+    if bag_item is not None and bag_item.status == "unknown" and opt.airline_codes:
+        est = audit_baggage(
+            airline_codes=opt.airline_codes,
+            required_kg=20,
+            is_round_trip=bool(opt.return_date),
+            adults=1,
+            currency=tc.base_fare_currency or "AED",
+            include_estimated_fees=True,
+        )
+        return round(total + float(est.get("estimated_bag_fee") or 0.0), 2)
+    return total
+
+
 def score_flight_options(
     options: list[FlightOption],
     *,
@@ -70,7 +96,7 @@ def score_flight_options(
 
     w = normalize_weights(weights)
 
-    prices = [float(o.true_cost.estimated_true_total) for o in options]
+    prices = [_ranking_price(o) for o in options]
     min_price, max_price = min(prices), max(prices)
     price_span = max_price - min_price
 

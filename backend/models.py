@@ -114,7 +114,7 @@ class SearchRequest(BaseModel):
     destination: str = ""
     departure_date: str = ""
     return_date: str | None = None
-    legs: list[MultiCityLegRequest] = Field(default_factory=list)
+    legs: list[MultiCityLegRequest] = Field(default_factory=list, max_length=6)
     adults: int = Field(default=1, ge=1, le=9)
     cabin: Literal["economy", "premium_economy", "business", "first"] = "economy"
     currency: str = "AED"
@@ -122,9 +122,9 @@ class SearchRequest(BaseModel):
     include_layovers: bool = False
     scan_date_shifts: bool = True
     scan_nearby_airports: bool = True
-    nearby_origins: list[str] | None = None
+    nearby_origins: list[str] | None = Field(default=None, max_length=10)
     scan_split_oneways: bool = True
-    airlines: list[str] = Field(default_factory=list)
+    airlines: list[str] = Field(default_factory=list, max_length=25)
     use_ai_audit: bool | None = None
 
 

@@ -603,16 +603,16 @@ export default function App() {
                 )}
 
                 {/* Phone Hero (< 900px) */}
-                <div className="space-y-3.5 min-[900px]:hidden">
+                <div className="space-y-2.5 min-[900px]:hidden">
                   <AircraftWindow variant="phone" />
                   <div className="px-2 text-center">
-                    <h1 className="text-[28px] font-semibold leading-[1.06] tracking-[-0.025em] text-white">
+                    <h1 className="text-[26px] font-semibold leading-[1.05] tracking-[-0.025em] text-white">
                       Up and away,
                       <br />
                       minus the hassle
                     </h1>
-                    <p className="mt-1.5 text-xs leading-relaxed text-[#CBE9FD]">
-                      Live flights ranked by real total cost, {request.baggage_kg}kg bag included
+                    <p className="mt-1 text-xs leading-relaxed text-[#CBE9FD]">
+                      Live flights ranked by total cost — {request.baggage_kg}kg bags &amp; transfers checked
                     </p>
                   </div>
                   <SearchBar
@@ -638,7 +638,7 @@ export default function App() {
                       minus the hassle
                     </h1>
                     <p className="mt-4 max-w-lg text-base leading-relaxed text-[#CBE9FD]">
-                      Live flights ranked by real total cost — {request.baggage_kg}kg baggage, airport transfers, and price insights included
+                      Live flights ranked by total cost — {request.baggage_kg}kg baggage, airport transfers, and price insights checked
                     </p>
                     <div className="mt-8">
                       <SearchBar

@@ -32,11 +32,11 @@ def test_get_and_put_settings_never_expose_raw_secrets_and_set_security_headers(
     assert body["gemini_api_key"] is None
     assert body["gemini_key_configured"] is True
     assert body["gemini_key_from_env"] is True
-    assert body["gemini_key_hint"] == "AIza••••9876"
+    assert body["gemini_key_hint"] is None
     assert body["duffel_api_token"] is None
     assert body["duffel_token_configured"] is True
     assert body["duffel_token_from_env"] is True
-    assert body["duffel_token_hint"] == "duff••••4321"
+    assert body["duffel_token_hint"] is None
 
     # Saving unrelated defaults must not echo secrets or write env secrets to disk
     body["defaults"]["origin"] = "DXB"
@@ -67,7 +67,7 @@ def test_put_settings_preserves_disk_key_when_client_sends_null(monkeypatch, tmp
     assert saved.status_code == 200
     assert saved.json()["gemini_api_key"] is None
     assert saved.json()["gemini_key_configured"] is True
-    assert saved.json()["gemini_key_hint"] == "AIza••••5555"
+    assert saved.json()["gemini_key_hint"] is None
 
     # Subsequent save with gemini_api_key=None keeps the saved key intact
     updated_payload = saved.json()
