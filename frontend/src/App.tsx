@@ -615,17 +615,19 @@ export default function App() {
                 )}
 
                 {/* Phone Hero (< 900px) */}
-                <div className="space-y-2 min-[900px]:hidden">
-                  <AircraftWindow variant="phone" />
-                  <div className="px-2 text-center">
-                    <h1 className="text-[24px] font-semibold leading-[1.05] tracking-[-0.025em] text-white">
-                      Up and away,
-                      <br />
-                      minus the hassle
-                    </h1>
-                    <p className="mt-1 text-xs leading-relaxed text-[#CBE9FD]">
-                      Live flights ranked by total cost — baggage rules &amp; transfers flagged
-                    </p>
+                <div className="space-y-3 min-[900px]:hidden">
+                  <div className="flex items-center justify-between gap-3.5 px-1 pt-1">
+                    <div className="min-w-0 flex-1 text-left">
+                      <h1 className="text-[24px] font-semibold leading-[1.08] tracking-[-0.025em] text-white">
+                        Up and away,
+                        <br />
+                        minus the hassle
+                      </h1>
+                      <p className="mt-1.5 text-xs leading-relaxed text-[#CBE9FD]">
+                        Live flights ranked by total cost — baggage rules &amp; transfers flagged
+                      </p>
+                    </div>
+                    <AircraftWindow variant="phone" />
                   </div>
                   <SearchBar
                     request={request}
