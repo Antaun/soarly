@@ -261,7 +261,7 @@ export function SearchBar({
               }`}
             >
               <SlidersHorizontal className="h-4 w-4" strokeWidth={1.5} />
-              <span className="tabular-nums">{request.baggage_kg}kg &amp; options</span>
+              <span>Options</span>
             </button>
           </div>
         </div>
