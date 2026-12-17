@@ -18,3 +18,5 @@ data/
 .DS_Store
 GFlight.app/
 *.command
+.neon
+node_modules/

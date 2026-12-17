@@ -80,8 +80,33 @@ def _is_inprocess_scheduler_enabled() -> bool:
     return True
 
 
+def _load_local_env() -> None:
+    """Load local `.env.local` / `.env` variables (e.g. Neon `DATABASE_URL`) in local dev."""
+    if os.getenv("K_SERVICE") or os.getenv("PYTEST_CURRENT_TEST"):
+        return
+    for filename in (".env.local", ".env"):
+        env_path = ROOT_DIR / filename
+        if not env_path.is_file():
+            continue
+        try:
+            for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+                line = raw_line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                key, value = line.split("=", 1)
+                key = key.strip()
+                value = value.strip()
+                if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+                    value = value[1:-1]
+                if key:
+                    os.environ.setdefault(key, value)
+        except OSError:
+            logger.warning("Could not read %s", env_path)
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    _load_local_env()
     stop_event = asyncio.Event()
     scheduler_task: asyncio.Task | None = None
     if _is_inprocess_scheduler_enabled():

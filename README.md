@@ -2,7 +2,12 @@
 
 **Soarly** is a flight search web app and installable mobile PWA that compares live flights by **real door-to-door trip cost and connection risk**—not clickbait base fares.
 
-Standard flight aggregators rank options by the lowest headline airfare, even when that fare excludes a 20 kg checked bag, requires an expensive transfer to a different airport, or stitches together an unprotected self-transfer. Soarly surfaces verified live fares alongside explicit baggage status, ground transfers, nearby-airport alternatives, ±3-day date shifts, transfer risk warnings, and automated fare-drop alerts.
+### Why Soarly Instead of Google Flights?
+Google Flights shows raw ticket prices and leaves you to do the rest across 10 tabs. **Soarly makes the decision in one search, then hands you straight to the airline to book:**
+- **Multi-angle search in one click:** Runs your main airport, nearby airports (with taxi cost and drive time), ±3 nearby dates, and round-trip vs. two one-way tickets in parallel instead of 6–10 manual searches.
+- **Baggage-trap protection:** Flags cabin-only and missing-bag LCC fares upfront, factors estimated bag cost (scaled by passenger count) into ranking, and separates **Verified**, **Estimated**, and **Unknown** costs so you aren't surprised at checkout.
+- **Transfer & connection risk guardrails:** Flags unprotected split tickets, bag recheck, airport changes, and overnight/tight layovers—and refuses to crown a risky trip as your #1 **Best** pick.
+- **Your standing rules, remembered:** Saves your home airport, baggage needs, nearby-airport transfer costs, layover limits, and ranking preference so you don't re-filter every search—and tracks total trip cost drops via alerts.
 
 ---
 
