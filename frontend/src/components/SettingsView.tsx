@@ -229,13 +229,13 @@ export function SettingsView({
 
   return (
     <section className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-[16px] border border-[#03195B]/10 bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-[16px] border border-[#03195B]/10 bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:p-6">
         <div>
-          <h1 className="text-[26px] font-semibold tracking-[-0.02em] text-[#03195B] min-[900px]:text-[32px]">
+          <h1 className="hidden text-[26px] font-medium tracking-[-0.02em] text-[#03195B] min-[900px]:block min-[900px]:text-[32px]">
             Standing defaults &amp; guardrails
           </h1>
-          <p className="mt-1 text-xs text-[#4B5E8C]">
-            Saved locally in <code>data/settings.json</code> and applied automatically to every search
+          <p className="text-xs text-[#4B5E8C] min-[900px]:mt-1">
+            Applied automatically to every search
           </p>
         </div>
 
@@ -258,7 +258,7 @@ export function SettingsView({
         {/* Left Column: Trip Defaults, Layover Guardrails & Nearby Airports */}
         <div className="space-y-5 min-[900px]:col-span-7">
           {/* 1. Trip, Cabin & Baggage Defaults */}
-          <div className="space-y-4 rounded-[16px] border border-[#03195B]/10 bg-white p-5 text-xs shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:p-6">
+          <div className="space-y-4 rounded-[16px] border border-[#03195B]/10 bg-white p-4 text-xs shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:p-6">
             <h2 className="text-base font-semibold text-[#03195B]">
               Trip, cabin &amp; baggage defaults
             </h2>
@@ -367,7 +367,7 @@ export function SettingsView({
           </div>
 
           {/* 2. Layover & Ranking Guardrails */}
-          <div className="space-y-4 rounded-[16px] border border-[#03195B]/10 bg-white p-5 text-xs shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:p-6">
+          <div className="space-y-4 rounded-[16px] border border-[#03195B]/10 bg-white p-4 text-xs shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:p-6">
             <h2 className="text-base font-semibold text-[#03195B]">
               Layover &amp; ranking guardrails
             </h2>

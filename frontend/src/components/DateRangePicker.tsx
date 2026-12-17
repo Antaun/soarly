@@ -200,7 +200,7 @@ export function DateRangePicker({
         left: `${left}px`,
         width: `${popoverWidth}px`,
       }}
-      className="z-50 max-h-[calc(100vh-24px)] overflow-y-auto rounded-[20px] border border-[#03195B]/12 bg-white p-5 shadow-xl"
+      className="z-50 max-h-[calc(100vh-24px)] overflow-y-auto rounded-[20px] border border-[#03195B]/12 bg-white p-5 shadow-[0_12px_32px_rgba(3,25,91,0.12)]"
     >
       {/* Top Status & Controls */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#03195B]/10 pb-3">

@@ -27,7 +27,7 @@ export function AirlineLogo({
         ? 'h-12 w-12 rounded-2xl p-1.5'
         : 'h-9 w-9 rounded-xl p-1'
   const textSize =
-    size === 'sm' ? 'text-[10px]' : size === 'lg' ? 'text-xs' : 'text-[11px]'
+    size === 'lg' ? 'text-xs' : 'text-[11px]'
 
   return (
     <span

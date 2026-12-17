@@ -152,7 +152,7 @@ export function AirportInput({
       {open && items.length > 0 && (
         <ul
           role="listbox"
-          className="fixed z-50 mt-1 max-h-64 w-72 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-[20px] border border-[#03195B]/12 bg-white p-1.5 shadow-xl"
+          className="fixed z-50 mt-1 max-h-64 w-72 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-[20px] border border-[#03195B]/12 bg-white p-1.5 shadow-[0_12px_32px_rgba(3,25,91,0.12)]"
           style={{
             left: wrapperRef.current?.getBoundingClientRect().left ?? undefined,
             top: (wrapperRef.current?.getBoundingClientRect().bottom ?? 0) + 4,

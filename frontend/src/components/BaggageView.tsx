@@ -107,20 +107,20 @@ export function BaggageView({ settings, onSaved }: BaggageViewProps) {
 
   return (
     <section className="space-y-5">
-      <div className="rounded-[16px] border border-[#03195B]/10 bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:p-6">
+      <div className="rounded-[16px] border border-[#03195B]/10 bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 className="text-[26px] font-medium tracking-[-0.02em] text-[#03195B] min-[900px]:text-[32px]">
+            <h1 className="hidden text-[26px] font-medium tracking-[-0.02em] text-[#03195B] min-[900px]:block min-[900px]:text-[32px]">
               Baggage rules &amp; 20kg directory
             </h1>
-            <p className="mt-1 text-xs text-[#4B5E8C]">
+            <p className="text-xs text-[#4B5E8C] min-[900px]:mt-1">
               Standing allowance policies used in the true-cost audit. Customize any carrier&apos;s one-way 20kg add-on fee below
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
             {draft && (
-              <label className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-[8px] border border-[#03195B]/10 bg-[#FBF9F6] px-3.5 py-2 text-xs font-medium text-[#03195B]">
+              <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-[12px] border border-[#03195B]/10 bg-[#FBF9F6] px-3.5 py-2 text-xs font-medium text-[#03195B]">
                 <input
                   type="checkbox"
                   checked={bufferOn}
@@ -144,7 +144,7 @@ export function BaggageView({ settings, onSaved }: BaggageViewProps) {
               type="button"
               disabled={saving || !draft || !isDirty}
               onClick={handleSave}
-              className="inline-flex min-h-[40px] cursor-pointer items-center rounded-[8px] bg-[#FFA45C] px-4 py-2 text-xs font-semibold text-[#03195B] transition-colors hover:bg-[#F59347] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-[44px] cursor-pointer items-center rounded-[12px] bg-[#FFA45C] px-4 py-2 text-xs font-semibold text-[#03195B] transition-colors hover:bg-[#F59347] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {saving ? 'Saving' : 'Save changes'}
             </button>
@@ -152,13 +152,13 @@ export function BaggageView({ settings, onSaved }: BaggageViewProps) {
         </div>
 
         <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-t border-[#03195B]/8 pt-4">
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="no-scrollbar -mx-1 flex w-full flex-nowrap items-center gap-1.5 overflow-x-auto px-1 pb-0.5 sm:mx-0 sm:w-auto sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
             {categories.map((cat) => (
               <button
                 key={cat.id}
                 type="button"
                 onClick={() => setCategory(cat.id)}
-                className={`min-h-[36px] cursor-pointer rounded-[8px] border px-3 py-1.5 text-xs font-medium transition-colors ${
+                className={`min-h-[40px] shrink-0 cursor-pointer whitespace-nowrap rounded-[10px] border px-3 py-1.5 text-xs font-medium transition-colors ${
                   category === cat.id
                     ? 'border-[#FFA45C] bg-[#FFF6EE] text-[#03195B]'
                     : 'border-[#03195B]/10 bg-white text-[#4B5E8C] hover:border-[#03195B]/30 hover:text-[#03195B]'
@@ -185,7 +185,7 @@ export function BaggageView({ settings, onSaved }: BaggageViewProps) {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Carrier or IATA"
-                  className="min-h-[40px] w-full rounded-[8px] border border-[#03195B]/12 bg-[#FBF9F6] pl-9 pr-3 text-xs font-medium text-[#03195B] placeholder:text-[#5C6784] focus:border-[#03195B] focus:outline-none"
+                  className="min-h-[44px] w-full rounded-[12px] border border-[#03195B]/12 bg-[#FBF9F6] pl-9 pr-3 text-xs font-medium text-[#03195B] placeholder:text-[#5C6784] focus:border-[#03195B] focus:outline-none"
                 />
               </div>
             </div>

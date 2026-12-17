@@ -92,7 +92,7 @@ export function PlatformLogo({
 
   const boxSize =
     size === 'sm' ? 'h-5 w-5 rounded-lg p-0.5' : 'h-8 w-8 rounded-xl p-1'
-  const textSize = size === 'sm' ? 'text-[9px]' : 'text-[11px]'
+  const textSize = 'text-[11px]'
   const paletteIdx =
     Array.from(name).reduce((sum, ch) => sum + ch.charCodeAt(0), 0) %
     MONOGRAM_PALETTES.length
