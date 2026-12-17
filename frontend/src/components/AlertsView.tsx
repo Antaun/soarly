@@ -11,6 +11,7 @@ import { formatDateShort, formatMoney, formatTimestampLocal } from '../utils/for
 
 interface AlertsViewProps {
   alerts: FareAlert[]
+  ephemeralManualMode?: boolean
   onCheckNow: (alertId: string) => Promise<void>
   onUpdateAlert: (alertId: string, patch: FareAlertUpdate) => Promise<void>
   onDeleteAlert: (alertId: string) => Promise<void>
@@ -20,6 +21,7 @@ interface AlertsViewProps {
 
 export function AlertsView({
   alerts,
+  ephemeralManualMode = false,
   onCheckNow,
   onUpdateAlert,
   onDeleteAlert,
@@ -60,7 +62,9 @@ export function AlertsView({
             Fare alerts
           </h1>
           <p className="text-xs text-[#4B5E8C] min-[900px]:mt-1">
-            Checks prices, baggage, and transfers automatically and alerts you when they drop
+            {ephemeralManualMode
+              ? 'Manual check mode — connect PostgreSQL and Cloud Scheduler to save alerts and check automatically'
+              : 'Checks prices, baggage, and transfers automatically and alerts you when they drop'}
           </p>
         </div>
 

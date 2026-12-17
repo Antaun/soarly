@@ -356,6 +356,7 @@ def pg_query_price_snapshots(
     currency: str | None = None,
     cabin: str | None = None,
     trip_type: str | None = None,
+    adults: int | None = None,
     limit: int = 60,
 ) -> list[PriceSnapshot]:
     pool = _get_pool()
@@ -373,6 +374,9 @@ def pg_query_price_snapshots(
     if trip_type is not None:
         clauses.append("LOWER(payload->>'trip_type') = %s")
         params.append(trip_type.strip().lower())
+    if adults is not None:
+        clauses.append("COALESCE((payload->>'adults')::int, 1) = %s")
+        params.append(int(adults))
 
     where_sql = " AND ".join(clauses)
     params.append(max(1, limit))

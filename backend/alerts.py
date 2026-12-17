@@ -155,6 +155,7 @@ async def evaluate_alert_once(
             return_date=alert.request.return_date if alert.request.trip_type == "round-trip" else None,
             cabin=alert.request.cabin,
             currency=curr,
+            adults=alert.request.adults,
             baggage_kg=alert.request.baggage_kg,
             base_fare=base_fare,
             estimated_true_total=true_total,

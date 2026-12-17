@@ -276,6 +276,7 @@ def query_price_snapshots(
     currency: str | None = None,
     cabin: str | None = None,
     trip_type: str | None = None,
+    adults: int | None = None,
     limit: int = 60,
 ) -> list[PriceSnapshot]:
     if is_postgres_enabled():
@@ -286,6 +287,7 @@ def query_price_snapshots(
             currency=currency,
             cabin=cabin,
             trip_type=trip_type,
+            adults=adults,
             limit=limit,
         )
     orig_u = origin.strip().upper()
@@ -302,6 +304,7 @@ def query_price_snapshots(
         and (curr_u is None or s.currency.upper() == curr_u)
         and (cabin_l is None or s.cabin.lower() == cabin_l)
         and (trip_l is None or s.trip_type.lower() == trip_l)
+        and (adults is None or s.adults == adults)
     ]
     matched.sort(key=lambda s: s.fetched_at)
     return matched[-max(1, limit):]

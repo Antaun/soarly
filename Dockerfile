@@ -11,20 +11,13 @@ FROM python:3.13-slim AS runtime
 WORKDIR /app
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
+    PYTHONUNBUFFERED=1 \
+    UV_PROJECT_ENVIRONMENT=/app/.venv \
+    PATH="/app/.venv/bin:$PATH"
 
-COPY pyproject.toml ./
-RUN pip install --no-cache-dir --upgrade pip \
-    && pip install --no-cache-dir \
-       "fast-flights>=3.1.0" \
-       "fastapi>=0.165.2" \
-       "flights>=0.11.1" \
-       "google-genai>=2.25.0" \
-       "httpx>=0.29.0" \
-       "psycopg[binary]>=3.2.0" \
-       "psycopg-pool>=3.2.0" \
-       "pydantic>=2.7" \
-       "uvicorn[standard]>=0.56.0"
+COPY --from=ghcr.io/astral-sh/uv:0.6 /uv /usr/local/bin/uv
+COPY pyproject.toml uv.lock ./
+RUN uv sync --frozen --no-dev --no-install-project
 
 COPY backend/ ./backend/
 COPY --from=frontend-builder /app/frontend/dist ./frontend/dist

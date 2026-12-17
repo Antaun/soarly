@@ -99,7 +99,15 @@ async def lifespan(_app: FastAPI):
         close_db_pool()
 
 
-app = FastAPI(title="Soarly API", version="0.1.0", lifespan=lifespan)
+_is_prod = bool(os.getenv("K_SERVICE") or os.getenv("SOARLY_ACCESS_CODE"))
+app = FastAPI(
+    title="Soarly API",
+    version="0.1.0",
+    lifespan=lifespan,
+    docs_url=None if _is_prod else "/docs",
+    redoc_url=None if _is_prod else "/redoc",
+    openapi_url=None if _is_prod else "/openapi.json",
+)
 
 app.add_middleware(
     CORSMiddleware,
@@ -270,6 +278,17 @@ async def family_access_gate(request: Request, call_next):
     resp.headers.setdefault("X-Frame-Options", "DENY")
     resp.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     resp.headers.setdefault("Permissions-Policy", "geolocation=(), microphone=(), camera=()")
+    resp.headers.setdefault(
+        "Content-Security-Policy",
+        "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'",
+    )
+    if (
+        request.url.scheme == "https"
+        or (request.headers.get("x-forwarded-proto") or "").lower() == "https"
+    ):
+        resp.headers.setdefault(
+            "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
+        )
     return resp
 
 

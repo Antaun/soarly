@@ -24,6 +24,10 @@ def test_get_and_put_settings_never_expose_raw_secrets_and_set_security_headers(
     assert res.headers.get("x-content-type-options") == "nosniff"
     assert res.headers.get("x-frame-options") == "DENY"
     assert res.headers.get("referrer-policy") == "strict-origin-when-cross-origin"
+    assert "default-src 'self'" in (res.headers.get("content-security-policy") or "")
+
+    https_res = client.get("/api/health", headers={"x-forwarded-proto": "https"})
+    assert "max-age=31536000" in (https_res.headers.get("strict-transport-security") or "")
 
     body = res.json()
     raw_text = res.text

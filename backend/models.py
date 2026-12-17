@@ -61,6 +61,7 @@ class ScoreBreakdown(BaseModel):
     risk_penalty: float = 0.0
     weights: ScoringWeights = Field(default_factory=ScoringWeights)
     weighted_score: float = 0.0
+    estimated_ranking_bag_fee: float = 0.0
     explanation: str = ""
 
 
@@ -340,6 +341,7 @@ class PriceSnapshot(BaseModel):
     return_date: str | None = None
     cabin: str = "economy"
     currency: str = "AED"
+    adults: int = 1
     baggage_kg: int = 20
     base_fare: float
     estimated_true_total: float

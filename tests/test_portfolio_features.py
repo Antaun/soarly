@@ -350,6 +350,78 @@ def test_alerts_due_check_and_evaluate_triggers_and_records_snapshot(monkeypatch
     assert all(s.source == "alert" for s in snaps)
 
 
+def test_price_snapshots_filter_by_adults_cabin_trip_type_and_date(monkeypatch, tmp_path):
+    _isolate_storage(monkeypatch, tmp_path)
+    storage.append_price_snapshot(
+        PriceSnapshot(
+            id="s1",
+            route_key="SHJ-COK-ow-2027-01-10",
+            origin="SHJ",
+            destination="COK",
+            trip_type="one-way",
+            departure_date="2027-01-10",
+            cabin="economy",
+            currency="AED",
+            adults=1,
+            base_fare=900.0,
+            estimated_true_total=900.0,
+            fetched_at="2026-12-17T00:00:00Z",
+        )
+    )
+    storage.append_price_snapshot(
+        PriceSnapshot(
+            id="s2",
+            route_key="SHJ-COK-ow-2027-01-10-3a",
+            origin="SHJ",
+            destination="COK",
+            trip_type="one-way",
+            departure_date="2027-01-10",
+            cabin="economy",
+            currency="AED",
+            adults=3,
+            base_fare=2700.0,
+            estimated_true_total=2700.0,
+            fetched_at="2026-12-17T01:00:00Z",
+        )
+    )
+    storage.append_price_snapshot(
+        PriceSnapshot(
+            id="s3",
+            route_key="SHJ-COK-rt-2027-01-10-biz",
+            origin="SHJ",
+            destination="COK",
+            trip_type="round-trip",
+            departure_date="2027-01-10",
+            cabin="business",
+            currency="AED",
+            adults=1,
+            base_fare=4500.0,
+            estimated_true_total=4500.0,
+            fetched_at="2026-12-17T02:00:00Z",
+        )
+    )
+    only_1_econ_ow = storage.query_price_snapshots(
+        origin="SHJ",
+        destination="COK",
+        departure_date="2027-01-10",
+        currency="AED",
+        cabin="economy",
+        trip_type="one-way",
+        adults=1,
+    )
+    assert [s.id for s in only_1_econ_ow] == ["s1"]
+    only_3_adults = storage.query_price_snapshots(
+        origin="SHJ",
+        destination="COK",
+        departure_date="2027-01-10",
+        currency="AED",
+        cabin="economy",
+        trip_type="one-way",
+        adults=3,
+    )
+    assert [s.id for s in only_3_adults] == ["s2"]
+
+
 class _MultiCityFakeClient:
     async def search_multi_city(self, legs, **kwargs):
         seg_legs = []

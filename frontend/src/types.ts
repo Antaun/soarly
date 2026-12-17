@@ -20,6 +20,7 @@ export interface ScoreBreakdown {
   risk_penalty: number
   weights: ScoringWeights
   weighted_score: number
+  estimated_ranking_bag_fee?: number
   explanation: string
 }
 

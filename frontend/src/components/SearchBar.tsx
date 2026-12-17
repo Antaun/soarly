@@ -160,7 +160,7 @@ export function SearchBar({
 
   const isHome = variant === 'home'
   const cardCls = isHome
-    ? 'space-y-2.5 rounded-[24px] bg-[#FBF9F6] p-4 text-[#03195B] shadow-[0_18px_50px_rgba(2,15,58,0.16)] sm:p-6 min-[900px]:space-y-3 min-[900px]:rounded-[32px]'
+    ? 'space-y-2 rounded-[24px] bg-[#FBF9F6] p-3.5 text-[#03195B] shadow-[0_18px_50px_rgba(2,15,58,0.16)] sm:p-6 min-[900px]:space-y-3 min-[900px]:rounded-[32px]'
     : 'space-y-3 rounded-[20px] border border-[#03195B]/12 bg-white p-4 text-[#03195B] sm:p-5'
 
   return (
@@ -353,7 +353,7 @@ export function SearchBar({
         ) : (
           <div className="space-y-3">
             {/* White From/To Panel + Right Round 44px Swap Button */}
-            <div className="relative rounded-[20px] border border-[#03195B]/12 bg-white py-1.5 pl-4 pr-16">
+            <div className="relative rounded-[20px] border border-[#03195B]/12 bg-white py-1 pl-4 pr-16 sm:py-1.5">
               <AirportInput
                 id={`origin-input-${variant}`}
                 label="From"
