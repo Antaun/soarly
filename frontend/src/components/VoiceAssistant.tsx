@@ -115,20 +115,52 @@ function summarizeResultsForLiveModel(res: SearchResponse): Record<string, unkno
   }
 }
 
+function getLocalDateContext(): { localIso: string; weekday: string; timeZone: string } {
+  const now = new Date()
+  const yyyy = now.getFullYear()
+  const mm = String(now.getMonth() + 1).padStart(2, '0')
+  const dd = String(now.getDate()).padStart(2, '0')
+  const localIso = `${yyyy}-${mm}-${dd}`
+  const weekday = now.toLocaleDateString('en-US', { weekday: 'long' })
+  let timeZone = 'local time'
+  try {
+    timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || timeZone
+  } catch {
+    // ignore
+  }
+  return { localIso, weekday, timeZone }
+}
+
+function formatShortChipDate(iso: string | null | undefined): string {
+  if (!iso) return '—'
+  const parts = iso.split('-').map(Number)
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return iso
+  const dt = new Date(parts[0], parts[1] - 1, parts[2])
+  return dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+}
+
+interface PendingVoiceSearch {
+  callId?: string
+  callName: string
+  draft: SearchRequest
+  assumedFields: string[]
+}
+
 function buildSystemInstruction(
   request: SearchRequest,
   settings: AppSettings | null,
   currentResult: SearchResponse | null,
 ): string {
-  const today = new Date().toISOString().slice(0, 10)
+  const { localIso, weekday, timeZone } = getLocalDateContext()
   const homeAirport = settings?.defaults?.origin || request.origin || 'SHJ'
   const currency = request.currency || settings?.defaults?.currency || 'AED'
 
   const base = [
     'You are Soarly, a concise, calm flight-search voice assistant.',
-    `Today is ${today}. User default home airport is ${homeAirport}, preferred currency is ${currency}.`,
+    `Today is ${weekday}, ${localIso} (${timeZone}). Resolve relative dates like "tomorrow" or "next Thursday" strictly from this local date and time zone.`,
+    `User default home airport is ${homeAirport}, preferred currency is ${currency}.`,
     'Your job is strictly limited to two things:',
-    '1. Triggering live flight searches via the search_flights tool when the user asks for flights.',
+    '1. Proposing live flight searches via the search_flights tool when the user asks for flights (the user will review and confirm the route, dates, passengers, and bag weight before it runs).',
     '2. Explaining already-retrieved Soarly flight results clearly in plain English (fares, checked bag rules, airport transfer costs, and connection risks).',
     'Hard rules:',
     '- Never invent flight prices, schedules, or baggage fees. Only state numbers present in tool results or the current search context.',
@@ -162,6 +194,8 @@ export function VoiceAssistant({
   const [textInput, setTextInput] = useState('')
   const [showKeyboard, setShowKeyboard] = useState(false)
   const [expanded, setExpanded] = useState(false)
+  const [editingPending, setEditingPending] = useState(false)
+  const [pendingSearch, setPendingSearch] = useState<PendingVoiceSearch | null>(null)
   const [transcripts, setTranscripts] = useState<TranscriptEntry[]>([])
 
   const sessionRef = useRef<Session | null>(null)
@@ -235,6 +269,8 @@ export function VoiceAssistant({
     }
     setSpeaking(false)
     setMuted(false)
+    setPendingSearch(null)
+    setEditingPending(false)
     setStatus('idle')
   }, [])
 
@@ -318,33 +354,54 @@ export function VoiceAssistant({
         for (const call of calls) {
           if (call.name !== 'search_flights') continue
           const args = (call.args ?? {}) as Record<string, unknown>
-          const origin = String(args.origin || request.origin || settings?.defaults?.origin || 'SHJ')
+          const assumedFields: string[] = []
+
+          const rawOrigin = typeof args.origin === 'string' && args.origin.trim() ? args.origin : null
+          if (!rawOrigin) assumedFields.push('origin')
+          const origin = String(rawOrigin || request.origin || settings?.defaults?.origin || 'SHJ')
             .trim()
             .toUpperCase()
             .slice(0, 3)
-          const destination = String(args.destination || request.destination || '')
+
+          const rawDest =
+            typeof args.destination === 'string' && args.destination.trim() ? args.destination : null
+          if (!rawDest) assumedFields.push('destination')
+          const destination = String(rawDest || request.destination || '')
             .trim()
             .toUpperCase()
             .slice(0, 3)
-          const departureDate = String(args.departure_date || request.departure_date).trim()
-          const rawReturn = args.return_date ? String(args.return_date).trim() : null
+
+          const rawDep =
+            typeof args.departure_date === 'string' && args.departure_date.trim()
+              ? args.departure_date.trim()
+              : null
+          if (!rawDep) assumedFields.push('departure date')
+          const departureDate = rawDep || request.departure_date
+
+          const rawReturn =
+            typeof args.return_date === 'string' && args.return_date.trim()
+              ? args.return_date.trim()
+              : null
           const tripType: SearchRequest['trip_type'] =
             args.trip_type === 'one-way' || !rawReturn ? 'one-way' : 'round-trip'
-          const adults =
-            typeof args.adults === 'number' && args.adults >= 1 && args.adults <= 9
-              ? Math.round(args.adults)
-              : request.adults
-          const cabinVal = String(args.cabin || request.cabin)
+
+          const hasAdults = typeof args.adults === 'number' && args.adults >= 1 && args.adults <= 9
+          if (!hasAdults) assumedFields.push('passengers')
+          const adults = hasAdults ? Math.round(args.adults as number) : request.adults
+
+          const cabinVal = typeof args.cabin === 'string' ? args.cabin : request.cabin
           const cabin: SearchRequest['cabin'] =
             cabinVal === 'premium_economy' || cabinVal === 'business' || cabinVal === 'first'
               ? cabinVal
               : 'economy'
-          const bagKg =
-            typeof args.required_checked_bag_kg === 'number'
-              ? Math.max(0, Math.min(40, Math.round(args.required_checked_bag_kg)))
-              : request.baggage_kg
 
-          const nextReq: SearchRequest = {
+          const hasBag = typeof args.required_checked_bag_kg === 'number'
+          if (!hasBag) assumedFields.push('baggage')
+          const bagKg = hasBag
+            ? Math.max(0, Math.min(40, Math.round(args.required_checked_bag_kg as number)))
+            : request.baggage_kg
+
+          const draft: SearchRequest = {
             ...request,
             origin,
             destination,
@@ -356,145 +413,189 @@ export function VoiceAssistant({
             baggage_kg: bagKg,
           }
 
-          setStatus('searching')
-          addSystemNote(`Searching ${origin} → ${destination} (${departureDate})…`)
-
-          void onRunSearch(nextReq)
-            .then((res) => {
-              lastInjectedSearchIdRef.current = res.search_id
-              setStatus('live')
-              const summary = summarizeResultsForLiveModel(res)
-              addSystemNote(
-                `Found ${res.top_options.length} ranked option${res.top_options.length === 1 ? '' : 's'} for ${origin} → ${destination}`,
-              )
-              sessionRef.current?.sendToolResponse({
-                functionResponses: [
-                  {
-                    id: call.id,
-                    name: call.name,
-                    response: { result: summary },
-                  },
-                ],
-              })
-            })
-            .catch((err) => {
-              setStatus('live')
-              const detail = err instanceof Error ? err.message : 'Search failed'
-              addSystemNote(`Search error: ${detail}`)
-              sessionRef.current?.sendToolResponse({
-                functionResponses: [
-                  {
-                    id: call.id,
-                    name: call.name,
-                    response: { error: detail },
-                  },
-                ],
-              })
-            })
+          setEditingPending(false)
+          setPendingSearch({
+            callId: call.id,
+            callName: call.name,
+            draft,
+            assumedFields,
+          })
         }
       }
     },
     [
       request,
       settings,
-      onRunSearch,
       appendTranscriptDelta,
       finalizeStreamingTurns,
-      addSystemNote,
     ],
   )
 
-  const startLiveSession = useCallback(async () => {
-    setErrorMsg(null)
-    setMissingKey(false)
-    setStatus('connecting')
+  const handleConfirmPendingSearch = useCallback(async () => {
+    if (!pendingSearch) return
+    const { callId, callName, draft } = pendingSearch
+    setPendingSearch(null)
+    setEditingPending(false)
+    setStatus('searching')
+    addSystemNote(`Searching ${draft.origin} → ${draft.destination} (${draft.departure_date})…`)
 
     try {
-      // Unlock audio playback directly inside the user's tap gesture (required on iOS Safari PWA)
-      const player = new PcmAudioPlayer((isSpeaking) => setSpeaking(isSpeaking))
-      await player.ensureContext()
-      playerRef.current = player
-
-      const { token, model } = await mintVoiceToken()
-
-      const ai = new GoogleGenAI({
-        apiKey: token,
-        httpOptions: { apiVersion: 'v1alpha' },
+      const res = await onRunSearch(draft)
+      lastInjectedSearchIdRef.current = res.search_id
+      setStatus('live')
+      const summary = summarizeResultsForLiveModel(res)
+      addSystemNote(
+        `Found ${res.top_options.length} ranked option${res.top_options.length === 1 ? '' : 's'} for ${draft.origin} → ${draft.destination}`,
+      )
+      sessionRef.current?.sendToolResponse({
+        functionResponses: [
+          {
+            id: callId,
+            name: callName,
+            response: { result: summary },
+          },
+        ],
       })
-
-      lastInjectedSearchIdRef.current = currentResult?.search_id ?? null
-
-      const session = await ai.live.connect({
-        model,
-        config: {
-          responseModalities: [Modality.AUDIO],
-          inputAudioTranscription: {},
-          outputAudioTranscription: {},
-          systemInstruction: {
-            parts: [
-              {
-                text: buildSystemInstruction(request, settings, currentResult),
-              },
-            ],
-          },
-          tools: [{ functionDeclarations: [SEARCH_FLIGHTS_TOOL] }],
-        },
-        callbacks: {
-          onopen: () => {
-            setStatus('live')
-          },
-          onmessage: (msg) => {
-            handleServerMessage(msg)
-          },
-          onerror: () => {
-            setErrorMsg('Live connection interrupted. Tap Start to reconnect.')
-            setStatus('error')
-          },
-          onclose: () => {
-            setStatus((prev) => (prev === 'error' ? prev : 'idle'))
-            setSpeaking(false)
-          },
-        },
-      })
-
-      sessionRef.current = session
-
-      // Start mic capture — if mic is denied, keep text-only live session working
-      try {
-        const recorder = new PcmMicRecorder()
-        await recorder.start((base64Pcm16k) => {
-          if (!sessionRef.current) return
-          try {
-            sessionRef.current.sendRealtimeInput({
-              audio: {
-                data: base64Pcm16k,
-                mimeType: 'audio/pcm;rate=16000',
-              },
-            })
-          } catch {
-            // ignore transient send errors while closing
-          }
-        })
-        recorderRef.current = recorder
-        setMuted(false)
-      } catch (micErr) {
-        setMuted(true)
-        addSystemNote(
-          micErr instanceof Error
-            ? `Microphone off (${micErr.message}). You can still type below.`
-            : 'Microphone unavailable. You can still type below.',
-        )
-      }
     } catch (err) {
-      await disconnect()
-      const msg = err instanceof Error ? err.message : 'Could not start live voice session.'
-      setMissingKey(msg.toLowerCase().includes('gemini api key'))
-      setErrorMsg(msg)
-      setStatus('error')
+      setStatus('live')
+      const detail = err instanceof Error ? err.message : 'Search failed'
+      addSystemNote(`Search error: ${detail}`)
+      sessionRef.current?.sendToolResponse({
+        functionResponses: [
+          {
+            id: callId,
+            name: callName,
+            response: { error: detail },
+          },
+        ],
+      })
     }
-  }, [request, settings, currentResult, handleServerMessage, disconnect, addSystemNote])
+  }, [pendingSearch, onRunSearch, addSystemNote])
 
-  const handleToggleMute = () => {
+  const handleCancelPendingSearch = useCallback(() => {
+    if (!pendingSearch) return
+    const { callId, callName } = pendingSearch
+    setPendingSearch(null)
+    setEditingPending(false)
+    sessionRef.current?.sendToolResponse({
+      functionResponses: [
+        {
+          id: callId,
+          name: callName,
+          response: { cancelled: true, message: 'User cancelled the proposed search.' },
+        },
+      ],
+    })
+  }, [pendingSearch])
+
+  const startMicCapture = useCallback(async () => {
+    try {
+      const recorder = new PcmMicRecorder()
+      await recorder.start((base64Pcm16k) => {
+        if (!sessionRef.current) return
+        try {
+          sessionRef.current.sendRealtimeInput({
+            audio: {
+              data: base64Pcm16k,
+              mimeType: 'audio/pcm;rate=16000',
+            },
+          })
+        } catch {
+          // ignore transient send errors while closing
+        }
+      })
+      recorderRef.current = recorder
+      setMuted(false)
+    } catch (micErr) {
+      setMuted(true)
+      setShowKeyboard(true)
+      addSystemNote(
+        micErr instanceof Error
+          ? `Microphone off (${micErr.message}). You can type below.`
+          : 'Microphone unavailable. You can type below.',
+      )
+    }
+  }, [addSystemNote])
+
+  const startLiveSession = useCallback(
+    async (opts: { withMic?: boolean } = {}) => {
+      const withMic = opts.withMic ?? true
+      setErrorMsg(null)
+      setMissingKey(false)
+      setStatus('connecting')
+
+      try {
+        // Unlock audio playback directly inside the user's tap gesture (required on iOS Safari PWA)
+        const player = new PcmAudioPlayer((isSpeaking) => setSpeaking(isSpeaking))
+        await player.ensureContext()
+        playerRef.current = player
+
+        const { token, model } = await mintVoiceToken()
+
+        const ai = new GoogleGenAI({
+          apiKey: token,
+          httpOptions: { apiVersion: 'v1alpha' },
+        })
+
+        lastInjectedSearchIdRef.current = currentResult?.search_id ?? null
+
+        const session = await ai.live.connect({
+          model,
+          config: {
+            responseModalities: [Modality.AUDIO],
+            inputAudioTranscription: {},
+            outputAudioTranscription: {},
+            systemInstruction: {
+              parts: [
+                {
+                  text: buildSystemInstruction(request, settings, currentResult),
+                },
+              ],
+            },
+            tools: [{ functionDeclarations: [SEARCH_FLIGHTS_TOOL] }],
+          },
+          callbacks: {
+            onopen: () => {
+              setStatus('live')
+            },
+            onmessage: (msg) => {
+              handleServerMessage(msg)
+            },
+            onerror: () => {
+              setErrorMsg('Live connection interrupted. Tap Start to reconnect.')
+              setStatus('error')
+            },
+            onclose: () => {
+              setStatus((prev) => (prev === 'error' ? prev : 'idle'))
+              setSpeaking(false)
+            },
+          },
+        })
+
+        sessionRef.current = session
+
+        if (withMic) {
+          await startMicCapture()
+        } else {
+          setMuted(true)
+          setShowKeyboard(true)
+        }
+      } catch (err) {
+        await disconnect()
+        const msg = err instanceof Error ? err.message : 'Could not start live voice session.'
+        setMissingKey(msg.toLowerCase().includes('gemini api key'))
+        setErrorMsg(msg)
+        setStatus('error')
+      }
+    },
+    [request, settings, currentResult, handleServerMessage, disconnect, startMicCapture],
+  )
+
+  const handleToggleMute = async () => {
+    if (muted && !recorderRef.current) {
+      await startMicCapture()
+      return
+    }
     const next = !muted
     setMuted(next)
     recorderRef.current?.setMuted(next)
@@ -530,7 +631,7 @@ export function VoiceAssistant({
 
   const handleQuickPrompt = async (promptText: string) => {
     if (!sessionRef.current) {
-      await startLiveSession()
+      await startLiveSession({ withMic: false })
     }
     if (!sessionRef.current) return
     finalizeStreamingTurns()
@@ -714,6 +815,196 @@ export function VoiceAssistant({
             </div>
           )}
 
+          {pendingSearch && (
+            <div className="mt-2.5 space-y-2.5 rounded-[12px] border border-[#FFA45C]/60 bg-[#FFF6EE] p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold text-[#03195B]">
+                  Confirm search details
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setEditingPending((prev) => !prev)}
+                  className="cursor-pointer text-[11px] font-medium text-[#9A4100] underline-offset-2 hover:underline"
+                >
+                  {editingPending ? 'Done editing' : 'Edit'}
+                </button>
+              </div>
+
+              {!editingPending ? (
+                <div className="flex flex-wrap gap-1.5 text-xs font-medium text-[#03195B]">
+                  <span className="rounded-[8px] border border-[#E4DFD8] bg-white px-2.5 py-1 font-mono tabular-nums">
+                    {pendingSearch.draft.origin} → {pendingSearch.draft.destination || '???'}
+                  </span>
+                  <span className="rounded-[8px] border border-[#E4DFD8] bg-white px-2.5 py-1 tabular-nums">
+                    {formatShortChipDate(pendingSearch.draft.departure_date)}
+                    {pendingSearch.draft.trip_type === 'round-trip' && pendingSearch.draft.return_date
+                      ? ` – ${formatShortChipDate(pendingSearch.draft.return_date)}`
+                      : ' (One way)'}
+                  </span>
+                  <span className="rounded-[8px] border border-[#E4DFD8] bg-white px-2.5 py-1 tabular-nums">
+                    {pendingSearch.draft.adults} adult{pendingSearch.draft.adults === 1 ? '' : 's'}
+                  </span>
+                  <span className="rounded-[8px] border border-[#E4DFD8] bg-white px-2.5 py-1 tabular-nums">
+                    {pendingSearch.draft.baggage_kg} kg bag
+                  </span>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <label className="space-y-1">
+                    <span className="text-[11px] text-[#5C6784]">From</span>
+                    <input
+                      type="text"
+                      maxLength={3}
+                      value={pendingSearch.draft.origin}
+                      onChange={(e) =>
+                        setPendingSearch((prev) =>
+                          prev
+                            ? {
+                                ...prev,
+                                draft: { ...prev.draft, origin: e.target.value.toUpperCase() },
+                              }
+                            : null,
+                        )
+                      }
+                      className="min-h-[36px] w-full rounded-[8px] border border-[#E4DFD8] bg-white px-2.5 font-mono uppercase text-[#03195B]"
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-[11px] text-[#5C6784]">To</span>
+                    <input
+                      type="text"
+                      maxLength={3}
+                      value={pendingSearch.draft.destination}
+                      onChange={(e) =>
+                        setPendingSearch((prev) =>
+                          prev
+                            ? {
+                                ...prev,
+                                draft: { ...prev.draft, destination: e.target.value.toUpperCase() },
+                              }
+                            : null,
+                        )
+                      }
+                      className="min-h-[36px] w-full rounded-[8px] border border-[#E4DFD8] bg-white px-2.5 font-mono uppercase text-[#03195B]"
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-[11px] text-[#5C6784]">Depart</span>
+                    <input
+                      type="date"
+                      value={pendingSearch.draft.departure_date}
+                      onChange={(e) =>
+                        setPendingSearch((prev) =>
+                          prev
+                            ? { ...prev, draft: { ...prev.draft, departure_date: e.target.value } }
+                            : null,
+                        )
+                      }
+                      className="min-h-[36px] w-full rounded-[8px] border border-[#E4DFD8] bg-white px-2 text-[#03195B]"
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-[11px] text-[#5C6784]">Return</span>
+                    <input
+                      type="date"
+                      value={pendingSearch.draft.return_date ?? ''}
+                      onChange={(e) =>
+                        setPendingSearch((prev) =>
+                          prev
+                            ? {
+                                ...prev,
+                                draft: {
+                                  ...prev.draft,
+                                  return_date: e.target.value || null,
+                                  trip_type: e.target.value ? 'round-trip' : 'one-way',
+                                },
+                              }
+                            : null,
+                        )
+                      }
+                      className="min-h-[36px] w-full rounded-[8px] border border-[#E4DFD8] bg-white px-2 text-[#03195B]"
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-[11px] text-[#5C6784]">Adults</span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={9}
+                      value={pendingSearch.draft.adults}
+                      onChange={(e) =>
+                        setPendingSearch((prev) =>
+                          prev
+                            ? {
+                                ...prev,
+                                draft: {
+                                  ...prev.draft,
+                                  adults: Math.max(1, Math.min(9, Number(e.target.value) || 1)),
+                                },
+                              }
+                            : null,
+                        )
+                      }
+                      className="min-h-[36px] w-full rounded-[8px] border border-[#E4DFD8] bg-white px-2.5 tabular-nums text-[#03195B]"
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-[11px] text-[#5C6784]">Checked bag (kg)</span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={40}
+                      step={5}
+                      value={pendingSearch.draft.baggage_kg}
+                      onChange={(e) =>
+                        setPendingSearch((prev) =>
+                          prev
+                            ? {
+                                ...prev,
+                                draft: {
+                                  ...prev.draft,
+                                  baggage_kg: Math.max(0, Math.min(40, Number(e.target.value) || 0)),
+                                },
+                              }
+                            : null,
+                        )
+                      }
+                      className="min-h-[36px] w-full rounded-[8px] border border-[#E4DFD8] bg-white px-2.5 tabular-nums text-[#03195B]"
+                    />
+                  </label>
+                </div>
+              )}
+
+              {pendingSearch.assumedFields.length > 0 && (
+                <p className="text-[11px] text-[#5C6784]">
+                  Filled from defaults: {pendingSearch.assumedFields.join(', ')}.
+                </p>
+              )}
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={
+                    pendingSearch.draft.origin.length !== 3 ||
+                    pendingSearch.draft.destination.length !== 3 ||
+                    !pendingSearch.draft.departure_date
+                  }
+                  onClick={() => void handleConfirmPendingSearch()}
+                  className="inline-flex min-h-[36px] flex-1 cursor-pointer items-center justify-center rounded-[8px] bg-[#FFA45C] px-3 text-xs font-semibold text-[#03195B] transition-colors hover:bg-[#F59347] disabled:opacity-40"
+                >
+                  Run search
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCancelPendingSearch}
+                  className="inline-flex min-h-[36px] cursor-pointer items-center justify-center rounded-[8px] border border-[#E4DFD8] bg-white px-3 text-xs font-medium text-[#4B5E8C] transition-colors hover:bg-[#F3EFEA]"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
+
           {showKeyboard && isConnected && (
             <form onSubmit={handleSendText} className="mt-3 flex items-center gap-2">
               <input
@@ -745,17 +1036,7 @@ export function VoiceAssistant({
         <span aria-hidden="true" className="soar-live-cloud soar-live-cloud-mist" />
 
         <div className="relative z-10 flex w-full items-center justify-between gap-2.5">
-          <button
-            type="button"
-            onClick={() => {
-              if (!isConnected && status !== 'connecting') {
-                void startLiveSession()
-              } else if (isConnected) {
-                handleToggleMute()
-              }
-            }}
-            className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left"
-          >
+          <div className="flex min-w-0 flex-1 items-center gap-3 text-left">
             {/* 4-bar waveform */}
             <span className="inline-flex h-5 shrink-0 items-center gap-[3px]" aria-hidden="true">
               <span
@@ -782,7 +1063,7 @@ export function VoiceAssistant({
                 {isConnected ? 'Ask about flights or bags' : 'Live voice & text'}
               </div>
             </div>
-          </button>
+          </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
             {isConnected ? (
@@ -801,7 +1082,7 @@ export function VoiceAssistant({
                 </button>
                 <button
                   type="button"
-                  onClick={handleToggleMute}
+                  onClick={() => void handleToggleMute()}
                   aria-label={muted ? 'Unmute microphone' : 'Mute microphone'}
                   className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border backdrop-blur-xs transition-colors ${
                     muted
@@ -820,7 +1101,7 @@ export function VoiceAssistant({
               <button
                 type="button"
                 disabled={status === 'connecting'}
-                onClick={() => void startLiveSession()}
+                onClick={() => void startLiveSession({ withMic: true })}
                 className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full bg-[#FFA45C] px-4 text-xs font-semibold text-[#03195B] transition-colors hover:bg-[#F59347] disabled:opacity-50"
               >
                 <Mic className="h-4 w-4" strokeWidth={1.5} />
