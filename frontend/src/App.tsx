@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { AlertTriangle, Bell, Edit3, X } from 'lucide-react'
 import {
   checkAlertNow,
@@ -25,6 +25,10 @@ import { SearchProgress } from './components/SearchProgress'
 import { SettingsView } from './components/SettingsView'
 import { type AppPage, MobileBottomTabBar, TopBar } from './components/TopBar'
 import { MobileTripSummaryBar, TripSummaryPanel } from './components/TripSummaryPanel'
+
+const VoiceAssistant = lazy(() =>
+  import('./components/VoiceAssistant').then((m) => ({ default: m.VoiceAssistant })),
+)
 import type {
   AppSettings,
   FareAlert,
@@ -102,6 +106,7 @@ export default function App() {
   const [validationError, setValidationError] = useState<string | null>(null)
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null)
   const [showInlineEdit, setShowInlineEdit] = useState(false)
+  const [voiceOpen, setVoiceOpen] = useState(false)
   const abortRef = useRef<AbortController | null>(null)
   const knownTriggeredIdsRef = useRef<Set<string>>(new Set())
 
@@ -293,12 +298,12 @@ export default function App() {
     return () => window.cancelAnimationFrame(raf)
   }, [activePage, loading, result?.search_id])
 
-  async function executeSearch(overrideReq?: SearchRequest) {
+  async function executeSearch(overrideReq?: SearchRequest): Promise<SearchResponse | null> {
     const activeReq = overrideReq ?? request
     const valErr = validateBrief(activeReq)
     if (valErr) {
       setValidationError(valErr)
-      return
+      return null
     }
     setValidationError(null)
     setError(null)
@@ -328,10 +333,12 @@ export default function App() {
           saveDeviceHistory(merged)
         })
         .catch(() => {})
+      return data
     } catch (err) {
       if ((err as Error).name !== 'AbortError') {
         setError(err instanceof Error ? err.message : 'Live flight search failed')
       }
+      return null
     } finally {
       setLoading(false)
     }
@@ -567,6 +574,7 @@ export default function App() {
                   navigate(page)
                 }}
                 onGoHome={handleGoHome}
+                onOpenVoice={() => setVoiceOpen(true)}
               />
 
               <div className="mx-auto max-w-[1312px] px-4 pt-2 sm:px-6 min-[900px]:pt-6">
@@ -699,6 +707,7 @@ export default function App() {
               navigate(page)
             }}
             onGoHome={handleGoHome}
+            onOpenVoice={() => setVoiceOpen(true)}
             summarySlot={summaryBarNode}
           />
 
@@ -891,6 +900,28 @@ export default function App() {
             )}
           </main>
         </>
+      )}
+
+      {voiceOpen && (
+        <Suspense fallback={null}>
+          <VoiceAssistant
+            open={voiceOpen}
+            onClose={() => setVoiceOpen(false)}
+            request={request}
+            settings={settings}
+            currentResult={result}
+            onRunSearch={async (nextReq) => {
+              setRequest(nextReq)
+              navigate('search')
+              const data = await executeSearch(nextReq)
+              if (!data) {
+                throw new Error('Could not complete live flight search for those details.')
+              }
+              return data
+            }}
+            onOpenSettings={() => navigate('settings')}
+          />
+        </Suspense>
       )}
 
       <MobileBottomTabBar
