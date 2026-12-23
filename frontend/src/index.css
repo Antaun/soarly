@@ -331,7 +331,7 @@ a:focus-visible {
   height: 110px;
   left: -30px;
   top: -25px;
-  background: radial-gradient(circle, rgba(55, 129, 252, 0.95) 0%, transparent 72%);
+  background: radial-gradient(circle, rgba(55, 129, 252, 0.58) 0%, transparent 72%);
   animation: soar-cloud-a 5s ease-in-out infinite;
 }
 
@@ -340,7 +340,7 @@ a:focus-visible {
   height: 95px;
   right: -20px;
   bottom: -28px;
-  background: radial-gradient(circle, rgba(203, 233, 253, 0.72) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(203, 233, 253, 0.42) 0%, transparent 70%);
   animation: soar-cloud-b 5.6s ease-in-out infinite;
 }
 

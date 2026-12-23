@@ -50,7 +50,10 @@ export class PcmMicRecorder {
   private scriptNode: ScriptProcessorNode | null = null
   private muted = false
 
-  async start(onChunk: (base64Pcm16k: string) => void): Promise<void> {
+  async start(
+    onChunk: (base64Pcm16k: string) => void,
+    onLevel?: (level: number) => void,
+  ): Promise<void> {
     if (!navigator.mediaDevices?.getUserMedia) {
       throw new Error('Microphone access is not supported in this browser.')
     }
@@ -79,7 +82,20 @@ export class PcmMicRecorder {
         await this.ctx.audioWorklet.addModule('/pcm-processor.js')
         this.workletNode = new AudioWorkletNode(this.ctx, 'pcm-16k-processor')
         this.workletNode.port.onmessage = (event: MessageEvent<ArrayBuffer>) => {
-          if (this.muted) return
+          if (this.muted) {
+            onLevel?.(0)
+            return
+          }
+          if (onLevel) {
+            const samples = new Int16Array(event.data)
+            let sumSq = 0
+            for (let i = 0; i < samples.length; i += 4) {
+              const s = samples[i] / 0x8000
+              sumSq += s * s
+            }
+            const rms = Math.sqrt(sumSq / Math.max(1, Math.ceil(samples.length / 4)))
+            onLevel(Math.min(1, rms * 4.5))
+          }
           onChunk(arrayBufferToBase64(event.data))
         }
         this.source.connect(this.workletNode)
@@ -93,8 +109,19 @@ export class PcmMicRecorder {
     this.scriptNode = this.ctx.createScriptProcessor(4096, 1, 1)
     const inputRate = this.ctx.sampleRate
     this.scriptNode.onaudioprocess = (event: AudioProcessingEvent) => {
-      if (this.muted) return
+      if (this.muted) {
+        onLevel?.(0)
+        return
+      }
       const input = event.inputBuffer.getChannelData(0)
+      if (onLevel) {
+        let sumSq = 0
+        for (let i = 0; i < input.length; i += 4) {
+          sumSq += input[i] * input[i]
+        }
+        const rms = Math.sqrt(sumSq / Math.max(1, Math.ceil(input.length / 4)))
+        onLevel(Math.min(1, rms * 4.5))
+      }
       const pcmBuf = downsampleToPcm16k(input, inputRate)
       onChunk(arrayBufferToBase64(pcmBuf))
     }

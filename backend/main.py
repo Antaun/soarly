@@ -457,10 +457,12 @@ async def mint_voice_token(request: Request) -> dict:
     settings = load_settings()
     api_key = (settings.gemini_api_key or "").strip()
     if not api_key:
-        raise HTTPException(
-            status_code=400,
-            detail="Add a Gemini API key in Settings or Cloud Run (GEMINI_API_KEY) to use live voice chat.",
+        detail = (
+            "Live voice chat is temporarily unavailable right now."
+            if _is_prod
+            else "Voice chat is not configured yet (set GEMINI_API_KEY in .env.local)."
         )
+        raise HTTPException(status_code=400, detail=detail)
 
     try:
         token_info = await asyncio.to_thread(create_live_ephemeral_token, api_key)

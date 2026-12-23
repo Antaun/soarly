@@ -919,7 +919,6 @@ export default function App() {
               }
               return data
             }}
-            onOpenSettings={() => navigate('settings')}
           />
         </Suspense>
       )}

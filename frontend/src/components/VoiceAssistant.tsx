@@ -9,17 +9,18 @@ import {
   type Session,
 } from '@google/genai'
 import {
+  ArrowRight,
   ChevronDown,
   ChevronUp,
-  Keyboard,
   Mic,
   MicOff,
   Send,
-  Settings,
+  Square,
   X,
 } from 'lucide-react'
 import { mintVoiceToken } from '../api'
-import type { AppSettings, SearchRequest, SearchResponse } from '../types'
+import type { AppSettings, FlightOption, SearchRequest, SearchResponse } from '../types'
+import { formatMoney } from '../utils/format'
 import { PcmAudioPlayer, PcmMicRecorder } from '../utils/pcmAudio'
 
 interface TranscriptEntry {
@@ -29,6 +30,13 @@ interface TranscriptEntry {
   streaming?: boolean
 }
 
+interface PendingVoiceSearch {
+  callId?: string
+  callName: string
+  draft: SearchRequest
+  assumedFields: string[]
+}
+
 interface VoiceAssistantProps {
   open: boolean
   onClose: () => void
@@ -36,13 +44,12 @@ interface VoiceAssistantProps {
   settings: AppSettings | null
   currentResult: SearchResponse | null
   onRunSearch: (nextRequest: SearchRequest) => Promise<SearchResponse>
-  onOpenSettings: () => void
 }
 
 const SEARCH_FLIGHTS_TOOL: FunctionDeclaration = {
   name: 'search_flights',
   description:
-    'Run a live deterministic Soarly flight search and return verified fares, baggage rules, airport transfers, and connection risks.',
+    'Propose a live deterministic Soarly flight search. The user will confirm the route, dates, passengers, and checked bag weight before it runs.',
   behavior: Behavior.NON_BLOCKING,
   parameters: {
     type: Type.OBJECT,
@@ -84,6 +91,41 @@ const SEARCH_FLIGHTS_TOOL: FunctionDeclaration = {
   },
 }
 
+function getLocalDateContext(): { localIso: string; weekday: string; timeZone: string } {
+  const now = new Date()
+  const yyyy = now.getFullYear()
+  const mm = String(now.getMonth() + 1).padStart(2, '0')
+  const dd = String(now.getDate()).padStart(2, '0')
+  const localIso = `${yyyy}-${mm}-${dd}`
+  const weekday = now.toLocaleDateString('en-US', { weekday: 'long' })
+  let timeZone = 'local time'
+  try {
+    timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || timeZone
+  } catch {
+    // ignore
+  }
+  return { localIso, weekday, timeZone }
+}
+
+function formatShortChipDate(iso: string | null | undefined): string {
+  if (!iso) return '—'
+  const parts = iso.split('-').map(Number)
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return iso
+  const dt = new Date(parts[0], parts[1] - 1, parts[2])
+  return dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+}
+
+function formatBagStatus(opt: FlightOption): string {
+  const tc = opt.true_cost
+  if (tc.bag_included_checked_kg && tc.bag_included_checked_kg > 0) {
+    return `${tc.bag_included_checked_kg} kg included`
+  }
+  if (tc.bag_fee_verified_live && tc.estimated_bag_fee > 0) {
+    return `Bag +${formatMoney(tc.estimated_bag_fee, tc.base_fare_currency)}`
+  }
+  return 'Bag price unknown'
+}
+
 function summarizeResultsForLiveModel(res: SearchResponse): Record<string, unknown> {
   return {
     route: `${res.request.origin} to ${res.request.destination}`,
@@ -113,37 +155,6 @@ function summarizeResultsForLiveModel(res: SearchResponse): Record<string, unkno
       not_included: opt.true_cost.not_included,
     })),
   }
-}
-
-function getLocalDateContext(): { localIso: string; weekday: string; timeZone: string } {
-  const now = new Date()
-  const yyyy = now.getFullYear()
-  const mm = String(now.getMonth() + 1).padStart(2, '0')
-  const dd = String(now.getDate()).padStart(2, '0')
-  const localIso = `${yyyy}-${mm}-${dd}`
-  const weekday = now.toLocaleDateString('en-US', { weekday: 'long' })
-  let timeZone = 'local time'
-  try {
-    timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || timeZone
-  } catch {
-    // ignore
-  }
-  return { localIso, weekday, timeZone }
-}
-
-function formatShortChipDate(iso: string | null | undefined): string {
-  if (!iso) return '—'
-  const parts = iso.split('-').map(Number)
-  if (parts.length !== 3 || parts.some(Number.isNaN)) return iso
-  const dt = new Date(parts[0], parts[1] - 1, parts[2])
-  return dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
-}
-
-interface PendingVoiceSearch {
-  callId?: string
-  callName: string
-  draft: SearchRequest
-  assumedFields: string[]
 }
 
 function buildSystemInstruction(
@@ -184,15 +195,13 @@ export function VoiceAssistant({
   settings,
   currentResult,
   onRunSearch,
-  onOpenSettings,
 }: VoiceAssistantProps) {
   const [status, setStatus] = useState<'idle' | 'connecting' | 'live' | 'searching' | 'error'>('idle')
   const [muted, setMuted] = useState(false)
   const [speaking, setSpeaking] = useState(false)
+  const [micLevel, setMicLevel] = useState(0)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
-  const [missingKey, setMissingKey] = useState(false)
   const [textInput, setTextInput] = useState('')
-  const [showKeyboard, setShowKeyboard] = useState(false)
   const [expanded, setExpanded] = useState(false)
   const [editingPending, setEditingPending] = useState(false)
   const [pendingSearch, setPendingSearch] = useState<PendingVoiceSearch | null>(null)
@@ -202,25 +211,23 @@ export function VoiceAssistant({
   const recorderRef = useRef<PcmMicRecorder | null>(null)
   const playerRef = useRef<PcmAudioPlayer | null>(null)
   const scrollRef = useRef<HTMLDivElement | null>(null)
+  const panelRef = useRef<HTMLDivElement | null>(null)
+  const returnFocusRef = useRef<HTMLElement | null>(null)
   const lastInjectedSearchIdRef = useRef<string | null>(null)
 
   const appendTranscriptDelta = useCallback((role: 'user' | 'assistant', delta: string) => {
-    const clean = delta
-    if (!clean) return
+    if (!delta) return
     setTranscripts((prev) => {
       const last = prev[prev.length - 1]
       if (last && last.role === role && last.streaming) {
-        return [
-          ...prev.slice(0, -1),
-          { ...last, text: `${last.text}${clean}` },
-        ]
+        return [...prev.slice(0, -1), { ...last, text: `${last.text}${delta}` }]
       }
       return [
         ...prev,
         {
           id: `${role}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           role,
-          text: clean.trimStart(),
+          text: delta.trimStart(),
           streaming: true,
         },
       ]
@@ -268,13 +275,39 @@ export function VoiceAssistant({
       playerRef.current = null
     }
     setSpeaking(false)
+    setMicLevel(0)
     setMuted(false)
     setPendingSearch(null)
     setEditingPending(false)
     setStatus('idle')
   }, [])
 
-  // Clean up on drawer close or unmount
+  const handleClosePanel = useCallback(() => {
+    void disconnect()
+    onClose()
+    window.requestAnimationFrame(() => {
+      returnFocusRef.current?.focus()
+    })
+  }, [disconnect, onClose])
+
+  // Focus management + Escape to close
+  useEffect(() => {
+    if (!open) return
+    returnFocusRef.current = document.activeElement as HTMLElement | null
+    window.requestAnimationFrame(() => {
+      panelRef.current?.focus()
+    })
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        handleClosePanel()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [open, handleClosePanel])
+
   useEffect(() => {
     if (!open && status !== 'idle') {
       void disconnect()
@@ -292,9 +325,9 @@ export function VoiceAssistant({
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight
     }
-  }, [transcripts])
+  }, [transcripts, pendingSearch])
 
-  // If user runs a new search while live session is open, keep context in sync
+  // Keep live session synced if user runs a search outside the panel
   useEffect(() => {
     const session = sessionRef.current
     if (!session || status !== 'live' || !currentResult) return
@@ -423,12 +456,7 @@ export function VoiceAssistant({
         }
       }
     },
-    [
-      request,
-      settings,
-      appendTranscriptDelta,
-      finalizeStreamingTurns,
-    ],
+    [request, settings, appendTranscriptDelta, finalizeStreamingTurns],
   )
 
   const handleConfirmPendingSearch = useCallback(async () => {
@@ -491,24 +519,29 @@ export function VoiceAssistant({
   const startMicCapture = useCallback(async () => {
     try {
       const recorder = new PcmMicRecorder()
-      await recorder.start((base64Pcm16k) => {
-        if (!sessionRef.current) return
-        try {
-          sessionRef.current.sendRealtimeInput({
-            audio: {
-              data: base64Pcm16k,
-              mimeType: 'audio/pcm;rate=16000',
-            },
-          })
-        } catch {
-          // ignore transient send errors while closing
-        }
-      })
+      await recorder.start(
+        (base64Pcm16k) => {
+          if (!sessionRef.current) return
+          try {
+            sessionRef.current.sendRealtimeInput({
+              audio: {
+                data: base64Pcm16k,
+                mimeType: 'audio/pcm;rate=16000',
+              },
+            })
+          } catch {
+            // ignore transient send errors while closing
+          }
+        },
+        (level) => {
+          setMicLevel(level)
+        },
+      )
       recorderRef.current = recorder
       setMuted(false)
     } catch (micErr) {
       setMuted(true)
-      setShowKeyboard(true)
+      setMicLevel(0)
       addSystemNote(
         micErr instanceof Error
           ? `Microphone off (${micErr.message}). You can type below.`
@@ -521,7 +554,6 @@ export function VoiceAssistant({
     async (opts: { withMic?: boolean } = {}) => {
       const withMic = opts.withMic ?? true
       setErrorMsg(null)
-      setMissingKey(false)
       setStatus('connecting')
 
       try {
@@ -562,12 +594,13 @@ export function VoiceAssistant({
               handleServerMessage(msg)
             },
             onerror: () => {
-              setErrorMsg('Live connection interrupted. Tap Start to reconnect.')
+              setErrorMsg('Live connection interrupted. Try again in a moment.')
               setStatus('error')
             },
             onclose: () => {
               setStatus((prev) => (prev === 'error' ? prev : 'idle'))
               setSpeaking(false)
+              setMicLevel(0)
             },
           },
         })
@@ -578,12 +611,11 @@ export function VoiceAssistant({
           await startMicCapture()
         } else {
           setMuted(true)
-          setShowKeyboard(true)
+          setMicLevel(0)
         }
       } catch (err) {
         await disconnect()
-        const msg = err instanceof Error ? err.message : 'Could not start live voice session.'
-        setMissingKey(msg.toLowerCase().includes('gemini api key'))
+        const msg = err instanceof Error ? err.message : 'Live voice chat is unavailable right now.'
         setErrorMsg(msg)
         setStatus('error')
       }
@@ -598,6 +630,7 @@ export function VoiceAssistant({
     }
     const next = !muted
     setMuted(next)
+    if (next) setMicLevel(0)
     recorderRef.current?.setMuted(next)
     if (next && sessionRef.current) {
       try {
@@ -608,28 +641,13 @@ export function VoiceAssistant({
     }
   }
 
-  const handleSendText = (e: React.FormEvent) => {
-    e.preventDefault()
-    const clean = textInput.trim()
-    if (!clean || !sessionRef.current) return
+  const handleStopSpeaking = () => {
+    playerRef.current?.interrupt()
     finalizeStreamingTurns()
-    setTranscripts((prev) => [
-      ...prev,
-      {
-        id: `user-${Date.now()}`,
-        role: 'user',
-        text: clean,
-      },
-    ])
-    setTextInput('')
-    try {
-      sessionRef.current.sendRealtimeInput({ text: clean })
-    } catch {
-      setErrorMsg('Session closed. Tap Start voice to reconnect.')
-    }
   }
 
-  const handleQuickPrompt = async (promptText: string) => {
+  const sendTextMessage = async (cleanText: string) => {
+    if (!cleanText) return
     if (!sessionRef.current) {
       await startLiveSession({ withMic: false })
     }
@@ -640,14 +658,22 @@ export function VoiceAssistant({
       {
         id: `user-${Date.now()}`,
         role: 'user',
-        text: promptText,
+        text: cleanText,
       },
     ])
     try {
-      sessionRef.current.sendRealtimeInput({ text: promptText })
+      sessionRef.current.sendRealtimeInput({ text: cleanText })
     } catch {
-      // ignore if connection did not open
+      setErrorMsg('Session closed. Send again or tap Start to reconnect.')
     }
+  }
+
+  const handleSendText = (e: React.FormEvent) => {
+    e.preventDefault()
+    const clean = textInput.trim()
+    if (!clean || status === 'connecting') return
+    setTextInput('')
+    void sendTextMessage(clean)
   }
 
   if (!open) return null
@@ -671,59 +697,82 @@ export function VoiceAssistant({
         ? 'Searching flights…'
         : status === 'live'
           ? speaking
-            ? 'Speaking…'
+            ? 'Speaking'
             : muted
               ? 'Mic muted'
-              : 'Listening…'
-          : 'Tap to start voice'
+              : 'Listening'
+          : 'Ask Soarly'
+
+  const statusSubtitle = isConnected
+    ? speaking
+      ? 'Tap Stop to interrupt'
+      : muted
+        ? 'Type above or unmute'
+        : 'Speak or type above'
+    : 'Voice or text flight search'
 
   const quickPrompts = currentResult
     ? [
-        'Which of these includes a checked bag?',
-        'Why did the top option rank first?',
-        'Any risky layovers or airport changes?',
+        'Which option actually includes a checked bag?',
+        'Why did the top flight rank first?',
       ]
     : [
-        'Return from Sharjah to Kochi next Thursday for a week',
-        'Cheapest nonstop flight from Dubai to London next month',
+        'Cheapest to Kochi including a 20 kg bag',
+        'Avoid risky layovers to London next month',
       ]
 
   const latestEntry = transcripts[transcripts.length - 1] ?? null
+  const topPick = currentResult?.top_options?.[0] ?? null
+
+  // Dynamic bar heights driven by live mic volume when listening & unmuted
+  const barScales =
+    liveState === 'listening' && !muted
+      ? [
+          Math.max(0.25, Math.min(1, 0.25 + micLevel * 0.85)),
+          Math.max(0.3, Math.min(1, 0.3 + micLevel * 1.15)),
+          Math.max(0.25, Math.min(1, 0.25 + micLevel * 0.95)),
+          Math.max(0.25, Math.min(1, 0.25 + micLevel * 0.75)),
+        ]
+      : null
 
   return (
     <div
-      className="pointer-events-none fixed inset-x-3.5 bottom-[max(0.875rem,env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-md flex-col gap-2.5"
-      role="region"
-      aria-label="Ask Soarly live voice assistant"
+      ref={panelRef}
+      tabIndex={-1}
+      role="dialog"
+      aria-label="Ask Soarly voice and text assistant"
+      className="pointer-events-none fixed inset-x-3.5 bottom-[max(0.875rem,env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-md flex-col justify-end gap-2.5 outline-none min-[900px]:inset-x-auto min-[900px]:bottom-6 min-[900px]:right-6 min-[900px]:top-20 min-[900px]:mx-0 min-[900px]:w-[388px] min-[900px]:max-w-none"
     >
-      {/* Floating Frosted Caption / Prompts Card */}
-      <div className="pointer-events-auto overflow-hidden rounded-[20px] border border-[#CBE9FD]/70 bg-white/94 text-[#03195B] shadow-[0_14px_36px_rgba(2,15,58,0.16)] backdrop-blur-md">
-        <div className="flex items-center justify-between border-b border-[#E4DFD8]/70 px-4 py-2.5">
-          <span className="text-xs font-semibold text-[#03195B]">
+      {/* Floating Card (Bottom sheet on mobile, right side panel on desktop) */}
+      <div className="pointer-events-auto flex max-h-[64dvh] flex-col overflow-hidden rounded-[20px] border border-[#CBE9FD]/75 bg-white/96 text-[#03195B] shadow-[0_16px_42px_rgba(2,15,58,0.18)] backdrop-blur-md min-[900px]:max-h-full min-[900px]:flex-1">
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-[#E4DFD8]/80 px-4 py-2">
+          <span className="text-sm font-semibold text-[#03195B]">
             {latestEntry
               ? latestEntry.role === 'user'
                 ? 'You'
                 : latestEntry.role === 'assistant'
                   ? 'Soarly'
-                  : 'Status'
+                  : 'Update'
               : 'Ask Soarly'}
           </span>
-          <div className="flex items-center gap-1.5">
+
+          <div className="flex items-center gap-1">
             {transcripts.length > 1 && (
               <button
                 type="button"
                 onClick={() => setExpanded((prev) => !prev)}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium text-[#4B5E8C] transition-colors hover:bg-[#F3EFEA] hover:text-[#03195B]"
+                className="inline-flex min-h-[44px] cursor-pointer items-center gap-1 rounded-[8px] px-3 text-xs font-medium text-[#4B5E8C] transition-colors hover:bg-[#F3EFEA] hover:text-[#03195B]"
               >
                 {expanded ? (
                   <>
                     Compact
-                    <ChevronDown className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    <ChevronDown className="h-4 w-4" strokeWidth={1.5} />
                   </>
                 ) : (
                   <>
                     History ({transcripts.length})
-                    <ChevronUp className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    <ChevronUp className="h-4 w-4" strokeWidth={1.5} />
                   </>
                 )}
               </button>
@@ -731,45 +780,97 @@ export function VoiceAssistant({
           </div>
         </div>
 
+        {/* Scrollable Content */}
         <div
           ref={scrollRef}
-          className={`overflow-y-auto px-4 py-3 ${expanded ? 'max-h-[42dvh]' : 'max-h-[26dvh]'}`}
+          aria-live="polite"
+          className="flex-1 space-y-3 overflow-y-auto px-4 py-3.5"
         >
           {errorMsg && (
-            <div className="space-y-2 rounded-[12px] border border-[#FECACA] bg-[#FEF2F2] p-3 text-xs text-[#991B1B]">
-              <p>{errorMsg}</p>
-              {missingKey && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    void disconnect()
-                    onClose()
-                    onOpenSettings()
-                  }}
-                  className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-[8px] bg-[#03195B] px-3 text-xs font-medium text-white transition-colors hover:bg-[#0B2CB1]"
-                >
-                  <Settings className="h-4 w-4" strokeWidth={1.5} />
-                  Open Settings
-                </button>
-              )}
+            <div
+              role="alert"
+              className="rounded-[12px] border border-[#FECACA] bg-[#FEF2F2] p-3.5 text-sm leading-relaxed text-[#991B1B]"
+            >
+              {errorMsg}
             </div>
           )}
 
-          {!errorMsg && transcripts.length === 0 && (
-            <div className="space-y-2">
-              <p className="text-xs leading-relaxed text-[#4B5E8C]">
+          {/* Compact Result Card when live results exist */}
+          {topPick && currentResult && (
+            <div className="space-y-2.5 rounded-[16px] border border-[#E4DFD8] bg-[#FBF9F6] p-3.5">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-semibold text-[#03195B]">
+                    {topPick.airlines.join(' + ')}
+                  </div>
+                  <div className="font-mono text-xs text-[#5C6784] tabular-nums">
+                    {topPick.route_label}
+                  </div>
+                </div>
+                <div className="shrink-0 text-right">
+                  <div className="font-mono text-base font-semibold text-[#03195B] tabular-nums">
+                    {formatMoney(
+                      topPick.true_cost.estimated_true_total,
+                      topPick.true_cost.base_fare_currency,
+                    )}
+                  </div>
+                  <div className="text-xs text-[#5C6784]">True total</div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5 text-xs">
+                <span className="rounded-[8px] border border-[#E4DFD8] bg-white px-2.5 py-1 font-medium text-[#03195B]">
+                  {formatBagStatus(topPick)}
+                </span>
+                <span className="rounded-[8px] border border-[#E4DFD8] bg-white px-2.5 py-1 text-[#4B5E8C] tabular-nums">
+                  {topPick.true_cost.ground_transfer_cost > 0
+                    ? `Transfer ${formatMoney(topPick.true_cost.ground_transfer_cost, topPick.true_cost.base_fare_currency)}`
+                    : 'No transfer'}
+                </span>
+                <span
+                  className={`rounded-[8px] px-2.5 py-1 font-medium ${
+                    topPick.transfer_risk?.level === 'high'
+                      ? 'bg-[#FEF2F2] text-[#991B1B]'
+                      : topPick.transfer_risk?.level === 'moderate'
+                        ? 'bg-[#FFF6EE] text-[#9A4100]'
+                        : 'bg-[#ECFDF3] text-[#0F6B43]'
+                  }`}
+                >
+                  {topPick.transfer_risk?.level === 'high'
+                    ? 'High risk'
+                    : topPick.transfer_risk?.level === 'moderate'
+                      ? 'Moderate risk'
+                      : 'Protected'}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleClosePanel}
+                className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-[12px] border border-[#03195B]/12 bg-white px-3 text-sm font-medium text-[#03195B] transition-colors hover:border-[#FFA45C] hover:bg-[#FFF6EE]"
+              >
+                <span>View all {currentResult.top_options.length} options</span>
+                <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
+              </button>
+            </div>
+          )}
+
+          {/* Empty state prompts */}
+          {!errorMsg && transcripts.length === 0 && !pendingSearch && (
+            <div className="space-y-2.5">
+              <p className="text-sm leading-relaxed text-[#4B5E8C]">
                 {currentResult
-                  ? 'Ask about baggage rules, transfer costs, or layover risks while browsing.'
-                  : 'Speak a trip or tap a prompt to start a live search.'}
+                  ? 'Ask about baggage rules, transfer costs, or layover risk.'
+                  : 'Type a trip below, tap a prompt, or press Start to talk.'}
               </p>
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 {quickPrompts.map((prompt) => (
                   <button
                     key={prompt}
                     type="button"
                     disabled={status === 'connecting'}
-                    onClick={() => void handleQuickPrompt(prompt)}
-                    className="block w-full cursor-pointer rounded-[12px] border border-[#E4DFD8] bg-[#FBF9F6] px-3 py-2 text-left text-xs text-[#03195B] transition-colors hover:border-[#FFA45C] hover:bg-[#FFF6EE] disabled:opacity-50"
+                    onClick={() => void sendTextMessage(prompt)}
+                    className="block min-h-[44px] w-full cursor-pointer rounded-[12px] border border-[#E4DFD8] bg-[#FBF9F6] px-3.5 py-2.5 text-left text-sm text-[#03195B] transition-colors hover:border-[#FFA45C] hover:bg-[#FFF6EE] disabled:opacity-50"
                   >
                     {prompt}
                   </button>
@@ -778,18 +879,18 @@ export function VoiceAssistant({
             </div>
           )}
 
+          {/* Latest reply (compact) */}
           {!errorMsg && transcripts.length > 0 && !expanded && latestEntry && (
-            <p className="text-[13px] leading-relaxed text-[#03195B]">
-              {latestEntry.text}
-            </p>
+            <p className="text-sm leading-relaxed text-[#03195B]">{latestEntry.text}</p>
           )}
 
+          {/* Full history (expanded) */}
           {!errorMsg && transcripts.length > 0 && expanded && (
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               {transcripts.map((entry) => {
                 if (entry.role === 'system') {
                   return (
-                    <div key={entry.id} className="text-center font-mono text-[11px] text-[#5C6784]">
+                    <div key={entry.id} className="text-center font-mono text-xs text-[#5C6784]">
                       {entry.text}
                     </div>
                   )
@@ -801,7 +902,7 @@ export function VoiceAssistant({
                     className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}
                   >
                     <div
-                      className={`max-w-[85%] rounded-[12px] px-3 py-2 text-xs leading-relaxed ${
+                      className={`max-w-[88%] rounded-[12px] px-3.5 py-2.5 text-sm leading-relaxed ${
                         isUser
                           ? 'bg-[#03195B] text-white'
                           : 'border border-[#E4DFD8] bg-[#FBF9F6] text-[#03195B]'
@@ -815,23 +916,24 @@ export function VoiceAssistant({
             </div>
           )}
 
+          {/* Confirmable / Editable Pending Search Chips */}
           {pendingSearch && (
-            <div className="mt-2.5 space-y-2.5 rounded-[12px] border border-[#FFA45C]/60 bg-[#FFF6EE] p-3">
+            <div className="space-y-3 rounded-[16px] border border-[#FFA45C]/65 bg-[#FFF6EE] p-3.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-semibold text-[#03195B]">
+                <span className="text-xs font-semibold text-[#03195B]">
                   Confirm search details
                 </span>
                 <button
                   type="button"
                   onClick={() => setEditingPending((prev) => !prev)}
-                  className="cursor-pointer text-[11px] font-medium text-[#9A4100] underline-offset-2 hover:underline"
+                  className="inline-flex min-h-[36px] cursor-pointer items-center px-2 text-xs font-medium text-[#9A4100] underline-offset-2 hover:underline"
                 >
                   {editingPending ? 'Done editing' : 'Edit'}
                 </button>
               </div>
 
               {!editingPending ? (
-                <div className="flex flex-wrap gap-1.5 text-xs font-medium text-[#03195B]">
+                <div className="flex flex-wrap gap-1.5 text-sm font-medium text-[#03195B]">
                   <span className="rounded-[8px] border border-[#E4DFD8] bg-white px-2.5 py-1 font-mono tabular-nums">
                     {pendingSearch.draft.origin} → {pendingSearch.draft.destination || '???'}
                   </span>
@@ -851,7 +953,7 @@ export function VoiceAssistant({
               ) : (
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <label className="space-y-1">
-                    <span className="text-[11px] text-[#5C6784]">From</span>
+                    <span className="text-xs text-[#5C6784]">From</span>
                     <input
                       type="text"
                       maxLength={3}
@@ -866,11 +968,11 @@ export function VoiceAssistant({
                             : null,
                         )
                       }
-                      className="min-h-[36px] w-full rounded-[8px] border border-[#E4DFD8] bg-white px-2.5 font-mono uppercase text-[#03195B]"
+                      className="min-h-[44px] w-full rounded-[8px] border border-[#E4DFD8] bg-white px-2.5 font-mono text-sm uppercase text-[#03195B]"
                     />
                   </label>
                   <label className="space-y-1">
-                    <span className="text-[11px] text-[#5C6784]">To</span>
+                    <span className="text-xs text-[#5C6784]">To</span>
                     <input
                       type="text"
                       maxLength={3}
@@ -885,11 +987,11 @@ export function VoiceAssistant({
                             : null,
                         )
                       }
-                      className="min-h-[36px] w-full rounded-[8px] border border-[#E4DFD8] bg-white px-2.5 font-mono uppercase text-[#03195B]"
+                      className="min-h-[44px] w-full rounded-[8px] border border-[#E4DFD8] bg-white px-2.5 font-mono text-sm uppercase text-[#03195B]"
                     />
                   </label>
                   <label className="space-y-1">
-                    <span className="text-[11px] text-[#5C6784]">Depart</span>
+                    <span className="text-xs text-[#5C6784]">Depart</span>
                     <input
                       type="date"
                       value={pendingSearch.draft.departure_date}
@@ -900,11 +1002,11 @@ export function VoiceAssistant({
                             : null,
                         )
                       }
-                      className="min-h-[36px] w-full rounded-[8px] border border-[#E4DFD8] bg-white px-2 text-[#03195B]"
+                      className="min-h-[44px] w-full rounded-[8px] border border-[#E4DFD8] bg-white px-2 text-sm text-[#03195B]"
                     />
                   </label>
                   <label className="space-y-1">
-                    <span className="text-[11px] text-[#5C6784]">Return</span>
+                    <span className="text-xs text-[#5C6784]">Return</span>
                     <input
                       type="date"
                       value={pendingSearch.draft.return_date ?? ''}
@@ -922,11 +1024,11 @@ export function VoiceAssistant({
                             : null,
                         )
                       }
-                      className="min-h-[36px] w-full rounded-[8px] border border-[#E4DFD8] bg-white px-2 text-[#03195B]"
+                      className="min-h-[44px] w-full rounded-[8px] border border-[#E4DFD8] bg-white px-2 text-sm text-[#03195B]"
                     />
                   </label>
                   <label className="space-y-1">
-                    <span className="text-[11px] text-[#5C6784]">Adults</span>
+                    <span className="text-xs text-[#5C6784]">Adults</span>
                     <input
                       type="number"
                       min={1}
@@ -945,11 +1047,11 @@ export function VoiceAssistant({
                             : null,
                         )
                       }
-                      className="min-h-[36px] w-full rounded-[8px] border border-[#E4DFD8] bg-white px-2.5 tabular-nums text-[#03195B]"
+                      className="min-h-[44px] w-full rounded-[8px] border border-[#E4DFD8] bg-white px-2.5 text-sm tabular-nums text-[#03195B]"
                     />
                   </label>
                   <label className="space-y-1">
-                    <span className="text-[11px] text-[#5C6784]">Checked bag (kg)</span>
+                    <span className="text-xs text-[#5C6784]">Checked bag (kg)</span>
                     <input
                       type="number"
                       min={0}
@@ -969,14 +1071,14 @@ export function VoiceAssistant({
                             : null,
                         )
                       }
-                      className="min-h-[36px] w-full rounded-[8px] border border-[#E4DFD8] bg-white px-2.5 tabular-nums text-[#03195B]"
+                      className="min-h-[44px] w-full rounded-[8px] border border-[#E4DFD8] bg-white px-2.5 text-sm tabular-nums text-[#03195B]"
                     />
                   </label>
                 </div>
               )}
 
               {pendingSearch.assumedFields.length > 0 && (
-                <p className="text-[11px] text-[#5C6784]">
+                <p className="text-xs text-[#5C6784]">
                   Filled from defaults: {pendingSearch.assumedFields.join(', ')}.
                 </p>
               )}
@@ -990,77 +1092,84 @@ export function VoiceAssistant({
                     !pendingSearch.draft.departure_date
                   }
                   onClick={() => void handleConfirmPendingSearch()}
-                  className="inline-flex min-h-[36px] flex-1 cursor-pointer items-center justify-center rounded-[8px] bg-[#FFA45C] px-3 text-xs font-semibold text-[#03195B] transition-colors hover:bg-[#F59347] disabled:opacity-40"
+                  className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center rounded-[12px] bg-[#FFA45C] px-4 text-sm font-semibold text-[#03195B] transition-colors hover:bg-[#F59347] disabled:opacity-40"
                 >
                   Run search
                 </button>
                 <button
                   type="button"
                   onClick={handleCancelPendingSearch}
-                  className="inline-flex min-h-[36px] cursor-pointer items-center justify-center rounded-[8px] border border-[#E4DFD8] bg-white px-3 text-xs font-medium text-[#4B5E8C] transition-colors hover:bg-[#F3EFEA]"
+                  className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[12px] border border-[#E4DFD8] bg-white px-4 text-sm font-medium text-[#4B5E8C] transition-colors hover:bg-[#F3EFEA]"
                 >
                   Cancel
                 </button>
               </div>
             </div>
           )}
-
-          {showKeyboard && isConnected && (
-            <form onSubmit={handleSendText} className="mt-3 flex items-center gap-2">
-              <input
-                type="text"
-                value={textInput}
-                onChange={(e) => setTextInput(e.target.value)}
-                placeholder="Type a follow-up…"
-                className="min-h-[40px] min-w-0 flex-1 rounded-[12px] border border-[#03195B]/12 bg-[#FBF9F6] px-3 text-xs text-[#03195B] placeholder:text-[#5C6784] focus:border-[#03195B] focus:outline-none"
-              />
-              <button
-                type="submit"
-                disabled={!textInput.trim()}
-                aria-label="Send message"
-                className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-[12px] bg-[#03195B] text-white transition-colors hover:bg-[#0B2CB1] disabled:opacity-40"
-              >
-                <Send className="h-4 w-4" strokeWidth={1.5} />
-              </button>
-            </form>
-          )}
         </div>
+
+        {/* Always-available text input (type without starting mic!) */}
+        <form
+          onSubmit={handleSendText}
+          className="flex items-center gap-2 border-t border-[#E4DFD8]/80 bg-[#FBF9F6] px-3.5 py-2.5"
+        >
+          <input
+            type="text"
+            value={textInput}
+            onChange={(e) => setTextInput(e.target.value)}
+            placeholder={isConnected ? 'Type a follow-up…' : 'Ask or type a route…'}
+            aria-label="Message Ask Soarly"
+            className="min-h-[44px] min-w-0 flex-1 rounded-[12px] border border-[#03195B]/12 bg-white px-3.5 text-sm text-[#03195B] placeholder:text-[#5C6784] focus:border-[#03195B] focus:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={!textInput.trim() || status === 'connecting'}
+            aria-label="Send message"
+            className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-[12px] bg-[#03195B] text-white transition-colors hover:bg-[#0B2CB1] disabled:opacity-40"
+          >
+            <Send className="h-4 w-4" strokeWidth={1.5} />
+          </button>
+        </form>
       </div>
 
       {/* Floating Hero-Sky Glass Live Pill with Drifting Clouds */}
       <div
         data-live-state={liveState}
-        className="soar-live-pill pointer-events-auto relative flex h-[60px] items-center overflow-hidden rounded-full border border-[#CBE9FD]/35 pl-4 pr-2.5 text-white"
+        className="soar-live-pill pointer-events-auto relative flex min-h-[64px] shrink-0 items-center overflow-hidden rounded-full border border-[#CBE9FD]/35 py-2 pl-4 pr-2.5 text-white"
       >
         <span aria-hidden="true" className="soar-live-cloud soar-live-cloud-royal" />
         <span aria-hidden="true" className="soar-live-cloud soar-live-cloud-mist" />
 
         <div className="relative z-10 flex w-full items-center justify-between gap-2.5">
           <div className="flex min-w-0 flex-1 items-center gap-3 text-left">
-            {/* 4-bar waveform */}
+            {/* 4-bar waveform: driven by live mic volume when listening, animated when speaking */}
             <span className="inline-flex h-5 shrink-0 items-center gap-[3px]" aria-hidden="true">
-              <span
-                className="soar-eq-bar h-2 w-[3px] rounded-full bg-[#FFA45C]"
-                style={{ animationDelay: '0ms' }}
-              />
-              <span
-                className="soar-eq-bar h-4 w-[3px] rounded-full bg-white"
-                style={{ animationDelay: '150ms' }}
-              />
-              <span
-                className="soar-eq-bar h-2.5 w-[3px] rounded-full bg-[#CBE9FD]"
-                style={{ animationDelay: '300ms' }}
-              />
-              <span
-                className="soar-eq-bar h-3.5 w-[3px] rounded-full bg-white"
-                style={{ animationDelay: '220ms' }}
-              />
+              {[
+                { h: 'h-2.5', color: 'bg-[#FFA45C]', delay: '0ms' },
+                { h: 'h-4', color: 'bg-white', delay: '150ms' },
+                { h: 'h-3', color: 'bg-[#CBE9FD]', delay: '300ms' },
+                { h: 'h-3.5', color: 'bg-white', delay: '220ms' },
+              ].map((bar, idx) => (
+                <span
+                  key={idx}
+                  className={`${bar.h} w-[3px] rounded-full ${bar.color} ${
+                    barScales ? 'transition-transform duration-75' : 'soar-eq-bar'
+                  }`}
+                  style={
+                    barScales
+                      ? { transform: `scaleY(${barScales[idx].toFixed(2)})` }
+                      : { animationDelay: bar.delay }
+                  }
+                />
+              ))}
             </span>
 
-            <div className="min-w-0">
-              <div className="truncate text-[13.5px] font-medium text-white">{statusLabel}</div>
-              <div className="truncate text-[11px] text-[#CBE9FD]">
-                {isConnected ? 'Ask about flights or bags' : 'Live voice & text'}
+            <div className="min-w-0" role="status" aria-live="polite">
+              <div className="truncate text-sm font-medium text-white drop-shadow-[0_1px_2px_rgba(2,15,58,0.6)]">
+                {statusLabel}
+              </div>
+              <div className="truncate text-xs text-white/90 drop-shadow-[0_1px_2px_rgba(2,15,58,0.6)]">
+                {statusSubtitle}
               </div>
             </div>
           </div>
@@ -1068,26 +1177,26 @@ export function VoiceAssistant({
           <div className="flex shrink-0 items-center gap-1.5">
             {isConnected ? (
               <>
-                <button
-                  type="button"
-                  onClick={() => setShowKeyboard((prev) => !prev)}
-                  aria-label="Toggle keyboard input"
-                  className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border backdrop-blur-xs transition-colors ${
-                    showKeyboard
-                      ? 'border-white bg-white text-[#03195B]'
-                      : 'border-[#CBE9FD]/25 bg-[#020F3A]/35 text-white hover:bg-[#020F3A]/55'
-                  }`}
-                >
-                  <Keyboard className="h-4 w-4" strokeWidth={1.5} />
-                </button>
+                {speaking && (
+                  <button
+                    type="button"
+                    onClick={handleStopSpeaking}
+                    aria-label="Stop speaking"
+                    className="inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-full border border-white/30 bg-[#020F3A]/55 px-3.5 text-xs font-medium text-white backdrop-blur-xs transition-colors hover:bg-[#020F3A]/75"
+                  >
+                    <Square className="h-3.5 w-3.5 fill-current" strokeWidth={1.5} />
+                    <span>Stop</span>
+                  </button>
+                )}
+
                 <button
                   type="button"
                   onClick={() => void handleToggleMute()}
                   aria-label={muted ? 'Unmute microphone' : 'Mute microphone'}
-                  className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border backdrop-blur-xs transition-colors ${
+                  className={`flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border backdrop-blur-xs transition-colors ${
                     muted
-                      ? 'border-[#CBE9FD]/40 bg-white/20 text-[#CBE9FD]'
-                      : 'border-[#CBE9FD]/25 bg-[#020F3A]/35 text-white hover:bg-[#020F3A]/55'
+                      ? 'border-[#CBE9FD]/45 bg-white/20 text-white'
+                      : 'border-[#CBE9FD]/25 bg-[#020F3A]/40 text-white hover:bg-[#020F3A]/60'
                   }`}
                 >
                   {muted ? (
@@ -1096,30 +1205,38 @@ export function VoiceAssistant({
                     <Mic className="h-4 w-4" strokeWidth={1.5} />
                   )}
                 </button>
+
+                <button
+                  type="button"
+                  onClick={handleClosePanel}
+                  aria-label="End live session"
+                  className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-[#DC2626] text-white transition-colors hover:bg-[#B91C1C]"
+                >
+                  <X className="h-4 w-4" strokeWidth={1.5} />
+                </button>
               </>
             ) : (
-              <button
-                type="button"
-                disabled={status === 'connecting'}
-                onClick={() => void startLiveSession({ withMic: true })}
-                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full bg-[#FFA45C] px-4 text-xs font-semibold text-[#03195B] transition-colors hover:bg-[#F59347] disabled:opacity-50"
-              >
-                <Mic className="h-4 w-4" strokeWidth={1.5} />
-                Start
-              </button>
-            )}
+              <>
+                <button
+                  type="button"
+                  disabled={status === 'connecting'}
+                  onClick={() => void startLiveSession({ withMic: true })}
+                  className="inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-full bg-[#FFA45C] px-4 text-sm font-semibold text-[#03195B] transition-colors hover:bg-[#F59347] disabled:opacity-50"
+                >
+                  <Mic className="h-4 w-4" strokeWidth={1.5} />
+                  Start
+                </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                void disconnect()
-                onClose()
-              }}
-              aria-label="Close voice assistant"
-              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-[#DC2626] text-white transition-colors hover:bg-[#B91C1C]"
-            >
-              <X className="h-4 w-4" strokeWidth={1.5} />
-            </button>
+                <button
+                  type="button"
+                  onClick={handleClosePanel}
+                  aria-label="Close Ask Soarly"
+                  className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[#CBE9FD]/25 bg-[#020F3A]/45 text-white transition-colors hover:bg-[#020F3A]/70"
+                >
+                  <X className="h-4 w-4" strokeWidth={1.5} />
+                </button>
+              </>
+            )}
           </div>
         </div>
       </div>

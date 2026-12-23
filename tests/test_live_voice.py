@@ -16,7 +16,7 @@ def test_voice_token_requires_gemini_key(monkeypatch):
     client = TestClient(main_mod.app)
     res = client.post("/api/voice/token")
     assert res.status_code == 400
-    assert "Gemini API key" in res.json()["detail"]
+    assert res.json()["detail"]
 
 
 def test_voice_token_mints_ephemeral_token_and_sets_headers(monkeypatch):
