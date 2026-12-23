@@ -115,14 +115,6 @@ export function TopBar({
               </span>
             )}
 
-            <button
-              type="button"
-              onClick={() => onNavigate('history')}
-              className="min-h-[44px] cursor-pointer text-sm font-medium text-[#CBE9FD] hover:text-white min-[900px]:hidden"
-            >
-              My trips
-            </button>
-
             <label className="hidden min-h-[44px] cursor-pointer items-center rounded-full border border-[#CBE9FD]/55 px-4 text-sm font-medium text-white transition-colors hover:border-white min-[900px]:inline-flex">
               <span className="sr-only">Display currency</span>
               <select
@@ -318,7 +310,7 @@ export function MobileBottomTabBar({
               <span className="relative inline-flex shrink-0 items-center justify-center">
                 <Icon
                   className={`h-5 w-5 ${active ? 'text-[#FFA45C]' : 'text-current'}`}
-                  strokeWidth={1.75}
+                  strokeWidth={1.5}
                 />
                 {item.badge !== undefined && item.badge > 0 && (
                   <>

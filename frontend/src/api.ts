@@ -233,3 +233,28 @@ export async function streamFlightSearch(
   }
   return finalResult
 }
+
+export interface VoiceTokenResponse {
+  token: string
+  model: string
+  expires_at: string
+  new_session_expires_at: string
+}
+
+export async function mintVoiceToken(): Promise<VoiceTokenResponse> {
+  const res = await fetch('/api/voice/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+  })
+  if (!res.ok) {
+    let detail = `Voice session unavailable (HTTP ${res.status})`
+    try {
+      const body = await res.json()
+      if (body?.detail) detail = body.detail
+    } catch {
+      // ignore
+    }
+    throw new Error(detail)
+  }
+  return (await res.json()) as VoiceTokenResponse
+}

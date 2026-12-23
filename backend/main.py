@@ -23,6 +23,7 @@ from pydantic import BaseModel
 from backend.ai_auditor import test_gemini_key
 from backend.airports import search_airports
 from backend.duffel_client import test_duffel_token
+from backend.live_voice import create_live_ephemeral_token
 from backend.serpapi_client import fetch_serpapi_booking_options, test_serpapi_key
 from backend.alerts import (
     alert_scheduler_loop,
@@ -302,10 +303,10 @@ async def family_access_gate(request: Request, call_next):
     resp.headers.setdefault("X-Content-Type-Options", "nosniff")
     resp.headers.setdefault("X-Frame-Options", "DENY")
     resp.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
-    resp.headers.setdefault("Permissions-Policy", "geolocation=(), microphone=(), camera=()")
+    resp.headers.setdefault("Permissions-Policy", "geolocation=(), microphone=(self), camera=()")
     resp.headers.setdefault(
         "Content-Security-Policy",
-        "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'",
+        "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self' wss://generativelanguage.googleapis.com https://generativelanguage.googleapis.com; frame-ancestors 'none'; base-uri 'self'",
     )
     if (
         request.url.scheme == "https"
@@ -416,6 +417,70 @@ async def test_serpapi(payload: SerpApiTestPayload) -> dict:
     key_to_test = (payload.api_key or "").strip() or (load_settings().serpapi_api_key or "")
     ok, message = await test_serpapi_key(key_to_test)
     return {"ok": ok, "message": message}
+
+
+_VOICE_TOKEN_WINDOW_SECONDS = 15 * 60
+_VOICE_TOKEN_MAX_PER_WINDOW = 10
+_voice_token_requests: dict[str, list[float]] = defaultdict(list)
+
+
+def _voice_token_retry_after_seconds(ip: str) -> int:
+    now = time.monotonic()
+    cutoff = now - _VOICE_TOKEN_WINDOW_SECONDS
+    recent = [ts for ts in _voice_token_requests.get(ip, []) if ts > cutoff]
+    if recent:
+        _voice_token_requests[ip] = recent
+    else:
+        _voice_token_requests.pop(ip, None)
+    if len(recent) < _VOICE_TOKEN_MAX_PER_WINDOW:
+        return 0
+    return max(1, int(recent[0] + _VOICE_TOKEN_WINDOW_SECONDS - now))
+
+
+@app.post("/api/voice/token")
+async def mint_voice_token(request: Request) -> dict:
+    """Mint a short-lived, single-use Gemini Live ephemeral token for direct browser voice."""
+    ip = _client_ip(request)
+    retry_after = _voice_token_retry_after_seconds(ip)
+    if retry_after > 0:
+        emit_metric_event(
+            "voice_token_rate_limited",
+            severity="WARNING",
+            retry_after_seconds=retry_after,
+        )
+        raise HTTPException(
+            status_code=429,
+            detail="Voice session limit reached. Please wait a few minutes before starting another live session.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
+    settings = load_settings()
+    api_key = (settings.gemini_api_key or "").strip()
+    if not api_key:
+        detail = (
+            "Live voice chat is temporarily unavailable right now."
+            if _is_prod
+            else "Voice chat is not configured yet (set GEMINI_API_KEY in .env.local)."
+        )
+        raise HTTPException(status_code=400, detail=detail)
+
+    try:
+        token_info = await asyncio.to_thread(create_live_ephemeral_token, api_key)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Failed to mint Gemini Live ephemeral token: %s", type(exc).__name__)
+        emit_metric_event(
+            "voice_token_failed",
+            severity="ERROR",
+            error_type=type(exc).__name__,
+        )
+        raise HTTPException(
+            status_code=502,
+            detail="Could not start a live voice session right now. Check your Gemini API key and try again.",
+        ) from exc
+
+    _voice_token_requests[ip].append(time.monotonic())
+    emit_metric_event("voice_token_minted", model=token_info.get("model"))
+    return token_info
 
 
 @app.post("/api/flight/booking-options")

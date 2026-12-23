@@ -243,7 +243,7 @@ export function DateRangePicker({
             <button
               type="button"
               onClick={() => onSelectField('departure')}
-              className={`rounded-full px-3 py-1 font-semibold transition ${
+              className={`rounded-full px-3 py-1 font-semibold transition-colors ${
                 activeField === 'departure'
                   ? 'bg-white text-[#03195B] shadow-xs'
                   : 'text-[#4B5E8C] hover:text-[#03195B]'
@@ -254,7 +254,7 @@ export function DateRangePicker({
             <button
               type="button"
               onClick={() => onSelectField('return')}
-              className={`rounded-full px-3 py-1 font-semibold transition ${
+              className={`rounded-full px-3 py-1 font-semibold transition-colors ${
                 activeField === 'return'
                   ? 'bg-white text-[#03195B] shadow-xs'
                   : 'text-[#4B5E8C] hover:text-[#03195B]'
@@ -273,7 +273,7 @@ export function DateRangePicker({
                   key={d}
                   type="button"
                   onClick={() => handleQuickDuration(d)}
-                  className={`rounded-full border px-2 py-0.5 text-xs font-medium tabular-nums transition ${
+                  className={`rounded-full border px-2 py-0.5 text-xs font-medium tabular-nums transition-colors ${
                     active
                       ? 'border-[#FFA45C] bg-[#FFF6EE] text-[#03195B]'
                       : 'border-[#E4DFD8] bg-[#FBF9F6] text-[#4B5E8C] hover:border-[#03195B]/25 hover:text-[#03195B]'
@@ -305,7 +305,7 @@ export function DateRangePicker({
                     disabled={!canGoPrev}
                     onClick={() => setViewMonth((m) => addMonths(m, -1))}
                     aria-label="Previous month"
-                    className="flex h-7 w-7 items-center justify-center rounded-full border border-[#E4DFD8] text-[#4B5E8C] transition hover:bg-[#F3EFEA] disabled:cursor-not-allowed disabled:opacity-35"
+                    className="flex h-7 w-7 items-center justify-center rounded-full border border-[#E4DFD8] text-[#4B5E8C] transition-colors hover:bg-[#F3EFEA] disabled:cursor-not-allowed disabled:opacity-35"
                   >
                     <ChevronLeft className="h-4 w-4" />
                   </button>
@@ -320,7 +320,7 @@ export function DateRangePicker({
                     type="button"
                     onClick={() => setViewMonth((m) => addMonths(m, 1))}
                     aria-label="Next month"
-                    className="flex h-7 w-7 items-center justify-center rounded-full border border-[#E4DFD8] text-[#4B5E8C] transition hover:bg-[#F3EFEA]"
+                    className="flex h-7 w-7 items-center justify-center rounded-full border border-[#E4DFD8] text-[#4B5E8C] transition-colors hover:bg-[#F3EFEA]"
                   >
                     <ChevronRight className="h-4 w-4" />
                   </button>
@@ -375,9 +375,9 @@ export function DateRangePicker({
                       onClick={() => handleDayClick(iso)}
                       aria-label={iso}
                       aria-pressed={isEndpoint}
-                      className={`relative flex h-9 items-center justify-center text-xs font-medium tabular-nums transition ${
+                      className={`relative flex h-9 items-center justify-center text-xs font-medium tabular-nums transition-colors ${
                         isPast
-                          ? 'cursor-not-allowed text-slate-300'
+                          ? 'cursor-not-allowed text-[#03195B]/25'
                           : isEndpoint
                             ? 'rounded-full bg-[#FFA45C] font-semibold text-[#03195B]'
                             : isPreviewEnd

@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { AlertTriangle, Bell, Edit3, X } from 'lucide-react'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { AlertTriangle, Bell, Edit3, Mic, X } from 'lucide-react'
 import {
   checkAlertNow,
   createAlert,
@@ -25,6 +25,10 @@ import { SearchProgress } from './components/SearchProgress'
 import { SettingsView } from './components/SettingsView'
 import { type AppPage, MobileBottomTabBar, TopBar } from './components/TopBar'
 import { MobileTripSummaryBar, TripSummaryPanel } from './components/TripSummaryPanel'
+
+const VoiceAssistant = lazy(() =>
+  import('./components/VoiceAssistant').then((m) => ({ default: m.VoiceAssistant })),
+)
 import type {
   AppSettings,
   FareAlert,
@@ -102,6 +106,7 @@ export default function App() {
   const [validationError, setValidationError] = useState<string | null>(null)
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null)
   const [showInlineEdit, setShowInlineEdit] = useState(false)
+  const [voiceOpen, setVoiceOpen] = useState(false)
   const abortRef = useRef<AbortController | null>(null)
   const knownTriggeredIdsRef = useRef<Set<string>>(new Set())
 
@@ -293,12 +298,12 @@ export default function App() {
     return () => window.cancelAnimationFrame(raf)
   }, [activePage, loading, result?.search_id])
 
-  async function executeSearch(overrideReq?: SearchRequest) {
+  async function executeSearch(overrideReq?: SearchRequest): Promise<SearchResponse | null> {
     const activeReq = overrideReq ?? request
     const valErr = validateBrief(activeReq)
     if (valErr) {
       setValidationError(valErr)
-      return
+      return null
     }
     setValidationError(null)
     setError(null)
@@ -328,10 +333,12 @@ export default function App() {
           saveDeviceHistory(merged)
         })
         .catch(() => {})
+      return data
     } catch (err) {
       if ((err as Error).name !== 'AbortError') {
         setError(err instanceof Error ? err.message : 'Live flight search failed')
       }
+      return null
     } finally {
       setLoading(false)
     }
@@ -893,14 +900,59 @@ export default function App() {
         </>
       )}
 
-      <MobileBottomTabBar
-        activePage={activePage}
-        alertsBadge={triggeredAlerts.length}
-        onNavigate={(page) => {
-          setShowInlineEdit(false)
-          navigate(page)
-        }}
-      />
+      {voiceOpen && (
+        <Suspense fallback={null}>
+          <VoiceAssistant
+            open={voiceOpen}
+            onClose={() => setVoiceOpen(false)}
+            request={request}
+            settings={settings}
+            currentResult={result}
+            onRunSearch={async (nextReq) => {
+              setRequest(nextReq)
+              navigate('search')
+              const data = await executeSearch(nextReq)
+              if (!data) {
+                throw new Error('Could not complete live flight search for those details.')
+              }
+              return data
+            }}
+          />
+        </Suspense>
+      )}
+
+      {!voiceOpen && (
+        <button
+          type="button"
+          onClick={() => setVoiceOpen(true)}
+          aria-label="Ask Soarly with voice or text"
+          className={`soar-ask-fab fixed right-4 z-40 inline-flex h-[52px] w-[52px] cursor-pointer items-center justify-center overflow-hidden rounded-full border border-[#CBE9FD]/45 text-white min-[900px]:bottom-6 min-[900px]:right-6 min-[900px]:h-12 min-[900px]:w-auto min-[900px]:gap-2.5 min-[900px]:px-5 ${
+            activePage === 'search' && result && !loading
+              ? 'bottom-[calc(9.5rem+env(safe-area-inset-bottom))]'
+              : 'bottom-[calc(5.25rem+env(safe-area-inset-bottom))]'
+          }`}
+        >
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -left-3 -top-3 h-12 w-16 rounded-full bg-[#3781FC]/55 blur-md"
+          />
+          <Mic className="relative z-10 h-5 w-5 text-[#FFA45C] min-[900px]:h-4 min-[900px]:w-4" strokeWidth={1.5} />
+          <span className="relative z-10 hidden text-sm font-medium text-white min-[900px]:inline">
+            Ask Soarly
+          </span>
+        </button>
+      )}
+
+      {!voiceOpen && (
+        <MobileBottomTabBar
+          activePage={activePage}
+          alertsBadge={triggeredAlerts.length}
+          onNavigate={(page) => {
+            setShowInlineEdit(false)
+            navigate(page)
+          }}
+        />
+      )}
     </div>
   )
 }

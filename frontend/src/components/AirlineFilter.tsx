@@ -181,7 +181,7 @@ export function AirlineFilter({ selected, onChange }: AirlineFilterProps) {
                     key={item.code}
                     type="button"
                     onClick={() => toggleCode(item.code)}
-                    className={`flex w-full items-center justify-between gap-2 rounded-[12px] px-2.5 py-1.5 text-left text-xs transition ${
+                    className={`flex w-full items-center justify-between gap-2 rounded-[12px] px-2.5 py-1.5 text-left text-xs transition-colors ${
                       checked
                         ? 'bg-[#FFF6EE] text-[#03195B]'
                         : 'text-[#03195B] hover:bg-[#F3EFEA]'
