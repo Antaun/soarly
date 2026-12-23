@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { ArrowLeft, Bell, History, Luggage, Mic, Search, Settings } from 'lucide-react'
+import { ArrowLeft, Bell, History, Luggage, Search, Settings } from 'lucide-react'
 import type { AppSettings } from '../types'
 
 export type AppPage = 'search' | 'alerts' | 'history' | 'baggage' | 'settings'
@@ -17,7 +17,6 @@ interface TopBarProps {
   onChangeCurrency: (currency: string) => void
   onNavigate: (page: AppPage) => void
   onGoHome: () => void
-  onOpenVoice?: () => void
   summarySlot?: ReactNode
 }
 
@@ -35,7 +34,6 @@ export function TopBar({
   onChangeCurrency,
   onNavigate,
   onGoHome,
-  onOpenVoice,
   summarySlot,
 }: TopBarProps) {
   const aiActive = Boolean(
@@ -109,24 +107,12 @@ export function TopBar({
             </nav>
           </div>
 
-          <div className="flex items-center gap-2.5 sm:gap-3">
+          <div className="flex items-center gap-3">
             {aiActive && (
               <span className="hidden items-center gap-2 text-xs font-medium text-[#CBE9FD] min-[1100px]:inline-flex">
                 <span className="h-2 w-2 rounded-full bg-emerald-400" aria-hidden="true" />
                 AI summaries
               </span>
-            )}
-
-            {onOpenVoice && (
-              <button
-                type="button"
-                onClick={onOpenVoice}
-                aria-label="Ask Soarly with voice or chat"
-                className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-full border border-[#CBE9FD]/55 px-3.5 text-xs font-medium text-white transition-colors hover:border-white min-[900px]:min-h-[44px] min-[900px]:px-4 min-[900px]:text-sm"
-              >
-                <Mic className="h-4 w-4 text-[#CBE9FD]" strokeWidth={1.5} />
-                <span>Ask</span>
-              </button>
             )}
 
             <label className="hidden min-h-[44px] cursor-pointer items-center rounded-full border border-[#CBE9FD]/55 px-4 text-sm font-medium text-white transition-colors hover:border-white min-[900px]:inline-flex">
@@ -209,24 +195,12 @@ export function TopBar({
             </nav>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-3">
             {aiActive && (
               <span className="hidden items-center gap-2 text-xs font-medium text-[#5C6784] min-[1100px]:inline-flex">
                 <span className="h-2 w-2 rounded-full bg-[#16A34A]" aria-hidden="true" />
                 AI summaries
               </span>
-            )}
-
-            {onOpenVoice && (
-              <button
-                type="button"
-                onClick={onOpenVoice}
-                aria-label="Ask Soarly with voice or chat"
-                className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-[8px] border border-[#03195B]/12 bg-[#FBF9F6] px-3 text-xs font-medium text-[#03195B] transition-colors hover:border-[#FFA45C] hover:bg-[#FFF6EE]"
-              >
-                <Mic className="h-4 w-4 text-[#C2570A]" strokeWidth={1.5} />
-                <span>Ask</span>
-              </button>
             )}
 
             <label className="inline-flex min-h-[36px] cursor-pointer items-center rounded-[8px] border border-[#03195B]/10 bg-[#FBF9F6] px-3 text-xs font-medium text-[#03195B] transition-colors hover:border-[#03195B]/30">
@@ -274,31 +248,18 @@ export function TopBar({
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
-            {onOpenVoice && (
-              <button
-                type="button"
-                onClick={onOpenVoice}
-                aria-label="Ask Soarly with voice or chat"
-                className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-[8px] border border-[#03195B]/10 bg-[#FBF9F6] text-[#03195B] transition-colors hover:border-[#FFA45C] hover:bg-[#FFF6EE]"
-              >
-                <Mic className="h-4 w-4 text-[#C2570A]" strokeWidth={1.5} />
-              </button>
-            )}
-
-            <button
-              type="button"
-              aria-label={`Currency ${currency} — tap to switch`}
-              onClick={() => {
-                const idx = CURRENCIES.indexOf(currency as (typeof CURRENCIES)[number])
-                const next = CURRENCIES[(idx + 1) % CURRENCIES.length]
-                onChangeCurrency(next)
-              }}
-              className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center rounded-[8px] border border-[#03195B]/10 bg-[#FBF9F6] px-3 font-mono text-xs font-medium text-[#03195B] tabular-nums transition-colors hover:border-[#03195B]/30"
-            >
-              {currency}
-            </button>
-          </div>
+          <button
+            type="button"
+            aria-label={`Currency ${currency} — tap to switch`}
+            onClick={() => {
+              const idx = CURRENCIES.indexOf(currency as (typeof CURRENCIES)[number])
+              const next = CURRENCIES[(idx + 1) % CURRENCIES.length]
+              onChangeCurrency(next)
+            }}
+            className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center rounded-[8px] border border-[#03195B]/10 bg-[#FBF9F6] px-3 font-mono text-xs font-medium text-[#03195B] tabular-nums transition-colors hover:border-[#03195B]/30"
+          >
+            {currency}
+          </button>
         </div>
 
         {summarySlot && <div className="pb-4">{summarySlot}</div>}

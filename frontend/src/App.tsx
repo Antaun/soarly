@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
-import { AlertTriangle, Bell, Edit3, X } from 'lucide-react'
+import { AlertTriangle, Bell, Edit3, Mic, X } from 'lucide-react'
 import {
   checkAlertNow,
   createAlert,
@@ -574,7 +574,6 @@ export default function App() {
                   navigate(page)
                 }}
                 onGoHome={handleGoHome}
-                onOpenVoice={() => setVoiceOpen(true)}
               />
 
               <div className="mx-auto max-w-[1312px] px-4 pt-2 sm:px-6 min-[900px]:pt-6">
@@ -707,7 +706,6 @@ export default function App() {
               navigate(page)
             }}
             onGoHome={handleGoHome}
-            onOpenVoice={() => setVoiceOpen(true)}
             summarySlot={summaryBarNode}
           />
 
@@ -921,6 +919,28 @@ export default function App() {
             }}
           />
         </Suspense>
+      )}
+
+      {!voiceOpen && (
+        <button
+          type="button"
+          onClick={() => setVoiceOpen(true)}
+          aria-label="Ask Soarly with voice or text"
+          className={`soar-ask-fab fixed right-4 z-40 inline-flex h-[52px] w-[52px] cursor-pointer items-center justify-center overflow-hidden rounded-full border border-[#CBE9FD]/45 text-white min-[900px]:bottom-6 min-[900px]:right-6 min-[900px]:h-12 min-[900px]:w-auto min-[900px]:gap-2.5 min-[900px]:px-5 ${
+            activePage === 'search' && result && !loading
+              ? 'bottom-[calc(9.5rem+env(safe-area-inset-bottom))]'
+              : 'bottom-[calc(5.25rem+env(safe-area-inset-bottom))]'
+          }`}
+        >
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -left-3 -top-3 h-12 w-16 rounded-full bg-[#3781FC]/55 blur-md"
+          />
+          <Mic className="relative z-10 h-5 w-5 text-[#FFA45C] min-[900px]:h-4 min-[900px]:w-4" strokeWidth={1.5} />
+          <span className="relative z-10 hidden text-sm font-medium text-white min-[900px]:inline">
+            Ask Soarly
+          </span>
+        </button>
       )}
 
       {!voiceOpen && (
