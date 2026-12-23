@@ -136,9 +136,9 @@ export function TopBar({
     )
   }
 
-  // Clean neutral app header (white surface, quiet navy hairline, #03195B ink, #FFA45C active indicator)
+  // Navy sky header band (#020F3A -> #0B2CB1) carrying hero continuity onto inner pages while keeping content on #FBF9F6 paper
   return (
-    <header className="border-b border-[#03195B]/10 bg-white text-[#03195B]">
+    <header className="rounded-b-[20px] bg-gradient-to-b from-[#020F3A] to-[#0B2CB1] text-white shadow-[0_10px_28px_rgba(2,15,58,0.16)] min-[900px]:rounded-none">
       <div className="mx-auto max-w-[1312px] px-4 sm:px-8">
         {/* Desktop (>= 900px) App Header Row */}
         <div className="hidden h-16 items-center justify-between gap-4 min-[900px]:flex">
@@ -150,7 +150,7 @@ export function TopBar({
               className="inline-flex min-h-[44px] cursor-pointer items-center"
             >
               <img
-                src="/icons/soarly-wordmark-on-light.svg"
+                src="/icons/soarly-wordmark-on-dark.svg"
                 alt="Soarly"
                 className="h-8 w-auto"
               />
@@ -167,8 +167,8 @@ export function TopBar({
                     aria-current={active ? 'page' : undefined}
                     className={`relative inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 text-sm transition-colors ${
                       active
-                        ? 'font-medium text-[#03195B]'
-                        : 'text-[#5C6784] hover:text-[#03195B]'
+                        ? 'font-medium text-white'
+                        : 'text-[#CBE9FD] hover:text-white'
                     }`}
                   >
                     <span>{item.label}</span>
@@ -182,8 +182,8 @@ export function TopBar({
                       <span
                         className={`rounded-[8px] px-1.5 py-0.5 font-mono text-xs tabular-nums ${
                           item.badgeAlert
-                            ? 'bg-[#16A34A] text-white'
-                            : 'bg-[#F3EFEA] text-[#4B5E8C]'
+                            ? 'bg-emerald-400 text-[#020F3A]'
+                            : 'bg-white/15 text-[#CBE9FD]'
                         }`}
                       >
                         {item.badge}
@@ -197,19 +197,19 @@ export function TopBar({
 
           <div className="flex items-center gap-3">
             {aiActive && (
-              <span className="hidden items-center gap-2 text-xs font-medium text-[#5C6784] min-[1100px]:inline-flex">
-                <span className="h-2 w-2 rounded-full bg-[#16A34A]" aria-hidden="true" />
+              <span className="hidden items-center gap-2 text-xs font-medium text-[#CBE9FD] min-[1100px]:inline-flex">
+                <span className="h-2 w-2 rounded-full bg-emerald-400" aria-hidden="true" />
                 AI summaries
               </span>
             )}
 
-            <label className="inline-flex min-h-[36px] cursor-pointer items-center rounded-[8px] border border-[#03195B]/10 bg-[#FBF9F6] px-3 text-xs font-medium text-[#03195B] transition-colors hover:border-[#03195B]/30">
+            <label className="inline-flex min-h-[36px] cursor-pointer items-center rounded-[8px] border border-[#CBE9FD]/35 bg-white/10 px-3 text-xs font-medium text-white transition-colors hover:border-white/70">
               <span className="sr-only">Display currency</span>
               <select
                 aria-label="Global currency"
                 value={currency}
                 onChange={(e) => onChangeCurrency(e.target.value)}
-                className="cursor-pointer bg-transparent font-mono font-medium text-[#03195B] tabular-nums focus:outline-none"
+                className="cursor-pointer bg-transparent font-mono font-medium text-white tabular-nums focus:outline-none [&>option]:text-[#03195B]"
               >
                 {CURRENCIES.map((c) => (
                   <option key={c} value={c}>
@@ -228,12 +228,12 @@ export function TopBar({
               type="button"
               onClick={onBackClick ?? onGoHome}
               aria-label="Back"
-              className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-[8px] text-[#03195B] hover:bg-[#F3EFEA]"
+              className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-[8px] text-white transition-colors hover:bg-white/10"
             >
               <ArrowLeft className="h-5 w-5" strokeWidth={1.5} />
             </button>
             <div className="min-w-0">
-              <div className="truncate text-base font-medium text-[#03195B]">
+              <div className="truncate text-base font-medium text-white">
                 {routeBackTitle ||
                   (activePage === 'alerts'
                     ? 'Alerts'
@@ -256,7 +256,7 @@ export function TopBar({
               const next = CURRENCIES[(idx + 1) % CURRENCIES.length]
               onChangeCurrency(next)
             }}
-            className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center rounded-[8px] border border-[#03195B]/10 bg-[#FBF9F6] px-3 font-mono text-xs font-medium text-[#03195B] tabular-nums transition-colors hover:border-[#03195B]/30"
+            className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center rounded-[8px] border border-[#CBE9FD]/35 bg-white/10 px-3 font-mono text-xs font-medium text-white tabular-nums transition-colors hover:border-white/70"
           >
             {currency}
           </button>

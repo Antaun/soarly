@@ -412,21 +412,21 @@ export default function App() {
   const summaryBarNode =
     activePage === 'search' && (result || loading) ? (
       <div>
-        <div className="flex items-center justify-between gap-2.5 rounded-[20px] border border-[#03195B]/12 bg-white px-3.5 py-2.5 shadow-[0_4px_14px_rgba(15,23,42,0.04)] min-[900px]:px-4 min-[900px]:py-3">
+        <div className="flex items-center justify-between gap-2.5 rounded-[16px] border border-[#CBE9FD]/25 bg-white/10 px-3.5 py-2.5 backdrop-blur-xs min-[900px]:px-4 min-[900px]:py-3">
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-[#03195B]">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-white">
               <span className="hidden font-mono font-medium min-[900px]:inline">
                 {request.trip_type === 'multi-city' && request.legs?.length
                   ? request.legs.map((l) => l.origin).concat(request.legs[request.legs.length - 1].destination).join(' → ')
                   : `${routeOrigin || '---'} → ${routeDestination || '---'}`}
               </span>
-              <span className="hidden h-3.5 w-px bg-[#03195B]/15 min-[900px]:inline-block" aria-hidden="true" />
-              <span className="truncate text-xs font-medium text-[#03195B] min-[900px]:text-[#4B5E8C]">
+              <span className="hidden h-3.5 w-px bg-[#CBE9FD]/30 min-[900px]:inline-block" aria-hidden="true" />
+              <span className="truncate text-xs font-medium text-white min-[900px]:text-[#CBE9FD]">
                 {request.departure_date}
                 {request.trip_type === 'round-trip' && request.return_date ? ` – ${request.return_date}` : ''}
               </span>
-              <span className="hidden h-3.5 w-px bg-[#03195B]/15 min-[900px]:inline-block" aria-hidden="true" />
-              <span className="truncate text-xs text-[#4B5E8C]">
+              <span className="hidden h-3.5 w-px bg-[#CBE9FD]/30 min-[900px]:inline-block" aria-hidden="true" />
+              <span className="truncate text-xs text-[#CBE9FD]">
                 {request.adults} adult{request.adults === 1 ? '' : 's'} · {request.baggage_kg}kg · {request.currency}
               </span>
             </div>
@@ -435,7 +435,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => setShowInlineEdit((prev) => !prev)}
-            className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 rounded-[12px] border border-[#03195B]/12 bg-[#FBF9F6] px-3.5 py-1.5 text-xs font-medium text-[#03195B] transition-colors hover:bg-[#F3EFEA] min-[900px]:min-h-[44px] min-[900px]:px-4"
+            className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 rounded-[12px] border border-[#CBE9FD]/30 bg-white/15 px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-white/25 min-[900px]:min-h-[44px] min-[900px]:px-4"
           >
             {showInlineEdit ? (
               <>
@@ -444,7 +444,7 @@ export default function App() {
               </>
             ) : (
               <>
-                <Edit3 className="h-4 w-4 text-[#C2570A]" strokeWidth={1.5} />
+                <Edit3 className="h-4 w-4 text-[#FFA45C]" strokeWidth={1.5} />
                 Update
               </>
             )}
