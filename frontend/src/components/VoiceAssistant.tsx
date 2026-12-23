@@ -9,12 +9,13 @@ import {
   type Session,
 } from '@google/genai'
 import {
+  ChevronDown,
+  ChevronUp,
+  Keyboard,
   Mic,
   MicOff,
-  PhoneOff,
   Send,
   Settings,
-  Volume2,
   X,
 } from 'lucide-react'
 import { mintVoiceToken } from '../api'
@@ -159,6 +160,8 @@ export function VoiceAssistant({
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [missingKey, setMissingKey] = useState(false)
   const [textInput, setTextInput] = useState('')
+  const [showKeyboard, setShowKeyboard] = useState(false)
+  const [expanded, setExpanded] = useState(false)
   const [transcripts, setTranscripts] = useState<TranscriptEntry[]>([])
 
   const sessionRef = useRef<Session | null>(null)
@@ -549,18 +552,29 @@ export function VoiceAssistant({
   if (!open) return null
 
   const isConnected = status === 'live' || status === 'searching'
-  const statusLabel =
+  const liveState =
     status === 'connecting'
-      ? 'Connecting'
+      ? 'connecting'
       : status === 'searching'
-        ? 'Searching live flights'
+        ? 'searching'
         : status === 'live'
           ? speaking
-            ? 'Speaking'
+            ? 'speaking'
+            : 'listening'
+          : 'idle'
+
+  const statusLabel =
+    status === 'connecting'
+      ? 'Connecting…'
+      : status === 'searching'
+        ? 'Searching flights…'
+        : status === 'live'
+          ? speaking
+            ? 'Speaking…'
             : muted
               ? 'Mic muted'
-              : 'Listening'
-          : 'Voice & text flight search'
+              : 'Listening…'
+          : 'Tap to start voice'
 
   const quickPrompts = currentResult
     ? [
@@ -573,80 +587,61 @@ export function VoiceAssistant({
         'Cheapest nonstop flight from Dubai to London next month',
       ]
 
+  const latestEntry = transcripts[transcripts.length - 1] ?? null
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[#020F3A]/40 sm:items-center sm:p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Ask Soarly"
+      className="pointer-events-none fixed inset-x-3.5 bottom-[max(0.875rem,env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-md flex-col gap-2.5"
+      role="region"
+      aria-label="Ask Soarly live voice assistant"
     >
-      <div className="flex max-h-[82dvh] w-full max-w-md flex-col overflow-hidden rounded-t-[20px] border border-[#03195B]/12 bg-[#FBF9F6] text-[#03195B] shadow-[0_20px_50px_rgba(2,15,58,0.22)] sm:rounded-[20px]">
-        {/* Quiet Header */}
-        <div className="flex items-center justify-between border-b border-[#E4DFD8] bg-white px-5 py-4">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <h2 className="text-sm font-semibold text-[#03195B]">Ask Soarly</h2>
-              {isConnected && (
-                <span
-                  aria-hidden="true"
-                  className={`h-2 w-2 rounded-full ${
-                    speaking ? 'bg-[#FFA45C]' : muted ? 'bg-[#5C6784]/40' : 'bg-[#16A34A]'
-                  }`}
-                />
-              )}
-            </div>
-            <p className="mt-0.5 text-xs text-[#5C6784]">{statusLabel}</p>
+      {/* Floating Frosted Caption / Prompts Card */}
+      <div className="pointer-events-auto overflow-hidden rounded-[20px] border border-white/80 bg-white/94 text-[#03195B] shadow-[0_14px_36px_rgba(2,15,58,0.16)] backdrop-blur-md">
+        <div className="flex items-center justify-between border-b border-[#E4DFD8]/70 px-4 py-2.5">
+          <span className="text-xs font-semibold text-[#03195B]">
+            {latestEntry
+              ? latestEntry.role === 'user'
+                ? 'You'
+                : latestEntry.role === 'assistant'
+                  ? 'Soarly'
+                  : 'Status'
+              : 'Ask Soarly'}
+          </span>
+          <div className="flex items-center gap-1.5">
+            {transcripts.length > 1 && (
+              <button
+                type="button"
+                onClick={() => setExpanded((prev) => !prev)}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium text-[#4B5E8C] transition-colors hover:bg-[#F3EFEA] hover:text-[#03195B]"
+              >
+                {expanded ? (
+                  <>
+                    Compact
+                    <ChevronDown className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  </>
+                ) : (
+                  <>
+                    History ({transcripts.length})
+                    <ChevronUp className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  </>
+                )}
+              </button>
+            )}
           </div>
-
-          <button
-            type="button"
-            onClick={() => {
-              void disconnect()
-              onClose()
-            }}
-            aria-label="Close Ask Soarly"
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-[#4B5E8C] transition-colors hover:bg-[#F3EFEA] hover:text-[#03195B]"
-          >
-            <X className="h-4 w-4" strokeWidth={1.5} />
-          </button>
         </div>
 
-        {/* Body */}
         <div
           ref={scrollRef}
-          className="flex-1 space-y-3 overflow-y-auto px-5 py-5"
+          className={`overflow-y-auto px-4 py-3 ${expanded ? 'max-h-[42dvh]' : 'max-h-[26dvh]'}`}
         >
-          {transcripts.length === 0 && !errorMsg && (
-            <div className="space-y-4">
-              <p className="text-xs leading-relaxed text-[#4B5E8C]">
-                {currentResult
-                  ? 'Ask about the flights on screen — baggage rules, transfer costs, or layover risk.'
-                  : 'Speak or type a trip to run a live search, or pick a prompt below.'}
-              </p>
-
-              <div className="space-y-2">
-                {quickPrompts.map((prompt) => (
-                  <button
-                    key={prompt}
-                    type="button"
-                    disabled={status === 'connecting'}
-                    onClick={() => void handleQuickPrompt(prompt)}
-                    className="block w-full cursor-pointer rounded-[12px] border border-[#E4DFD8] bg-white px-3.5 py-2.5 text-left text-xs text-[#03195B] transition-colors hover:border-[#FFA45C] hover:bg-[#FFF6EE] disabled:opacity-50"
-                  >
-                    {prompt}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
           {errorMsg && (
-            <div className="space-y-2.5 rounded-[12px] border border-[#FECACA] bg-[#FEF2F2] p-3.5 text-xs text-[#991B1B]">
+            <div className="space-y-2 rounded-[12px] border border-[#FECACA] bg-[#FEF2F2] p-3 text-xs text-[#991B1B]">
               <p>{errorMsg}</p>
               {missingKey && (
                 <button
                   type="button"
                   onClick={() => {
+                    void disconnect()
                     onClose()
                     onOpenSettings()
                   }}
@@ -659,95 +654,187 @@ export function VoiceAssistant({
             </div>
           )}
 
-          {transcripts.map((entry) => {
-            if (entry.role === 'system') {
-              return (
-                <div key={entry.id} className="text-center font-mono text-[11px] text-[#5C6784]">
-                  {entry.text}
-                </div>
-              )
-            }
-            const isUser = entry.role === 'user'
-            return (
-              <div
-                key={entry.id}
-                className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}
-              >
-                <div
-                  className={`max-w-[84%] rounded-[16px] px-3.5 py-2.5 text-xs leading-relaxed ${
-                    isUser
-                      ? 'bg-[#03195B] text-white'
-                      : 'border border-[#E4DFD8] bg-white text-[#03195B]'
-                  }`}
-                >
-                  {entry.text}
-                </div>
+          {!errorMsg && transcripts.length === 0 && (
+            <div className="space-y-2">
+              <p className="text-xs leading-relaxed text-[#4B5E8C]">
+                {currentResult
+                  ? 'Ask about baggage rules, transfer costs, or layover risks while browsing.'
+                  : 'Speak a trip or tap a prompt to start a live search.'}
+              </p>
+              <div className="space-y-1.5">
+                {quickPrompts.map((prompt) => (
+                  <button
+                    key={prompt}
+                    type="button"
+                    disabled={status === 'connecting'}
+                    onClick={() => void handleQuickPrompt(prompt)}
+                    className="block w-full cursor-pointer rounded-[12px] border border-[#E4DFD8] bg-[#FBF9F6] px-3 py-2 text-left text-xs text-[#03195B] transition-colors hover:border-[#FFA45C] hover:bg-[#FFF6EE] disabled:opacity-50"
+                  >
+                    {prompt}
+                  </button>
+                ))}
               </div>
-            )
-          })}
-        </div>
+            </div>
+          )}
 
-        {/* Footer */}
-        <div className="border-t border-[#E4DFD8] bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          {!isConnected ? (
-            <button
-              type="button"
-              disabled={status === 'connecting'}
-              onClick={() => void startLiveSession()}
-              className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-[12px] bg-[#FFA45C] px-5 text-sm font-semibold text-[#03195B] transition-colors hover:bg-[#F59347] disabled:opacity-50"
-            >
-              <Mic className="h-4 w-4" strokeWidth={1.5} />
-              {status === 'connecting' ? 'Connecting…' : 'Start voice'}
-            </button>
-          ) : (
-            <form onSubmit={handleSendText} className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handleToggleMute}
-                aria-label={muted ? 'Unmute microphone' : 'Mute microphone'}
-                className={`flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-[12px] border transition-colors ${
-                  muted
-                    ? 'border-[#E4DFD8] bg-[#F3EFEA] text-[#5C6784]'
-                    : 'border-[#FFA45C] bg-[#FFF6EE] text-[#03195B]'
-                }`}
-              >
-                {muted ? (
-                  <MicOff className="h-4 w-4" strokeWidth={1.5} />
-                ) : speaking ? (
-                  <Volume2 className="h-4 w-4" strokeWidth={1.5} />
-                ) : (
-                  <Mic className="h-4 w-4" strokeWidth={1.5} />
-                )}
-              </button>
+          {!errorMsg && transcripts.length > 0 && !expanded && latestEntry && (
+            <p className="text-[13px] leading-relaxed text-[#03195B]">
+              {latestEntry.text}
+            </p>
+          )}
 
+          {!errorMsg && transcripts.length > 0 && expanded && (
+            <div className="space-y-2">
+              {transcripts.map((entry) => {
+                if (entry.role === 'system') {
+                  return (
+                    <div key={entry.id} className="text-center font-mono text-[11px] text-[#5C6784]">
+                      {entry.text}
+                    </div>
+                  )
+                }
+                const isUser = entry.role === 'user'
+                return (
+                  <div
+                    key={entry.id}
+                    className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}
+                  >
+                    <div
+                      className={`max-w-[85%] rounded-[12px] px-3 py-2 text-xs leading-relaxed ${
+                        isUser
+                          ? 'bg-[#03195B] text-white'
+                          : 'border border-[#E4DFD8] bg-[#FBF9F6] text-[#03195B]'
+                      }`}
+                    >
+                      {entry.text}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+
+          {showKeyboard && isConnected && (
+            <form onSubmit={handleSendText} className="mt-3 flex items-center gap-2">
               <input
                 type="text"
                 value={textInput}
                 onChange={(e) => setTextInput(e.target.value)}
-                placeholder="Type or speak…"
-                className="min-h-[44px] min-w-0 flex-1 rounded-[12px] border border-[#03195B]/12 bg-[#FBF9F6] px-3.5 text-xs text-[#03195B] placeholder:text-[#5C6784] focus:border-[#03195B] focus:outline-none"
+                placeholder="Type a follow-up…"
+                className="min-h-[40px] min-w-0 flex-1 rounded-[12px] border border-[#03195B]/12 bg-[#FBF9F6] px-3 text-xs text-[#03195B] placeholder:text-[#5C6784] focus:border-[#03195B] focus:outline-none"
               />
-
-              {textInput.trim() ? (
-                <button
-                  type="submit"
-                  aria-label="Send message"
-                  className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-[12px] bg-[#03195B] text-white transition-colors hover:bg-[#0B2CB1]"
-                >
-                  <Send className="h-4 w-4" strokeWidth={1.5} />
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => void disconnect()}
-                  aria-label="End voice session"
-                  className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-[12px] border border-[#E4DFD8] bg-[#FBF9F6] text-[#991B1B] transition-colors hover:border-[#FECACA] hover:bg-[#FEF2F2]"
-                >
-                  <PhoneOff className="h-4 w-4" strokeWidth={1.5} />
-                </button>
-              )}
+              <button
+                type="submit"
+                disabled={!textInput.trim()}
+                aria-label="Send message"
+                className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-[12px] bg-[#03195B] text-white transition-colors hover:bg-[#0B2CB1] disabled:opacity-40"
+              >
+                <Send className="h-4 w-4" strokeWidth={1.5} />
+              </button>
             </form>
           )}
+        </div>
+      </div>
+
+      {/* Floating Moving-Gradient Live Pill */}
+      <div
+        data-live-state={liveState}
+        className="soar-live-pill pointer-events-auto flex h-[60px] items-center justify-between gap-2.5 rounded-full border border-white/25 pl-4 pr-2.5 text-white"
+      >
+        <button
+          type="button"
+          onClick={() => {
+            if (!isConnected && status !== 'connecting') {
+              void startLiveSession()
+            } else if (isConnected) {
+              handleToggleMute()
+            }
+          }}
+          className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left"
+        >
+          {/* 4-bar waveform */}
+          <span className="inline-flex h-5 shrink-0 items-center gap-[3px]" aria-hidden="true">
+            <span
+              className="soar-eq-bar h-2 w-[3px] rounded-full bg-[#FFA45C]"
+              style={{ animationDelay: '0ms' }}
+            />
+            <span
+              className="soar-eq-bar h-4 w-[3px] rounded-full bg-white"
+              style={{ animationDelay: '150ms' }}
+            />
+            <span
+              className="soar-eq-bar h-2.5 w-[3px] rounded-full bg-[#CBE9FD]"
+              style={{ animationDelay: '300ms' }}
+            />
+            <span
+              className="soar-eq-bar h-3.5 w-[3px] rounded-full bg-[#FFA45C]"
+              style={{ animationDelay: '220ms' }}
+            />
+          </span>
+
+          <div className="min-w-0">
+            <div className="truncate text-[13.5px] font-medium text-white">{statusLabel}</div>
+            <div className="truncate text-[11px] text-[#CBE9FD]">
+              {isConnected ? 'Ask about flights or bags' : 'Live voice & text'}
+            </div>
+          </div>
+        </button>
+
+        <div className="flex shrink-0 items-center gap-1.5">
+          {isConnected ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setShowKeyboard((prev) => !prev)}
+                aria-label="Toggle keyboard input"
+                className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border transition-colors ${
+                  showKeyboard
+                    ? 'border-white bg-white text-[#03195B]'
+                    : 'border-white/20 bg-white/10 text-white hover:bg-white/20'
+                }`}
+              >
+                <Keyboard className="h-4 w-4" strokeWidth={1.5} />
+              </button>
+              <button
+                type="button"
+                onClick={handleToggleMute}
+                aria-label={muted ? 'Unmute microphone' : 'Mute microphone'}
+                className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border transition-colors ${
+                  muted
+                    ? 'border-white/30 bg-white/20 text-[#CBE9FD]'
+                    : 'border-white/20 bg-white/10 text-white hover:bg-white/20'
+                }`}
+              >
+                {muted ? (
+                  <MicOff className="h-4 w-4" strokeWidth={1.5} />
+                ) : (
+                  <Mic className="h-4 w-4" strokeWidth={1.5} />
+                )}
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              disabled={status === 'connecting'}
+              onClick={() => void startLiveSession()}
+              className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full bg-[#FFA45C] px-4 text-xs font-semibold text-[#03195B] transition-colors hover:bg-[#F59347] disabled:opacity-50"
+            >
+              <Mic className="h-4 w-4" strokeWidth={1.5} />
+              Start
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => {
+              void disconnect()
+              onClose()
+            }}
+            aria-label="Close voice assistant"
+            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-[#DC2626] text-white transition-colors hover:bg-[#B91C1C]"
+          >
+            <X className="h-4 w-4" strokeWidth={1.5} />
+          </button>
         </div>
       </div>
     </div>

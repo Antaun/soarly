@@ -924,14 +924,16 @@ export default function App() {
         </Suspense>
       )}
 
-      <MobileBottomTabBar
-        activePage={activePage}
-        alertsBadge={triggeredAlerts.length}
-        onNavigate={(page) => {
-          setShowInlineEdit(false)
-          navigate(page)
-        }}
-      />
+      {!voiceOpen && (
+        <MobileBottomTabBar
+          activePage={activePage}
+          alertsBadge={triggeredAlerts.length}
+          onNavigate={(page) => {
+            setShowInlineEdit(false)
+            navigate(page)
+          }}
+        />
+      )}
     </div>
   )
 }
