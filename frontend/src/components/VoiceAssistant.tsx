@@ -596,7 +596,7 @@ export function VoiceAssistant({
       aria-label="Ask Soarly live voice assistant"
     >
       {/* Floating Frosted Caption / Prompts Card */}
-      <div className="pointer-events-auto overflow-hidden rounded-[20px] border border-white/80 bg-white/94 text-[#03195B] shadow-[0_14px_36px_rgba(2,15,58,0.16)] backdrop-blur-md">
+      <div className="pointer-events-auto overflow-hidden rounded-[20px] border border-[#CBE9FD]/70 bg-white/94 text-[#03195B] shadow-[0_14px_36px_rgba(2,15,58,0.16)] backdrop-blur-md">
         <div className="flex items-center justify-between border-b border-[#E4DFD8]/70 px-4 py-2.5">
           <span className="text-xs font-semibold text-[#03195B]">
             {latestEntry
@@ -736,105 +736,110 @@ export function VoiceAssistant({
         </div>
       </div>
 
-      {/* Floating Moving-Gradient Live Pill */}
+      {/* Floating Hero-Sky Glass Live Pill with Drifting Clouds */}
       <div
         data-live-state={liveState}
-        className="soar-live-pill pointer-events-auto flex h-[60px] items-center justify-between gap-2.5 rounded-full border border-white/25 pl-4 pr-2.5 text-white"
+        className="soar-live-pill pointer-events-auto relative flex h-[60px] items-center overflow-hidden rounded-full border border-[#CBE9FD]/35 pl-4 pr-2.5 text-white"
       >
-        <button
-          type="button"
-          onClick={() => {
-            if (!isConnected && status !== 'connecting') {
-              void startLiveSession()
-            } else if (isConnected) {
-              handleToggleMute()
-            }
-          }}
-          className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left"
-        >
-          {/* 4-bar waveform */}
-          <span className="inline-flex h-5 shrink-0 items-center gap-[3px]" aria-hidden="true">
-            <span
-              className="soar-eq-bar h-2 w-[3px] rounded-full bg-[#FFA45C]"
-              style={{ animationDelay: '0ms' }}
-            />
-            <span
-              className="soar-eq-bar h-4 w-[3px] rounded-full bg-white"
-              style={{ animationDelay: '150ms' }}
-            />
-            <span
-              className="soar-eq-bar h-2.5 w-[3px] rounded-full bg-[#CBE9FD]"
-              style={{ animationDelay: '300ms' }}
-            />
-            <span
-              className="soar-eq-bar h-3.5 w-[3px] rounded-full bg-[#FFA45C]"
-              style={{ animationDelay: '220ms' }}
-            />
-          </span>
+        <span aria-hidden="true" className="soar-live-cloud soar-live-cloud-royal" />
+        <span aria-hidden="true" className="soar-live-cloud soar-live-cloud-mist" />
 
-          <div className="min-w-0">
-            <div className="truncate text-[13.5px] font-medium text-white">{statusLabel}</div>
-            <div className="truncate text-[11px] text-[#CBE9FD]">
-              {isConnected ? 'Ask about flights or bags' : 'Live voice & text'}
-            </div>
-          </div>
-        </button>
-
-        <div className="flex shrink-0 items-center gap-1.5">
-          {isConnected ? (
-            <>
-              <button
-                type="button"
-                onClick={() => setShowKeyboard((prev) => !prev)}
-                aria-label="Toggle keyboard input"
-                className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border transition-colors ${
-                  showKeyboard
-                    ? 'border-white bg-white text-[#03195B]'
-                    : 'border-white/20 bg-white/10 text-white hover:bg-white/20'
-                }`}
-              >
-                <Keyboard className="h-4 w-4" strokeWidth={1.5} />
-              </button>
-              <button
-                type="button"
-                onClick={handleToggleMute}
-                aria-label={muted ? 'Unmute microphone' : 'Mute microphone'}
-                className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border transition-colors ${
-                  muted
-                    ? 'border-white/30 bg-white/20 text-[#CBE9FD]'
-                    : 'border-white/20 bg-white/10 text-white hover:bg-white/20'
-                }`}
-              >
-                {muted ? (
-                  <MicOff className="h-4 w-4" strokeWidth={1.5} />
-                ) : (
-                  <Mic className="h-4 w-4" strokeWidth={1.5} />
-                )}
-              </button>
-            </>
-          ) : (
-            <button
-              type="button"
-              disabled={status === 'connecting'}
-              onClick={() => void startLiveSession()}
-              className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full bg-[#FFA45C] px-4 text-xs font-semibold text-[#03195B] transition-colors hover:bg-[#F59347] disabled:opacity-50"
-            >
-              <Mic className="h-4 w-4" strokeWidth={1.5} />
-              Start
-            </button>
-          )}
-
+        <div className="relative z-10 flex w-full items-center justify-between gap-2.5">
           <button
             type="button"
             onClick={() => {
-              void disconnect()
-              onClose()
+              if (!isConnected && status !== 'connecting') {
+                void startLiveSession()
+              } else if (isConnected) {
+                handleToggleMute()
+              }
             }}
-            aria-label="Close voice assistant"
-            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-[#DC2626] text-white transition-colors hover:bg-[#B91C1C]"
+            className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left"
           >
-            <X className="h-4 w-4" strokeWidth={1.5} />
+            {/* 4-bar waveform */}
+            <span className="inline-flex h-5 shrink-0 items-center gap-[3px]" aria-hidden="true">
+              <span
+                className="soar-eq-bar h-2 w-[3px] rounded-full bg-[#FFA45C]"
+                style={{ animationDelay: '0ms' }}
+              />
+              <span
+                className="soar-eq-bar h-4 w-[3px] rounded-full bg-white"
+                style={{ animationDelay: '150ms' }}
+              />
+              <span
+                className="soar-eq-bar h-2.5 w-[3px] rounded-full bg-[#CBE9FD]"
+                style={{ animationDelay: '300ms' }}
+              />
+              <span
+                className="soar-eq-bar h-3.5 w-[3px] rounded-full bg-white"
+                style={{ animationDelay: '220ms' }}
+              />
+            </span>
+
+            <div className="min-w-0">
+              <div className="truncate text-[13.5px] font-medium text-white">{statusLabel}</div>
+              <div className="truncate text-[11px] text-[#CBE9FD]">
+                {isConnected ? 'Ask about flights or bags' : 'Live voice & text'}
+              </div>
+            </div>
           </button>
+
+          <div className="flex shrink-0 items-center gap-1.5">
+            {isConnected ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setShowKeyboard((prev) => !prev)}
+                  aria-label="Toggle keyboard input"
+                  className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border backdrop-blur-xs transition-colors ${
+                    showKeyboard
+                      ? 'border-white bg-white text-[#03195B]'
+                      : 'border-[#CBE9FD]/25 bg-[#020F3A]/35 text-white hover:bg-[#020F3A]/55'
+                  }`}
+                >
+                  <Keyboard className="h-4 w-4" strokeWidth={1.5} />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleToggleMute}
+                  aria-label={muted ? 'Unmute microphone' : 'Mute microphone'}
+                  className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border backdrop-blur-xs transition-colors ${
+                    muted
+                      ? 'border-[#CBE9FD]/40 bg-white/20 text-[#CBE9FD]'
+                      : 'border-[#CBE9FD]/25 bg-[#020F3A]/35 text-white hover:bg-[#020F3A]/55'
+                  }`}
+                >
+                  {muted ? (
+                    <MicOff className="h-4 w-4" strokeWidth={1.5} />
+                  ) : (
+                    <Mic className="h-4 w-4" strokeWidth={1.5} />
+                  )}
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                disabled={status === 'connecting'}
+                onClick={() => void startLiveSession()}
+                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full bg-[#FFA45C] px-4 text-xs font-semibold text-[#03195B] transition-colors hover:bg-[#F59347] disabled:opacity-50"
+              >
+                <Mic className="h-4 w-4" strokeWidth={1.5} />
+                Start
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                void disconnect()
+                onClose()
+              }}
+              aria-label="Close voice assistant"
+              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-[#DC2626] text-white transition-colors hover:bg-[#B91C1C]"
+            >
+              <X className="h-4 w-4" strokeWidth={1.5} />
+            </button>
+          </div>
         </div>
       </div>
     </div>
