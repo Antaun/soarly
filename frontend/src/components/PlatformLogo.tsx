@@ -36,8 +36,8 @@ const KNOWN_VENDOR_DOMAINS: Record<string, string> = {
 }
 
 const MONOGRAM_PALETTES = [
-  'bg-indigo-100 text-indigo-700 border-indigo-200',
-  'bg-sky-100 text-sky-700 border-sky-200',
+  'bg-[#EEF2FA] text-[#03195B] border-[#03195B]/15',
+  'bg-[#FFF6EE] text-[#9A4100] border-[#FFA45C]/45',
   'bg-emerald-100 text-emerald-700 border-emerald-200',
   'bg-amber-100 text-amber-800 border-amber-200',
   'bg-rose-100 text-rose-700 border-rose-200',

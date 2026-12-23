@@ -122,7 +122,7 @@ export function TripSummaryPanel({
                   aria-label="Close trip summary"
                   className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white/85 transition-colors hover:bg-white/20 hover:text-white"
                 >
-                  <X className="h-4 w-4" strokeWidth={1.75} />
+                  <X className="h-4 w-4" strokeWidth={1.5} />
                 </button>
               )}
             </div>

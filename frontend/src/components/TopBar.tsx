@@ -122,9 +122,9 @@ export function TopBar({
                 type="button"
                 onClick={onOpenVoice}
                 aria-label="Ask Soarly with voice or chat"
-                className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-full border border-[#CBE9FD]/45 bg-white/10 px-3.5 text-xs font-medium text-white transition-colors hover:border-white hover:bg-white/15 min-[900px]:min-h-[44px] min-[900px]:px-4 min-[900px]:text-sm"
+                className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-full border border-[#CBE9FD]/55 px-3.5 text-xs font-medium text-white transition-colors hover:border-white min-[900px]:min-h-[44px] min-[900px]:px-4 min-[900px]:text-sm"
               >
-                <Mic className="h-4 w-4 text-[#FFA45C]" strokeWidth={1.5} />
+                <Mic className="h-4 w-4 text-[#CBE9FD]" strokeWidth={1.5} />
                 <span>Ask</span>
               </button>
             )}
@@ -349,7 +349,7 @@ export function MobileBottomTabBar({
               <span className="relative inline-flex shrink-0 items-center justify-center">
                 <Icon
                   className={`h-5 w-5 ${active ? 'text-[#FFA45C]' : 'text-current'}`}
-                  strokeWidth={1.75}
+                  strokeWidth={1.5}
                 />
                 {item.badge !== undefined && item.badge > 0 && (
                   <>

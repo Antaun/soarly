@@ -516,9 +516,9 @@ function PriceForecastPanel({
               role="img"
               aria-label="Live 30-day flight fare trend chart"
             >
-              <line x1={padX} y1={padY} x2={width - padX} y2={padY} stroke="#E5E7EB" strokeWidth={1} />
-              <line x1={padX} y1={height / 2} x2={width - padX} y2={height / 2} stroke="#E5E7EB" strokeWidth={1} />
-              <line x1={padX} y1={height - padY} x2={width - padX} y2={height - padY} stroke="#D1D5DB" strokeWidth={1} />
+              <line x1={padX} y1={padY} x2={width - padX} y2={padY} stroke="#E4DFD8" strokeWidth={1} />
+              <line x1={padX} y1={height / 2} x2={width - padX} y2={height / 2} stroke="#E4DFD8" strokeWidth={1} />
+              <line x1={padX} y1={height - padY} x2={width - padX} y2={height - padY} stroke="#E4DFD8" strokeWidth={1} />
 
               {p25Y !== null && (
                 <>

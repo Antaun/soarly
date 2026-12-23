@@ -525,40 +525,77 @@ export function VoiceAssistant({
     }
   }
 
+  const handleQuickPrompt = async (promptText: string) => {
+    if (!sessionRef.current) {
+      await startLiveSession()
+    }
+    if (!sessionRef.current) return
+    finalizeStreamingTurns()
+    setTranscripts((prev) => [
+      ...prev,
+      {
+        id: `user-${Date.now()}`,
+        role: 'user',
+        text: promptText,
+      },
+    ])
+    try {
+      sessionRef.current.sendRealtimeInput({ text: promptText })
+    } catch {
+      // ignore if connection did not open
+    }
+  }
+
   if (!open) return null
 
   const isConnected = status === 'live' || status === 'searching'
+  const statusLabel =
+    status === 'connecting'
+      ? 'Connecting'
+      : status === 'searching'
+        ? 'Searching live flights'
+        : status === 'live'
+          ? speaking
+            ? 'Speaking'
+            : muted
+              ? 'Mic muted'
+              : 'Listening'
+          : 'Voice & text flight search'
+
+  const quickPrompts = currentResult
+    ? [
+        'Which of these includes a checked bag?',
+        'Why did the top option rank first?',
+        'Any risky layovers or airport changes?',
+      ]
+    : [
+        'Return from Sharjah to Kochi next Thursday for a week',
+        'Cheapest nonstop flight from Dubai to London next month',
+      ]
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[#020F3A]/45 backdrop-blur-xs sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[#020F3A]/40 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
-      aria-label="Ask Soarly voice and chat assistant"
+      aria-label="Ask Soarly"
     >
-      <div className="flex max-h-[85dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-[20px] border border-[#03195B]/12 bg-[#FBF9F6] text-[#03195B] shadow-[0_24px_60px_rgba(2,15,58,0.28)] sm:rounded-[20px]">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#E4DFD8] bg-white px-5 py-3.5">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-[12px] bg-[#03195B] text-[#FFA45C]">
-              <Mic className="h-4 w-4" strokeWidth={1.5} />
-            </span>
-            <div>
+      <div className="flex max-h-[82dvh] w-full max-w-md flex-col overflow-hidden rounded-t-[20px] border border-[#03195B]/12 bg-[#FBF9F6] text-[#03195B] shadow-[0_20px_50px_rgba(2,15,58,0.22)] sm:rounded-[20px]">
+        {/* Quiet Header */}
+        <div className="flex items-center justify-between border-b border-[#E4DFD8] bg-white px-5 py-4">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
               <h2 className="text-sm font-semibold text-[#03195B]">Ask Soarly</h2>
-              <p className="text-xs text-[#5C6784]">
-                {status === 'connecting'
-                  ? 'Connecting to Gemini Live…'
-                  : status === 'searching'
-                    ? 'Running live flight search…'
-                    : status === 'live'
-                      ? speaking
-                        ? 'Speaking…'
-                        : muted
-                          ? 'Connected · Mic muted'
-                          : 'Listening…'
-                      : 'Live voice & text flight assistant'}
-              </p>
+              {isConnected && (
+                <span
+                  aria-hidden="true"
+                  className={`h-2 w-2 rounded-full ${
+                    speaking ? 'bg-[#FFA45C]' : muted ? 'bg-[#5C6784]/40' : 'bg-[#16A34A]'
+                  }`}
+                />
+              )}
             </div>
+            <p className="mt-0.5 text-xs text-[#5C6784]">{statusLabel}</p>
           </div>
 
           <button
@@ -568,32 +605,37 @@ export function VoiceAssistant({
               onClose()
             }}
             aria-label="Close Ask Soarly"
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#E4DFD8] bg-[#FBF9F6] text-[#4B5E8C] transition-colors hover:bg-[#F3EFEA] hover:text-[#03195B]"
+            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-[#4B5E8C] transition-colors hover:bg-[#F3EFEA] hover:text-[#03195B]"
           >
             <X className="h-4 w-4" strokeWidth={1.5} />
           </button>
         </div>
 
-        {/* Transcript / Welcome Body */}
+        {/* Body */}
         <div
           ref={scrollRef}
-          className="flex-1 space-y-3 overflow-y-auto px-5 py-4"
+          className="flex-1 space-y-3 overflow-y-auto px-5 py-5"
         >
           {transcripts.length === 0 && !errorMsg && (
-            <div className="space-y-3 rounded-[16px] border border-[#E4DFD8] bg-white p-4">
+            <div className="space-y-4">
               <p className="text-xs leading-relaxed text-[#4B5E8C]">
-                Talk or type naturally to search flights or ask about the results on your screen.
-                Audio streams directly to Gemini Live — Soarly only reports verified fares and rules.
+                {currentResult
+                  ? 'Ask about the flights on screen — baggage rules, transfer costs, or layover risk.'
+                  : 'Speak or type a trip to run a live search, or pick a prompt below.'}
               </p>
-              <div className="space-y-1.5 text-xs text-[#03195B]">
-                <div className="rounded-[12px] bg-[#FBF9F6] px-3 py-2">
-                  “Find a return flight from Sharjah to Kochi next Thursday for a week with a 20kg bag”
-                </div>
-                {currentResult && (
-                  <div className="rounded-[12px] bg-[#FBF9F6] px-3 py-2">
-                    “Which of these options actually includes a checked bag?”
-                  </div>
-                )}
+
+              <div className="space-y-2">
+                {quickPrompts.map((prompt) => (
+                  <button
+                    key={prompt}
+                    type="button"
+                    disabled={status === 'connecting'}
+                    onClick={() => void handleQuickPrompt(prompt)}
+                    className="block w-full cursor-pointer rounded-[12px] border border-[#E4DFD8] bg-white px-3.5 py-2.5 text-left text-xs text-[#03195B] transition-colors hover:border-[#FFA45C] hover:bg-[#FFF6EE] disabled:opacity-50"
+                  >
+                    {prompt}
+                  </button>
+                ))}
               </div>
             </div>
           )}
@@ -610,7 +652,7 @@ export function VoiceAssistant({
                   }}
                   className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-[8px] bg-[#03195B] px-3 text-xs font-medium text-white transition-colors hover:bg-[#0B2CB1]"
                 >
-                  <Settings className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  <Settings className="h-4 w-4" strokeWidth={1.5} />
                   Open Settings
                 </button>
               )}
@@ -620,10 +662,8 @@ export function VoiceAssistant({
           {transcripts.map((entry) => {
             if (entry.role === 'system') {
               return (
-                <div key={entry.id} className="text-center text-xs text-[#5C6784]">
-                  <span className="inline-block rounded-full border border-[#E4DFD8] bg-white px-3 py-1">
-                    {entry.text}
-                  </span>
+                <div key={entry.id} className="text-center font-mono text-[11px] text-[#5C6784]">
+                  {entry.text}
                 </div>
               )
             }
@@ -647,84 +687,66 @@ export function VoiceAssistant({
           })}
         </div>
 
-        {/* Controls Footer */}
-        <div className="border-t border-[#E4DFD8] bg-white px-4 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
+        {/* Footer */}
+        <div className="border-t border-[#E4DFD8] bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {!isConnected ? (
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-xs text-[#5C6784]">
-                Direct browser-to-Gemini Live voice
-              </span>
+            <button
+              type="button"
+              disabled={status === 'connecting'}
+              onClick={() => void startLiveSession()}
+              className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-[12px] bg-[#FFA45C] px-5 text-sm font-semibold text-[#03195B] transition-colors hover:bg-[#F59347] disabled:opacity-50"
+            >
+              <Mic className="h-4 w-4" strokeWidth={1.5} />
+              {status === 'connecting' ? 'Connecting…' : 'Start voice'}
+            </button>
+          ) : (
+            <form onSubmit={handleSendText} className="flex items-center gap-2">
               <button
                 type="button"
-                disabled={status === 'connecting'}
-                onClick={() => void startLiveSession()}
-                className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-[12px] bg-[#FFA45C] px-5 text-sm font-semibold text-[#03195B] transition-colors hover:bg-[#F59347] disabled:opacity-50"
+                onClick={handleToggleMute}
+                aria-label={muted ? 'Unmute microphone' : 'Mute microphone'}
+                className={`flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-[12px] border transition-colors ${
+                  muted
+                    ? 'border-[#E4DFD8] bg-[#F3EFEA] text-[#5C6784]'
+                    : 'border-[#FFA45C] bg-[#FFF6EE] text-[#03195B]'
+                }`}
               >
-                <Mic className="h-4 w-4" strokeWidth={1.5} />
-                {status === 'connecting' ? 'Connecting…' : 'Start voice'}
+                {muted ? (
+                  <MicOff className="h-4 w-4" strokeWidth={1.5} />
+                ) : speaking ? (
+                  <Volume2 className="h-4 w-4" strokeWidth={1.5} />
+                ) : (
+                  <Mic className="h-4 w-4" strokeWidth={1.5} />
+                )}
               </button>
-            </div>
-          ) : (
-            <div className="space-y-2.5">
-              <form onSubmit={handleSendText} className="flex items-center gap-2">
-                <input
-                  type="text"
-                  value={textInput}
-                  onChange={(e) => setTextInput(e.target.value)}
-                  placeholder="Type a message or just speak…"
-                  className="min-h-[44px] flex-1 rounded-[12px] border border-[#03195B]/12 bg-[#FBF9F6] px-3.5 text-xs text-[#03195B] placeholder:text-[#5C6784] focus:border-[#03195B] focus:outline-none"
-                />
+
+              <input
+                type="text"
+                value={textInput}
+                onChange={(e) => setTextInput(e.target.value)}
+                placeholder="Type or speak…"
+                className="min-h-[44px] min-w-0 flex-1 rounded-[12px] border border-[#03195B]/12 bg-[#FBF9F6] px-3.5 text-xs text-[#03195B] placeholder:text-[#5C6784] focus:border-[#03195B] focus:outline-none"
+              />
+
+              {textInput.trim() ? (
                 <button
                   type="submit"
-                  disabled={!textInput.trim()}
                   aria-label="Send message"
-                  className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-[12px] bg-[#03195B] text-white transition-colors hover:bg-[#0B2CB1] disabled:opacity-40"
+                  className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-[12px] bg-[#03195B] text-white transition-colors hover:bg-[#0B2CB1]"
                 >
                   <Send className="h-4 w-4" strokeWidth={1.5} />
                 </button>
-              </form>
-
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleToggleMute}
-                    className={`inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-[12px] border px-3.5 text-xs font-medium transition-colors ${
-                      muted
-                        ? 'border-[#03195B]/20 bg-[#F3EFEA] text-[#03195B]'
-                        : 'border-[#FFA45C] bg-[#FFF6EE] text-[#03195B]'
-                    }`}
-                  >
-                    {muted ? (
-                      <>
-                        <MicOff className="h-4 w-4" strokeWidth={1.5} />
-                        Unmute
-                      </>
-                    ) : (
-                      <>
-                        <Mic className="h-4 w-4" strokeWidth={1.5} />
-                        Mute mic
-                      </>
-                    )}
-                  </button>
-                  {speaking && (
-                    <span className="inline-flex items-center gap-1.5 text-xs text-[#4B5E8C]">
-                      <Volume2 className="h-4 w-4 text-[#C2570A]" strokeWidth={1.5} />
-                      Speaking
-                    </span>
-                  )}
-                </div>
-
+              ) : (
                 <button
                   type="button"
                   onClick={() => void disconnect()}
-                  className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-[12px] border border-[#FECACA] bg-[#FEF2F2] px-3.5 text-xs font-medium text-[#991B1B] transition-colors hover:bg-[#FEE2E2]"
+                  aria-label="End voice session"
+                  className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-[12px] border border-[#E4DFD8] bg-[#FBF9F6] text-[#991B1B] transition-colors hover:border-[#FECACA] hover:bg-[#FEF2F2]"
                 >
                   <PhoneOff className="h-4 w-4" strokeWidth={1.5} />
-                  End
                 </button>
-              </div>
-            </div>
+              )}
+            </form>
           )}
         </div>
       </div>
